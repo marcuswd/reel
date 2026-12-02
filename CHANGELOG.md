@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.5 (2026-12-02)
+
+- Dependências transitivas do Remotion atualizadas via `overrides` no `pnpm-workspace.yaml`: `cross-spawn` 7.0.6 para 7.1.x, `ws` 8.21 para 8.23.x e `terser` 5.51.2 para 5.51.3 ou mais nova. `pnpm audit --prod` volta a ficar limpo.
+
 ## 0.10.2 (2026-11-15)
 
 - Dependências: `zod` 4.5.4 para 4.6.7 (a mesma versão usada pelo Remotion 4.0.543) e `fast-uri` 3.1.8 para 3.1.9 ou mais nova, via `overrides` no `pnpm-workspace.yaml`. `pnpm audit --prod` volta a ficar limpo.
