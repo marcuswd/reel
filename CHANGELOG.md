@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.43 (2026-12-23)
+
+- `PUBLICAR.md`: com trilha gerada e efeitos desligados (`sfx.enabled: false`), a descrição dizia "Trilha e efeitos sonoros produzidos por código". Agora diz só "Trilha produzida por código" (pt, en, es). Teste em `scripts/lib/publish.test.ts`.
+
 ## 0.10.42 (2026-12-23)
 
 - Destaque `[colchetes]` (títulos, kinetic, texto 3D): texto colado antes ou depois do destaque virava palavra solta. `O "[melhor]" preço` saía com aspas sozinhas e `[vende]u` saía "vende u". Agora o texto colado fica na mesma palavra, que sai toda destacada (como já acontecia com a pontuação depois do destaque). Colchetes vazios ou com espaços sobrando não geram mais palavras vazias, e a cena `kinetic` sem nenhuma palavra mostra só o fundo em vez de quebrar o render. Teste em `src/core/kinetic.test.ts`.
