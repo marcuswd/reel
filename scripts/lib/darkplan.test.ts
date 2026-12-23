@@ -47,7 +47,12 @@ describe("dark-plan: leitura do roteiro", () => {
   test("linha em branco no meio da tabela: a linha seguinte dá erro, não some", () => {
     const r = parseRoteiro("| id | cena | fala | tela | fonte |\n|---|---|---|---|---|\n| a | statement | x | y | |\n\n| b | statement | x | z | |");
     assert.equal(r.rows.length, 1);
-    assert.match(r.errors[0], /roteiro\.md:5: linha de cena fora da tabela/);
+    assert.match(r.errors[0], /roteiro\.md:5: linha de tabela fora da tabela de cenas/);
+    // com outro número de colunas, também
+    assert.match(parseRoteiro("| id | cena | fala | tela | fonte |\n|---|---|---|---|---|\n| a | statement | x | y | |\n\n| b | statement | x |").errors[0], /roteiro\.md:5:/);
+    // última linha sem a barra inicial continua na tabela
+    assert.equal(parseRoteiro("| id | cena | fala | tela | fonte |\n|---|---|---|---|---|\n| a | statement | x | y | |\nb | statement | x | z | |").rows.length, 2);
+    assert.match(parseRoteiro("| id | cena | fala | tela | fonte |\n|-|-|-|-|-|\n\n| id | cena | fala | tela | fonte |").errors[0], /segunda tabela/);
   });
   test("separador com um traço, CRLF e cabeçalho com maiúscula e acento", () => {
     const r = parseRoteiro("| ID | Cena | Fala | Tela | Fonte |\r\n|-|:-|-|-:|-|\r\n| a | statement | x | y | |\r\n");
@@ -59,6 +64,9 @@ describe("dark-plan: leitura do roteiro", () => {
     assert.equal(findUrl("veja https://a.com/x, e mais"), "https://a.com/x");
     assert.equal(findUrl("(https://a.com/y)."), "https://a.com/y");
     assert.equal(findUrl("https://en.wikipedia.org/wiki/Foo_(bar)"), "https://en.wikipedia.org/wiki/Foo_(bar)");
+    assert.equal(findUrl("**https://a.com/x**"), "https://a.com/x");
+    assert.equal(findUrl("`https://a.com/x`"), "https://a.com/x");
+    assert.equal(findUrl('[a](https://a.com/x "título")'), "https://a.com/x");
     const r = parseRoteiro("- **F1**: NOAA https://noaa.gov/a\n1. F2: Brit https://b.com/c\n2) [F3] x https://c.com/d");
     assert.deepEqual(r.sources, { F1: "https://noaa.gov/a", F2: "https://b.com/c", F3: "https://c.com/d" });
   });

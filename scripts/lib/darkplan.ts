@@ -16,7 +16,8 @@ const HEADER = ["id", "cena", "fala", "tela", "fonte"];
 const norm = (s: string) => s.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const cells = (line: string) => {
   const t = line.trim();
-  if (!t.startsWith("|")) return null;
+  // linha de tabela: começa com | ou tem ao menos duas barras não escapadas (o Markdown aceita sem a barra inicial)
+  if (!t.startsWith("|") && (t.match(/(?<!\\)\|/g) ?? []).length < 2) return null;
   // barra escapada (\|) fica dentro da célula
   return t.replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map((c) => c.replace(/\\\|/g, "|").trim());
 };
@@ -28,14 +29,14 @@ export const findUrl = (s: string): string | undefined => {
     let depth = 0;
     for (let i = md + 1; i < s.length; i++) {
       if (s[i] === "(") depth++;
-      else if (s[i] === ")" && --depth === 0) return s.slice(md + 2, i);
+      else if (s[i] === ")" && --depth === 0) return s.slice(md + 2, i).split(/\s/)[0]; // [a](url "título")
     }
   }
   const m = s.match(/https?:\/\/[^\s<>\]]+/);
   if (!m) return undefined;
-  let u = m[0].replace(/[.,;:!?]+$/, "");
+  let u = m[0].replace(/[.,;:!?*_`'"]+$/, "");
   // ")" no fim só fica se abrir dentro da URL
-  while (u.endsWith(")") && (u.match(/\(/g) ?? []).length < (u.match(/\)/g) ?? []).length) u = u.slice(0, -1).replace(/[.,;:!?]+$/, "");
+  while (u.endsWith(")") && (u.match(/\(/g) ?? []).length < (u.match(/\)/g) ?? []).length) u = u.slice(0, -1).replace(/[.,;:!?*_`'"]+$/, "");
   return u;
 };
 const SOURCE_RE = /^\s*(?:[-*+]|\d+[.)])\s*(?:\*\*|__|\[)?(F\d+)(?:\*\*|__|\])?\s*[:.)-]?\s*(.*)$/i;
@@ -62,15 +63,13 @@ export const parseRoteiro = (md: string): Roteiro => {
       return;
     }
     if (!inTable) {
-      // linha de cena depois que a tabela acabou (linha em branco ou texto no meio dela): não some calada
-      if (found && c.length === HEADER.length) {
-        errors.push(`roteiro.md:${line}: linha de cena fora da tabela (linha em branco ou texto no meio da tabela?)`);
-        return;
-      }
       if (c.length === HEADER.length && c.every((x, k) => norm(x) === HEADER[k])) {
         if (found) errors.push(`roteiro.md:${line}: segunda tabela de cenas; use uma só`);
         inTable = found = true;
+        return;
       }
+      // linha de tabela depois que a tabela de cenas acabou (linha em branco ou texto no meio dela): não some calada
+      if (found && !c.every((x) => /^:?-+:?$/.test(x))) errors.push(`roteiro.md:${line}: linha de tabela fora da tabela de cenas (linha em branco ou texto no meio da tabela?)`);
       return;
     }
     if (c.every((x) => /^:?-+:?$/.test(x))) return; // linha separadora
