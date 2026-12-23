@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.39 (2026-12-23)
+
+- Legenda `.vtt`: um bloco cujo texto era só um número (ex.: "42", um ano dito sozinho depois de pausa) sumia do arquivo, porque a numeração do SRT era tirada por regex e levava a linha junto. O VTT agora é montado direto dos blocos, como o SRT. Teste em `src/core/srt.test.ts`.
+
 ## 0.10.38 (2026-12-23)
 
 - `video render --dest <pasta>`: grava direto na pasta dada, sem a subpasta com a data (sem `--dest`, segue `<job>/entregas/<data>/`). Como a pasta pode ser de vários jobs, o slug entra no nome dos `.md`: `CREDITOS-<slug>.md`, `PUBLICAR-<slug>.md` (e `PUBLICAR-<slug>-en.md`); antes dois jobs com o mesmo `--dest` no mesmo dia sobrescreviam o CREDITOS e o PUBLICAR um do outro. O mp4, a thumb e as legendas já levavam o slug e não sobrescrevem (ganham sufixo). `video qc <job> --dest <pasta>` revisa os mp4 deste job nessa pasta (antes só olhava `entregas/`). O PUBLICAR só manda conferir o CREDITOS quando esta rodada tem crédito (um arquivo antigo que sobrou na pasta não conta). Testes em `scripts/lib/publish.test.ts` e no ponta a ponta (`scripts/e2e.test.ts`).
