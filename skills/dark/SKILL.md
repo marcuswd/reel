@@ -106,7 +106,7 @@ Regras de montagem:
 
 (O exemplo mostra campos válidos de `dark3d`: `env` corredor|poeira|vazio|planeta|monolitos|linha-do-tempo, `seed`, `eyebrow`, `title`, `text`,
 `lightColor`, `fogDensity`, `speed`, `depth`, `ribs`, `count`, `size`, `drift`; no `planeta`, `radius`, `atmosphereColor`,
-`rim`, `rotation` e `moons`; nos `monolitos`, `heightRange`, `spacing` e `emissiveEdge`; na `linha-do-tempo`, `marks` [{label}], `focusIndex` e `spacing`. Um job real tem 8 a 10 cenas.)
+`rim`, `rotation` e `moons`; nos `monolitos`, `heightRange`, `spacing` e `emissiveEdge`; na `linha-do-tempo`, `marks` [{label}], `focusIndex` e `spacing`. `text3d: true` deixa o `title` em letras 3D na fonte da marca: use na abertura ou num capítulo, não em todas. Um job real tem 8 a 10 cenas.)
 
 ## Vídeo longo (16:9, 3 a 8 min)
 

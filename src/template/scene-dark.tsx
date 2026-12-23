@@ -1,11 +1,12 @@
 // Cena `dark3d` (canal dark): fundo 3D escuro sem IA de imagem. Tudo sai de useCurrentFrame()
 // (nada de useFrame, Math.random ou relógio); posições por PRNG com semente; sem estado entre quadros.
-// Brilho falso por sprites aditivos (sem pós-processamento); texto sempre 2D por cima.
+// Brilho falso por sprites aditivos (sem pós-processamento); texto 2D por cima, ou título 3D extrudado com `text3d`.
 import { ThreeCanvas } from "@remotion/three";
-import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { AbsoluteFill, continueRender, delayRender, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
-import { clamp, fontStack, useBrand, useLayout } from "../core/context";
+import { clamp, ease, fontStack, src, useBrand, useLayout } from "../core/context";
+import { layoutTitle, missingGlyphs, parseFont, title3dPlacement, toShapes, type OutlineFont, type PathCmd, type Title3d } from "../core/text3d";
 import { DARK_DEFAULTS as D, clampCount, flicker, monolithDepth, edgeFade, projectPoint, timelineCursor, timelineFocus, timelineMarks, timelinePoint, TIMELINE_ANGLE, monolithLayout, monolithRise, monolithZ, moonPositions, particlePositions, planetDistance, planetSurface, ribBars, spreadBox, travel, wrapParticles, type WrapBox } from "../core/dark3d";
 import { Eyebrow, Words, autoSize } from "../core/text";
 import { SceneBg, useIn, type Of } from "./scenes-extra";
@@ -264,9 +265,61 @@ const TimelineRail: React.FC<{ count: number; focus: number; cursor: number; spa
   );
 };
 
+// ── Título 3D extrudado ──
+/** Fontes de contorno por URL (uma leitura por arquivo, compartilhada entre cenas). */
+const outlineFonts = new Map<string, Promise<OutlineFont | null>>();
+const fetchOutlineFont = (url: string) => {
+  if (!outlineFonts.has(url))
+    outlineFonts.set(url, fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`HTTP ${r.status}`)))).then(parseFont).catch((e) => { console.warn("contorno da fonte", url, e); return null; }));
+  return outlineFonts.get(url)!;
+};
+/** Fonte do contorno do heading; segura o render até ler (falha: null, e a cena fica no texto 2D). */
+const useOutlineFont = (url: string | undefined) => {
+  const [font, setFont] = useState<OutlineFont | null>(null);
+  const [handle] = useState(() => (url ? delayRender(`contorno da fonte ${url}`) : null));
+  useEffect(() => {
+    if (!url || handle === null) return;
+    let live = true;
+    fetchOutlineFont(url).then((f) => { if (live) setFont(f); continueRender(handle); });
+    return () => { live = false; };
+  }, [url, handle]);
+  return font;
+};
+
+/** Extrusão em px (o grupo escala para o mundo). Frente sem luz, sem névoa e sem tone mapping (cor exata, legível); lateral escura que pega a luz da cena. */
+const Extruded: React.FC<{ cmds: PathCmd[]; size: number; front: string; side: string; light: string; opacity: number }> = ({ cmds, size, front, side, light, opacity }) => {
+  const depth = size * 0.28;
+  const geo = useMemo(() => {
+    const g = new THREE.ExtrudeGeometry(toShapes(cmds), { depth, curveSegments: 5, bevelEnabled: true, bevelThickness: size * 0.025, bevelSize: size * 0.012, bevelSegments: 2 });
+    g.translate(0, 0, -depth);
+    return g;
+  }, [cmds, depth, size]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  if (!cmds.length) return null;
+  return (
+    <mesh geometry={geo}>
+      <meshBasicMaterial attach="material-0" color={front} fog={false} toneMapped={false} transparent opacity={opacity} />
+      <meshStandardMaterial attach="material-1" color={side} emissive={light} emissiveIntensity={0.1} roughness={0.55} metalness={0.25} fog={false} transparent opacity={opacity} />
+    </mesh>
+  );
+};
+
+const Title3D: React.FC<{ title: Title3d; size: number; perPx: number; dist: number; y: number; frame: number; fps: number; start: number; front: string; hl: string; light: string }> = ({ title, size, perPx, dist, y, frame, fps, start, front, hl, light }) => {
+  // entra vindo de trás e acende; depois balança pouco (a frente continua legível)
+  const p = interpolate(frame, [start, start + Math.round(fps * 0.9)], [0, 1], { ...clamp, easing: ease });
+  const t = frame / fps;
+  const side = "#0b0f14";
+  return (
+    <group position={[0, y, -dist - (1 - p) * 2.5]} rotation={[-0.05 + Math.sin(t * 0.27) * 0.025, Math.sin(t * 0.35) * 0.09, 0]} scale={[perPx, perPx, perPx]}>
+      <Extruded cmds={title.base} size={size} front={front} side={side} light={light} opacity={p} />
+      <Extruded cmds={title.hl} size={size} front={hl} side={side} light={light} opacity={p} />
+    </group>
+  );
+};
+
 export const Dark3DScene: React.FC<{ scene: Of<"dark3d"> }> = ({ scene }) => {
   const { width, height, fps } = useVideoConfig();
-  const { u, vertical } = useLayout();
+  const { u, vertical, pad } = useLayout();
   const frame = useCurrentFrame();
   const brand = useBrand();
   const t0 = useIn();
@@ -365,6 +418,17 @@ export const Dark3DScene: React.FC<{ scene: Of<"dark3d"> }> = ({ scene }) => {
   const big = env === "vazio";
   const bigText = !scene.title && !!scene.text;
   const titleSize = (scene.title ? autoSize(scene.title, vertical ? (big ? 120 : 84) : (big ? 112 : 76), 24) : 0) * u;
+  const boxRatio = vertical ? 1 : big ? 0.8 : 0.62;
+  // título 3D: só com a fonte de contorno da marca e todos os glifos nela; senão, o 2D de sempre
+  const head = brand.fonts.heading;
+  const outline = useOutlineFont(scene.text3d && scene.title && head.outlines ? src(head.outlines) : undefined);
+  const size3d = titleSize * (head.scale ?? 1);
+  const title3d = useMemo(
+    () => (outline && scene.title && !missingGlyphs(outline, scene.title).length ? layoutTitle(outline, scene.title, { size: size3d, maxWidth: (width - 2 * pad.x) * boxRatio, uppercase: head.uppercase }) : null),
+    [outline, scene.title, size3d, width, pad.x, boxRatio, head.uppercase],
+  );
+  const centerY = pad.top + (height - pad.top - pad.bottom) / 2;
+  const place = title3dPlacement({ fov: FOV, height, centerY });
   return (
     <AbsoluteFill style={{ backgroundColor: D.bg }}>
       {scene.background ? <SceneBg scene={scene} /> : null}
@@ -384,6 +448,7 @@ export const Dark3DScene: React.FC<{ scene: Of<"dark3d"> }> = ({ scene }) => {
           </>
         )}
         {world}
+        {title3d ? <Title3D title={title3d} size={size3d} perPx={place.perPx} dist={place.dist} y={place.y} frame={frame} fps={fps} start={t0 + 4} front={D.text} hl={brand.colors.highlight} light={light} /> : null}
       </ThreeCanvas>
       {/* vinheta: escurece as bordas para o texto e o brilho respirarem */}
       <AbsoluteFill style={{ background: "radial-gradient(ellipse at center, rgba(7,9,13,0) 45%, rgba(7,9,13,0.75) 100%)" }} />
@@ -404,7 +469,21 @@ export const Dark3DScene: React.FC<{ scene: Of<"dark3d"> }> = ({ scene }) => {
             );
           })
         : null}
-      {hasHead ? (
+      {hasHead && title3d ? (
+        <>
+          {/* com o título 3D no centro, sobretítulo acima e texto abaixo, pela altura do bloco 3D */}
+          {scene.eyebrow ? (
+            <div style={{ position: "absolute", left: 0, right: 0, bottom: height - centerY + title3d.height / 2 + 26 * u, display: "flex", justifyContent: "center" }}>
+              <Eyebrow label={scene.eyebrow} start={t0} color={light} align="center" />
+            </div>
+          ) : null}
+          {scene.text ? (
+            <div style={{ position: "absolute", left: pad.x, right: pad.x, top: centerY + title3d.height / 2 + 30 * u, display: "flex", justifyContent: "center" }}>
+              <Words text={scene.text} start={t0 + 14} size={autoSize(scene.text, vertical ? 52 : 46, 28) * u} color={D.muted} align="center" style={{ width: `${boxRatio * 100}%`, textShadow: "0 2px 18px rgba(0,0,0,0.85)" }} />
+            </div>
+          ) : null}
+        </>
+      ) : hasHead ? (
         <Safe justify="center" align="center">
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", width: vertical ? "100%" : big ? "80%" : "62%" }}>
             {scene.eyebrow ? <Eyebrow label={scene.eyebrow} start={t0} color={light} align="center" style={{ marginBottom: 22 * u }} /> : null}

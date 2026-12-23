@@ -9,6 +9,8 @@ mkdirSync("public/fonts", { recursive: true });
 for (const w of ["400", "600", "800"]) {
   copyFileSync(join(src, `inter-latin-${w}-normal.woff2`), `public/fonts/Inter-${w}.woff2`);
 }
+// contorno do título 3D da marca neutra (o opentype.js lê woff, não woff2)
+copyFileSync(join(src, "inter-latin-800-normal.woff"), "public/fonts/Inter-800.woff");
 console.log("Fontes Inter copiadas para public/fonts");
 
 // Worker do MapLibre (cena "map") servido pelo próprio bundle, sem depender de CDN no render.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.34 (2026-12-23)
+
+- Cena `dark3d`, campo `text3d`: o `title` sai em letras 3D extrudadas na fonte do heading da marca, dentro da cena three (mesmo canvas, sem contexto WebGL novo). Frente sem luz, sem névoa e sem tone mapping (cor exata do texto; `[colchetes]` na cor de destaque); lateral escura que pega a luz da cena; entra vindo de trás e balança pouco. Mesmo tamanho e quebra de linha do título 2D; sobretítulo e texto ficam 2D acima e abaixo do bloco. Contorno lido no navegador pelo `opentype.js` 2.0.2 (dependência nova, MIT, sem vulnerabilidade no audit) a partir de um `.woff` (o `opentype.js` não lê woff2): `fonts.heading.outlines` na marca, gravado por `pnpm brand font <pasta> heading` (copia o .woff do peso mais forte do @fontsource). Sem esse arquivo, com glifo fora da fonte ou sem `title`, o título sai 2D e o `video check` avisa (confere também os títulos traduzidos). A marca neutra do motor ganha o contorno da Inter 800 (`public/fonts/Inter-800.woff`, copiado no postinstall). Contas em `src/core/text3d.ts` (quebra, centralização, furos das letras pela regra nonzero do three, escala px para mundo), com teste sobre a Inter real. Render de rascunho de um job de 10 s em 9:16 levou o mesmo tempo com e sem `text3d`. Brilho real (EffectComposer) fica para depois.
+
 ## 0.10.33 (2026-12-23)
 
 - Cena `stats` com um item só vira número herói, em qualquer marca e formato: base 240 (16:9) e 220 (9:16), ainda limitada pela largura (`statBase` em `src/core/fit.ts`, com teste), traço e rótulo maiores. Grades de 2 ou mais itens não mudam. Muda o visual de jobs existentes com stats de um item.

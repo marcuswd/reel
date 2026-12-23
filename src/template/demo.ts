@@ -9,7 +9,7 @@ const brand = {
     bg: "#0f1115", bg2: "#1b2030", surface: "#1f2430", text: "#f5f6f8", textOnSurface: "#f5f6f8",
     muted: "#9aa3b2", primary: "#3b82f6", accent: "#22d3ee", highlight: "#facc15", palette: ["#3b82f6", "#22d3ee", "#facc15"],
   },
-  fonts: { heading: { family: "Inter" }, body: { family: "Inter" } },
+  fonts: { heading: { family: "Inter", outlines: "fonts/Inter-800.woff" }, body: { family: "Inter" } },
 };
 
 export const DEMO: VideoProps = {

@@ -20,7 +20,8 @@ Um item por linha, o primeiro não feito é o próximo. Critério de pronto em c
 - [x] Modo dark: `PUBLICAR.md` gerado com checklist por plataforma.
 - [x] Modo dark: campo `pause` por cena.
 - [ ] Modo dark: velocidade para vozes pagas (depende de conta paga; ver docs/dividas.md).
-- [ ] Modo dark: texto 3D extrudado com a fonte da marca; brilho real (EffectComposer) se o falso não bastar.
+- [x] Modo dark: texto 3D extrudado com a fonte da marca (`text3d`, 0.10.34).
+- [ ] Modo dark: brilho real (EffectComposer) se o falso não bastar. Antes, ver se vale: custa vários passes por quadro, briga com o canvas `alpha` e pede tomar o loop de render do R3F.
 - [ ] Modo dark: amostra de voz para escolha e estimativa de custo antes da voz paga.
 
 ## Dívidas conhecidas
