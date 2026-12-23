@@ -20,7 +20,25 @@ const cells = (line: string) => {
   // barra escapada (\|) fica dentro da célula
   return t.replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map((c) => c.replace(/\\\|/g, "|").trim());
 };
-const URL_RE = /https?:\/\/[^\s)>\]]+/;
+const URL_RE = /^https?:\/\//;
+/** URL de uma linha: dentro de link Markdown ](...) com parênteses balanceados, ou solta, sem pontuação no fim. */
+export const findUrl = (s: string): string | undefined => {
+  const md = s.indexOf("](http");
+  if (md >= 0) {
+    let depth = 0;
+    for (let i = md + 1; i < s.length; i++) {
+      if (s[i] === "(") depth++;
+      else if (s[i] === ")" && --depth === 0) return s.slice(md + 2, i);
+    }
+  }
+  const m = s.match(/https?:\/\/[^\s<>\]]+/);
+  if (!m) return undefined;
+  let u = m[0].replace(/[.,;:!?]+$/, "");
+  // ")" no fim só fica se abrir dentro da URL
+  while (u.endsWith(")") && (u.match(/\(/g) ?? []).length < (u.match(/\)/g) ?? []).length) u = u.slice(0, -1).replace(/[.,;:!?]+$/, "");
+  return u;
+};
+const SOURCE_RE = /^\s*(?:[-*+]|\d+[.)])\s*(?:\*\*|__|\[)?(F\d+)(?:\*\*|__|\])?\s*[:.)-]?\s*(.*)$/i;
 
 /** Lê a tabela de cenas e as fontes (`- F1: descrição https://...`) do roteiro.md. */
 export const parseRoteiro = (md: string): Roteiro => {
@@ -35,22 +53,27 @@ export const parseRoteiro = (md: string): Roteiro => {
     const c = cells(raw);
     if (!c) {
       inTable = false;
-      const f = raw.match(/^\s*[-*]\s*\[?(F\d+)\]?\s*[:.)-]?\s*(.*)$/i);
+      const f = raw.match(SOURCE_RE);
       if (f) {
-        const url = f[2].match(URL_RE)?.[0];
+        const url = findUrl(f[2]);
         if (url) sources[f[1].toUpperCase()] = url;
         else errors.push(`roteiro.md:${line}: fonte ${f[1].toUpperCase()} sem URL`);
       }
       return;
     }
     if (!inTable) {
+      // linha de cena depois que a tabela acabou (linha em branco ou texto no meio dela): não some calada
+      if (found && c.length === HEADER.length) {
+        errors.push(`roteiro.md:${line}: linha de cena fora da tabela (linha em branco ou texto no meio da tabela?)`);
+        return;
+      }
       if (c.length === HEADER.length && c.every((x, k) => norm(x) === HEADER[k])) {
         if (found) errors.push(`roteiro.md:${line}: segunda tabela de cenas; use uma só`);
         inTable = found = true;
       }
       return;
     }
-    if (c.every((x) => /^:?-{2,}:?$/.test(x))) return; // linha separadora
+    if (c.every((x) => /^:?-+:?$/.test(x))) return; // linha separadora
     if (c.length !== HEADER.length) {
       errors.push(`roteiro.md:${line}: a linha tem ${c.length} colunas, o cabeçalho tem ${HEADER.length} (escape | dentro do texto com \\|)`);
       return;
@@ -69,8 +92,8 @@ export const seedOf = (id: string) => {
   return 1 + (h % 9999);
 };
 
-/** Ordem dos ambientes quando a cena não diz qual (sem repetir o da cena 3D anterior). */
-const AUTO_ENVS = ["vazio", "corredor", "poeira", "monolitos", "planeta"] as const;
+/** Ambientes em rodízio quando a cena não diz qual (`vazio` só na abertura); não repete a cena 3D vizinha. */
+const AUTO_ENVS = ["corredor", "poeira", "monolitos", "planeta"] as const;
 
 const titleText = (tela: string) => {
   const [title, ...rest] = tela.split("//");
@@ -94,6 +117,7 @@ export const parseStat = (part: string): { value: number; prefix?: string; suffi
   if (!m) return `"${left}": número não encontrado`;
   if (/\d/.test(m[3])) return `"${left}": um número só por item`;
   const [int, dec] = m[2].split(",");
+  if (dec && dec.length >= 3) return `"${left}": vírgula com 3 casas parece milhar; sem separador de milhar (1000) e decimal com até 2 casas (1,5)`;
   const value = Number(dec ? `${int}.${dec}` : int);
   return { value, ...(m[1] ? { prefix: m[1] } : {}), ...(m[3] ? { suffix: m[3] } : {}), ...(dec ? { decimals: dec.length } : {}), label };
 };
@@ -107,26 +131,40 @@ export const planFromRoteiro = (r: Roteiro): Plan => {
   const sources: string[] = [];
   const ids = new Set<string>();
   let lastEnv: string | undefined;
-  for (const row of r.rows) {
+  let turn = 0;
+  // ambiente explícito da próxima cena 3D (para o rodízio não repetir o vizinho de depois)
+  const envOf = (row: Row) => { const [t, e] = row.cena.trim().split(/\s+/); return t === "dark3d" ? e ?? null : undefined; };
+  const nextEnv = (k: number) => { for (const x of r.rows.slice(k + 1)) { const e = envOf(x); if (e !== undefined) return e; } return undefined; };
+  for (const [k, row] of r.rows.entries()) {
     const at = `roteiro.md:${row.line}`;
     const err = (m: string) => errors.push(`${at} (${row.id || "sem id"}): ${m}`);
     if (!/^[a-z0-9][a-z0-9-]*$/.test(row.id)) { err("id vazio ou inválido (use a-z, 0-9 e hífen)"); continue; }
     if (ids.has(row.id)) { err("id repetido"); continue; }
     ids.add(row.id);
     for (const ref of row.fonte.split(/[,;\s]+/).filter(Boolean)) {
-      const url = URL_RE.test(ref) ? ref : r.sources[ref.toUpperCase()];
+      const url = URL_RE.test(ref) ? findUrl(ref) : r.sources[ref.toUpperCase()];
       if (!url) err(`fonte ${ref} não está em "Fontes dos fatos"`);
       else if (!sources.includes(url)) sources.push(url);
     }
     const [type, env, ...extra] = row.cena.trim().split(/\s+/);
     const voice = row.fala ? { voice: row.fala } : {};
+    if (!row.tela.trim()) { err("tela vazia"); continue; }
     let scene: Record<string, unknown> | undefined;
     if (extra.length) { err(`cena "${row.cena}": só o tipo e, no dark3d, o ambiente`); continue; }
     switch (type) {
       case "dark3d": {
         let e = env;
         if (e && !(DARK_ENVS as readonly string[]).includes(e)) { err(`ambiente "${e}" não existe (${DARK_ENVS.join(", ")})`); continue; }
-        if (!e) e = AUTO_ENVS.find((x) => x !== lastEnv && !(x === "vazio" && scenes.length > 0)) ?? "poeira";
+        if (!e) {
+          if (!scenes.length) e = "vazio";
+          else {
+            const after = nextEnv(k);
+            for (let j = 0; j < AUTO_ENVS.length && !e; j++) {
+              const x = AUTO_ENVS[(turn + j) % AUTO_ENVS.length];
+              if (x !== lastEnv && x !== after) { e = x; turn += j + 1; }
+            }
+          }
+        }
         lastEnv = e;
         if (e === "linha-do-tempo") {
           const s = splitTitle(row.tela);
@@ -169,7 +207,8 @@ export const planFromRoteiro = (r: Roteiro): Plan => {
     }
     const parsed = sceneSchema.safeParse({ id: row.id, ...scene, ...voice });
     if (!parsed.success) { err(parsed.error.issues.map((i) => `${i.path.join(".") || "cena"}: ${i.message}`).join("; ")); continue; }
-    if (type !== "cta" && !row.tela.trim()) { err("tela vazia"); continue; }
+    const head = (scene as { title?: string; text?: string }) ?? {};
+    if (["dark3d", "cta"].includes(type) && !(head.title ?? head.text ?? "").trim() && !(scene as { marks?: unknown }).marks) { err('título vazio (a tela é "Título // subtítulo")'); continue; }
     scenes.push(parsed.data);
   }
   // virada: a penúltima cena de conteúdo (antes do fecho) ganha câmera push e transição zoomblur
@@ -182,5 +221,16 @@ export const planFromRoteiro = (r: Roteiro): Plan => {
   return { scenes, sources, errors };
 };
 
-/** O job ainda tem as cenas de exemplo do `video new` (pode trocar sem --force). */
-export const isSkeleton = (scenes: { id: string }[]) => scenes.map((s) => s.id).join(",") === "capa,ideia,lista,cta";
+/** Cenas de exemplo que o `video new` grava sem `--modelo` (com receita, a capa sai sem logo). */
+export const exampleScenes = (withLogo: boolean) => [
+  { id: "capa", type: "cover", ...(withLogo ? { logo: true } : {}), title: "Título com [destaque]", subtitle: "Subtítulo curto" },
+  { id: "ideia", type: "statement", text: "Uma frase de [impacto] sobre o produto" },
+  { id: "lista", type: "list", title: "O que você [ganha]", items: ["Primeiro benefício", "Segundo benefício", "Terceiro benefício"] },
+  { id: "cta", type: "cta", title: "Fale com a [gente]", button: "Saiba mais" },
+];
+
+/** O job ainda tem exatamente as cenas de exemplo do `video new` (o dark-plan troca sem --force; qualquer edição pede --force). */
+export const isSkeleton = (scenes: unknown) => {
+  const s = JSON.stringify(scenes);
+  return s === JSON.stringify(exampleScenes(true)) || s === JSON.stringify(exampleScenes(false));
+};

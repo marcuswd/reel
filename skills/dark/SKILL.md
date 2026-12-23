@@ -34,7 +34,7 @@ Sem travessão (—) nos textos do vídeo nem nas mensagens ao usuário.
      alterna o ambiente), `statement`, `kinetic`, `list`, `stats` ou `cta`; `fala` é o texto falado (números por
      extenso); `tela` é a frase na tela: `Título // subtítulo` em `dark3d` e `cta`, `Título: item; item; item` em `list`,
      `1000 m = rótulo; 3,5 °C = outro` em `stats` (sem ponto de milhar, decimal com vírgula), `Título: 1914; *1960; 2012`
-     no `dark3d linha-do-tempo` (`*` marca o foco); `fonte` são ids da lista abaixo (`F1, F2`). `|` dentro do texto: `\|`.
+     no `dark3d linha-do-tempo` (`*` marca o foco); `fonte` são ids da lista abaixo (`F1, F2`). `|` dentro do texto: `\|`. Sem linha em branco no meio da tabela.
    - **Fontes dos fatos**: uma por linha, `- F1: descrição https://... (acesso em AAAA-MM-DD)`. Todo número, data e
      nome tem fonte verificável.
 3. **PARE na revisão 1.** Mostre o roteiro (resumido) e espere o usuário aprovar ou pedir ajuste em linguagem

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { after, describe, test } from "node:test";
 import { jobSchema } from "../../src/core/schema.ts";
 import { p } from "./env.ts";
-import { isSkeleton, parseRoteiro, parseStat, planFromRoteiro, seedOf } from "./darkplan.ts";
+import { exampleScenes, findUrl, isSkeleton, parseRoteiro, parseStat, planFromRoteiro, seedOf } from "./darkplan.ts";
 
 const ROTEIRO = `# Por que o oceano é escuro
 
@@ -44,6 +44,24 @@ describe("dark-plan: leitura do roteiro", () => {
     assert.match(bad.errors[0], /roteiro\.md:3: a linha tem 6 colunas/);
     assert.match(bad.errors[1], /roteiro\.md:5: fonte F1 sem URL/);
   });
+  test("linha em branco no meio da tabela: a linha seguinte dá erro, não some", () => {
+    const r = parseRoteiro("| id | cena | fala | tela | fonte |\n|---|---|---|---|---|\n| a | statement | x | y | |\n\n| b | statement | x | z | |");
+    assert.equal(r.rows.length, 1);
+    assert.match(r.errors[0], /roteiro\.md:5: linha de cena fora da tabela/);
+  });
+  test("separador com um traço, CRLF e cabeçalho com maiúscula e acento", () => {
+    const r = parseRoteiro("| ID | Cena | Fala | Tela | Fonte |\r\n|-|:-|-|-:|-|\r\n| a | statement | x | y | |\r\n");
+    assert.deepEqual(r.errors, []);
+    assert.equal(r.rows.length, 1);
+  });
+  test("fontes: link Markdown com parênteses, pontuação no fim, negrito e lista numerada", () => {
+    assert.equal(findUrl("[W](https://pt.wikipedia.org/wiki/Trieste_(batiscafo)), acesso"), "https://pt.wikipedia.org/wiki/Trieste_(batiscafo)");
+    assert.equal(findUrl("veja https://a.com/x, e mais"), "https://a.com/x");
+    assert.equal(findUrl("(https://a.com/y)."), "https://a.com/y");
+    assert.equal(findUrl("https://en.wikipedia.org/wiki/Foo_(bar)"), "https://en.wikipedia.org/wiki/Foo_(bar)");
+    const r = parseRoteiro("- **F1**: NOAA https://noaa.gov/a\n1. F2: Brit https://b.com/c\n2) [F3] x https://c.com/d");
+    assert.deepEqual(r.sources, { F1: "https://noaa.gov/a", F2: "https://b.com/c", F3: "https://c.com/d" });
+  });
   test("barra escapada fica no texto", () => {
     const r = parseRoteiro("| id | cena | fala | tela | fonte |\n|---|---|---|---|---|\n| a | statement | x | antes \\| depois | |");
     assert.equal(r.rows[0].tela, "antes | depois");
@@ -76,6 +94,14 @@ describe("dark-plan: cenas", () => {
     assert.deepEqual([v.camera, v.transition], ["push", "zoomblur"]);
     assert.equal(plan.scenes.filter((s) => s.transition === "zoomblur").length, 1);
   });
+  test("dark3d sem env: vazio na abertura, depois rodízio pelos quatro, sem repetir o vizinho explícito", () => {
+    const md = (rows: string[]) => `| id | cena | fala | tela | fonte |\n|---|---|---|---|---|\n${rows.join("\n")}`;
+    const envs = (rows: string[]) => planFromRoteiro(parseRoteiro(md(rows))).scenes.map((s) => (s as { env?: string }).env);
+    const auto = (n: number) => Array.from({ length: n }, (_, i) => `| s${i} | dark3d | x | Título ${i} | |`);
+    assert.deepEqual(envs(auto(6)), ["vazio", "corredor", "poeira", "monolitos", "planeta", "corredor"]);
+    // a próxima cena 3D é poeira explícita: a automática não usa poeira
+    assert.deepEqual(envs(["| a | dark3d corredor | x | A | |", "| b | dark3d | x | B | |", "| c | statement | x | C | |", "| d | dark3d poeira | x | D | |"]), ["corredor", "monolitos", undefined, "poeira"]);
+  });
   test("semente vem do id: mesma cena, mesma semente, em qualquer posição", () => {
     assert.equal(seedOf("fundo"), seedOf("fundo"));
     assert.notEqual(seedOf("fundo"), seedOf("fundo2"));
@@ -94,6 +120,10 @@ describe("dark-plan: cenas", () => {
     assert.match(errs("| A b | statement | x | y | |")[0], /id vazio ou inválido/);
     assert.match(errs("| a | statement | x |  | |")[0], /tela vazia/);
     assert.match(errs("| a | statement corredor | x | y | |")[0], /não leva ambiente/);
+    assert.match(errs("| a | cta | x |  | |")[0], /tela vazia/);
+    assert.match(errs("| a | cta | x | // só sub | |")[0], /título vazio/);
+    assert.match(errs("| a | dark3d corredor | x | // só sub | |")[0], /título vazio/);
+    assert.match(errs("| a | stats | x | 1,000 m = fim | |")[0], /parece milhar/);
     assert.equal(planFromRoteiro(parseRoteiro(md("| a | statement | x | y | https://u.v/w |"))).sources[0], "https://u.v/w");
   });
   test("número de stats: prefixo, sufixo e decimal com vírgula", () => {
@@ -101,8 +131,12 @@ describe("dark-plan: cenas", () => {
     assert.deepEqual(parseStat("11000 m = fundo"), { value: 11000, suffix: " m", label: "fundo" });
     assert.match(String(parseStat("1 a 2 = faixa")), /um número só/);
   });
-  test("esqueleto do video new", () => {
-    assert.ok(isSkeleton([{ id: "capa" }, { id: "ideia" }, { id: "lista" }, { id: "cta" }]));
+  test("esqueleto do video new: só as cenas de exemplo sem nenhuma edição", () => {
+    assert.ok(isSkeleton(exampleScenes(true)));
+    assert.ok(isSkeleton(exampleScenes(false)));
+    const edited: Record<string, unknown>[] = exampleScenes(false);
+    edited[0] = { ...edited[0], title: "Meu título" };
+    assert.ok(!isSkeleton(edited));
     assert.ok(!isSkeleton([{ id: "gancho" }]));
   });
 });
@@ -122,6 +156,15 @@ describe("video dark-plan (pasta temporária)", () => {
     assert.equal(job.publish.sources.length, 2);
     assert.equal(job.voice.provider, "kokoro", "o resto do job (receita) fica");
     assert.notEqual(cli(["dark-plan", dir]).status, 0);
+    // capa editada num job novo: também recusa sem --force
+    const dir2 = join(root, "editado");
+    assert.equal(cli(["new", dir2, "--recipe", "dark/noir-frio", "--no-fonts"]).status, 0);
+    const j2 = JSON.parse(readFileSync(join(dir2, "job.json"), "utf8"));
+    j2.scenes[0].title = "Minha capa";
+    writeFileSync(join(dir2, "job.json"), JSON.stringify(j2));
+    writeFileSync(join(dir2, "roteiro.md"), ROTEIRO);
+    assert.notEqual(cli(["dark-plan", dir2]).status, 0);
+    assert.equal(JSON.parse(readFileSync(join(dir2, "job.json"), "utf8")).scenes[0].title, "Minha capa");
     writeFileSync(join(dir, "roteiro.md"), ROTEIRO.replace("| dark3d corredor |", "| dark3d oceano |"));
     const bad = cli(["dark-plan", dir, "--force"]);
     assert.notEqual(bad.status, 0);

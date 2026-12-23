@@ -27,7 +27,7 @@ import { kineticPopStillFrames, kineticWordFrames, parseMarks } from "../src/cor
 import { toSrt, toVtt } from "../src/core/srt.ts";
 import { browserExecutable, die, fmtId, has, hash, langId, log, p, parseArgs, python, readJson, run, spawnPlan, today, userPath, writeJson } from "./lib/env.ts";
 import { sheetArgs } from "./lib/sheet.ts";
-import { isSkeleton, parseRoteiro, planFromRoteiro } from "./lib/darkplan.ts";
+import { exampleScenes, isSkeleton, parseRoteiro, planFromRoteiro } from "./lib/darkplan.ts";
 import { cube, lutFilter } from "./lib/lut.ts";
 import { entranceWindows, parseBlack, parseFrozen, parseLufs, parseSilence, parseYmax, review, samplePoints } from "./lib/qc.ts";
 import { applyFilter, measureFilter, parseLoudnorm, TARGET, withinTarget } from "./lib/loudness.ts";
@@ -415,12 +415,7 @@ const main = async () => {
         music: ref ? { mode: "generate", mood: ref.mood } : { mode: "generate" },
         voice: { provider: "none" },
         captions: { mode: "both", style: "pop" },
-        scenes: ref ? ref.cenas : [
-          { id: "capa", type: "cover", ...(recipe ? {} : { logo: true }), title: "Título com [destaque]", subtitle: "Subtítulo curto" },
-          { id: "ideia", type: "statement", text: "Uma frase de [impacto] sobre o produto" },
-          { id: "lista", type: "list", title: "O que você [ganha]", items: ["Primeiro benefício", "Segundo benefício", "Terceiro benefício"] },
-          { id: "cta", type: "cta", title: "Fale com a [gente]", button: "Saiba mais" },
-        ],
+        scenes: ref ? ref.cenas : exampleScenes(!recipe),
       };
       if (recipe) {
         const bf = join(dir, "brand.json");
@@ -579,12 +574,14 @@ const main = async () => {
       if (!existsSync(jf)) die(`${jf} não existe: crie o job antes com pnpm video new "${ws().dir}" --recipe dark/noir-frio+curiosidades`);
       const raw = readJson<Record<string, unknown>>(jf);
       const cur = Array.isArray(raw.scenes) ? (raw.scenes as { id: string }[]) : [];
-      if (cur.length && !isSkeleton(cur) && opt.force !== true) die(`job.json já tem cenas (${cur.map((s) => s.id).join(", ")}); o dark-plan só substitui as cenas de exemplo do video new. Use --force para trocar tudo`);
+      if (cur.length && !isSkeleton(cur) && opt.force !== true) die(`job.json já tem cenas editadas (${cur.map((s) => s.id).join(", ")}); o dark-plan só substitui as cenas de exemplo do video new, sem mudança. Use --force para trocar tudo (as edições se perdem)`);
       const plan = planFromRoteiro(parseRoteiro(readFileSync(rf, "utf8")));
       if (plan.errors.length) die(`roteiro.md com ${plan.errors.length} erro(s), nada gravado:\n  ${plan.errors.join("\n  ")}`);
       if (!plan.scenes.length) die("roteiro.md sem cenas na tabela");
       raw.scenes = plan.scenes;
       if (plan.sources.length) raw.publish = { ...((raw.publish as Record<string, unknown>) ?? {}), sources: plan.sources };
+      const whole = jobSchema.safeParse(raw);
+      if (!whole.success) die(`job.json não ficaria válido, nada gravado:\n  ${whole.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("\n  ")}`);
       writeJson(jf, raw);
       log(`${plan.scenes.length} cena(s) em ${jf}${plan.sources.length ? `; ${plan.sources.length} fonte(s) em publish.sources` : ""}. Agora: pnpm video check "${ws().dir}"`);
       build(slug, { music: false });
