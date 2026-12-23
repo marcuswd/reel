@@ -28,15 +28,16 @@ export const kineticWordFrames = (words: number, o: { landLocal: number; frames:
 
 /**
  * Quadros locais para o still do estilo `pop` (uma palavra por vez): o último quadro de cada palavra antes da
- * próxima entrar, e a última já assentada. Palavras que entrariam depois do fim da cena ficam de fora.
+ * próxima entrar, e a última já assentada. Palavras que não chegam a aparecer antes do fim da cena ficam de fora.
  */
 export const kineticPopStillFrames = (at: number[], o: { frames: number; fps: number; T: number }): number[] => {
   const end = o.frames - o.T - 1; // antes da transição de saída
   const out: number[] = [];
+  const SHOWN = 3; // a palavra leva 3 quadros para aparecer (opacidade)
   at.forEach((f, i) => {
-    if (f > end) return;
+    if (f + SHOWN > end) return;
     const next = i + 1 < at.length ? at[i + 1] - 1 : f + Math.round(o.fps * 0.5);
-    out.push(Math.max(f, Math.min(next, end)));
+    out.push(Math.max(f + SHOWN, Math.min(next, end)));
   });
   return out;
 };

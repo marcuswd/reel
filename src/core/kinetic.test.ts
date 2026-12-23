@@ -19,5 +19,7 @@ describe("kinetic", () => {
   });
   test("palavra que entraria depois do fim da cena fica de fora; a última é cortada no fim", () => {
     assert.deepEqual(kineticPopStillFrames([10, 25, 40, 70], { frames: 60, fps: 30, T: 16 }), [24, 39, 43]);
+    // entra a 2 quadros do fim: ainda invisível (opacidade), conta como fora
+    assert.deepEqual(kineticPopStillFrames([10, 41], { frames: 60, fps: 30, T: 16 }), [40]);
   });
 });
