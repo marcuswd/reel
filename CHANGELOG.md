@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.14 (2026-12-23)
+
+- Cena `stats`: número longo (ex.: "R$ 1.250.000") encolhe para caber numa linha da coluna em vez de quebrar ou invadir a vizinha, com um tamanho só para todos os números da cena (grade alinhada). Rótulos maiores em 9:16 (38 para 44). Conferida em 9:16: já ficava centralizada, então a dívida "pequena e colada no topo" sai do backlog. Conta em `statValueSize` (`src/core/fit.ts`), com teste.
+
 ## 0.10.13 (2026-12-23)
 
 - Fundos `mesh` e `aurora` sem `colors`: cor da paleta que derrubaria o contraste é aproximada do `bg` da marca até o texto ter 4,5:1 e o destaque 3:1 (título grande), ignorando a tinta que já fica abaixo do mínimo sobre o próprio `bg` (e o destaque no estilo `marker`), para o fundo não achatar no `bg`. Cor que já contrasta não muda. `video check` avisa cores de fundo passadas no job (mesh, aurora, solid, gradient) e `bg2` da marca abaixo de 4,5 com o texto. Conta em `calmFor` (`src/core/color.ts`), com teste.

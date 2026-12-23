@@ -21,3 +21,13 @@ export const listItemSize = (o: { vertical: boolean; items: string[]; scale?: nu
 
 /** Título da `list` em formato vertical: 112 na altura útil do 9:16, menor quando a altura útil é menor (4:5, legendas). */
 export const listTitleBase = (height = 1620) => 112 * Math.min(1, Math.max(0.7, height / 1620));
+
+/**
+ * Número da cena `stats`: encolhe para caber numa linha da coluna (texto final formatado, com prefixo e sufixo).
+ * Dígitos tabulares e peso 900 dão ~0,62 em por caractere (pontuação e espaço ~0,3); `base` é o tamanho de antes, que vira teto.
+ */
+export const statValueSize = (text: string, base: number, colWidth: number): number => {
+  // ponto, vírgula e espaço são estreitos (~0,3 em); %, +, M e W largos (~0,85); o resto ~0,62 em
+  const ems = [...text].reduce((a, ch) => a + (/[.,\s]/.test(ch) ? 0.3 : /[%+MW@]/.test(ch) ? 0.85 : 0.62), 0);
+  return Math.min(base, (colWidth * 0.95) / Math.max(0.62, ems));
+};
