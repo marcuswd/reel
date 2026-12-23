@@ -15,6 +15,7 @@ export const DARK_DEFAULTS = {
   corredor: { fog: 0.09, speed: 1.2, depth: 60, ribs: 24, width: 3.2, height: 2.6 },
   poeira: { fog: 0.035, speed: 0.6, count: 4000, size: 0.035, drift: 0.25, spread: [16, 10, 24] as const },
   vazio: { fog: 0.12, speed: 0.4, count: 320, size: 0.03, drift: 0.12 },
+  monolitos: { fog: 0.06, speed: 0.5, count: 24, heightRange: [2, 6] as const, spacing: 3.2 },
   planeta: { fog: 0.006, speed: 0.4, radius: 2.4, atmosphere: "#6fb6d0", rim: 3, rotation: 0.06, moons: 1, stars: 1400 },
 } as const;
 
@@ -184,4 +185,34 @@ export const moonPositions = (frame: number, fps: number, count: number, seed: n
     // círculo inclinado: a distância ao centro é sempre `orbit` (a lua nunca entra no planeta)
     return { x: Math.cos(a) * orbit, y: Math.sin(a) * orbit * Math.sin(tilt), z: Math.sin(a) * orbit * Math.cos(tilt), r: radius * (0.08 + rnd() * 0.06) };
   });
+};
+
+export type Monolith = { x: number; z: number; w: number; d: number; h: number };
+
+/**
+ * Monolitos em duas fileiras (um corredor no meio), um a cada `spacing` em z, com altura em `heightRange` e pequena
+ * variação de largura, recuo lateral e giro por semente. Profundidade total: `ceil(count / 2) * spacing`.
+ */
+export const monolithLayout = (seed: number, count: number, heightRange: readonly [number, number], spacing: number): Monolith[] => {
+  const n = Math.max(1, Math.min(200, Math.round(count)));
+  const rnd = mulberry32(seed + 55);
+  const [lo, hi] = heightRange[0] <= heightRange[1] ? heightRange : [heightRange[1], heightRange[0]];
+  return Array.from({ length: n }, (_, i) => {
+    const side = i % 2 === 0 ? -1 : 1;
+    const row = Math.floor(i / 2);
+    return {
+      x: side * (spacing * 0.75 + rnd() * spacing * 0.5),
+      z: -row * spacing - (side > 0 ? spacing * 0.5 : 0) - rnd() * spacing * 0.3,
+      w: 0.5 + rnd() * 0.5,
+      d: 0.35 + rnd() * 0.3,
+      h: lo + rnd() * (hi - lo),
+    };
+  });
+};
+
+/** z de cada monolito depois de andar `travel` para a câmera, dando a volta na profundidade `depth` (atrás da câmera volta lá no fundo). */
+export const monolithZ = (z: number, travel: number, depth: number) => {
+  const lo = -depth + 2;
+  const v = z + travel - lo;
+  return lo + (((v % depth) + depth) % depth);
 };

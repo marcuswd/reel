@@ -99,7 +99,7 @@ describe("check", () => {
   test("dark3d: cena válida passa; env inválido aponta o campo", () => {
     const ok = checkJob(job([{ id: "a", type: "dark3d", env: "corredor", title: "x" }]), brand, disk(), "promo");
     assert.deepEqual(ok.errors, []);
-    const bad = checkJob(job([{ id: "a", type: "dark3d", env: "monolitos" }]), brand, disk(), "promo");
+    const bad = checkJob(job([{ id: "a", type: "dark3d", env: "linha-do-tempo" }]), brand, disk(), "promo");
     assert.match(bad.errors[0], /^job\.json: scenes\.0\.env: /);
   });
   test("pausa: avisa com duration e em vídeo com áudio próprio", () => {

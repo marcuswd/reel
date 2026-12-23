@@ -47,7 +47,7 @@ Sem travessão (—) nos textos do vídeo nem nas mensagens ao usuário.
 | --- | --- | --- |
 | Gancho (0 a 3 s) | `dark3d` env `vazio` com `text` | afirmação ou pergunta que abre lacuna, que o vídeo cumpre |
 | Contexto (3 a 10 s) | `dark3d` env `corredor` ou `planeta` | avanço e descoberta; `planeta` para escala e isolamento |
-| Desenvolvimento (3 a 5 blocos de 6 a 9 s) | alterna `statement`, `stats`, `list` e `dark3d` env `poeira` | um fato por cena |
+| Desenvolvimento (3 a 5 blocos de 6 a 9 s) | alterna `statement`, `stats`, `list` e `dark3d` env `poeira` ou `monolitos` | um fato por cena; `monolitos` para poder e mistério |
 | Virada (últimos 10 s) | `statement` ou `stats`, câmera `push`/`whip` e transição `glitch` ou `zoomblur` | o fato mais forte |
 | Fecho (3 a 5 s) | `statement` de loop, depois `cta` curto | a última frase puxa o gancho; a marca só no `cta` |
 
@@ -90,9 +90,9 @@ Regras de montagem:
 }
 ```
 
-(O exemplo mostra campos válidos de `dark3d`: `env` corredor|poeira|vazio|planeta, `seed`, `eyebrow`, `title`, `text`,
+(O exemplo mostra campos válidos de `dark3d`: `env` corredor|poeira|vazio|planeta|monolitos, `seed`, `eyebrow`, `title`, `text`,
 `lightColor`, `fogDensity`, `speed`, `depth`, `ribs`, `count`, `size`, `drift`; no `planeta`, `radius`, `atmosphereColor`,
-`rim`, `rotation` e `moons`. Um job real tem 8 a 10 cenas.)
+`rim`, `rotation` e `moons`; nos `monolitos`, `heightRange`, `spacing` e `emissiveEdge`. Um job real tem 8 a 10 cenas.)
 
 ## Regras de conteúdo
 
