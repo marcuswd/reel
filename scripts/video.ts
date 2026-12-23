@@ -31,7 +31,7 @@ import { sheetArgs } from "./lib/sheet.ts";
 import { exampleScenes, isSkeleton, parseRoteiro, planFromRoteiro } from "./lib/darkplan.ts";
 import { applyAssigns, findScene, retime } from "./lib/scene-edit.ts";
 import { cube, lutFilter } from "./lib/lut.ts";
-import { entranceWindows, parseBlack, parseFrozen, parseLufs, parseSilence, parseYmax, review, samplePoints } from "./lib/qc.ts";
+import { entranceWindows, parseBlack, sceneSpans, parseFrozen, parseLufs, parseSilence, parseYmax, review, samplePoints } from "./lib/qc.ts";
 import { applyFilter, measureFilter, parseLoudnorm, TARGET, withinTarget } from "./lib/loudness.ts";
 import { buildCredits } from "./lib/credits.ts";
 import { buildPublish, publishFile } from "./lib/publish.ts";
@@ -250,7 +250,7 @@ const qc = (file: string, props: VideoProps, format: FormatKey, draft = false) =
       const s = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-ss", at.toFixed(2), "-i", file, "-frames:v", "1", "-vf", "signalstats,metadata=print", "-f", "null", "-"], { windowsHide: true, encoding: "utf8" });
       return { ...b, ymax: parseYmax(s.stderr ?? "") };
     }), frozen: parseFrozen(err), silent: parseSilence(err), lufs: audio ? parseLufs(err) : undefined,
-    entrances: entranceWindows(plan.scenes, plan.fps),
+    entrances: entranceWindows(plan.scenes, plan.fps), scenes: sceneSpans(plan.scenes, plan.fps),
   });
   // quatro quadros numa folha, para olhar
   const dir = join(ws().dir, "out", "qc");

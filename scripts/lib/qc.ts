@@ -16,6 +16,19 @@ export type QcInput = {
   lufs?: number;
   /** janelas de entrada das cenas (s): transição + entrada do conteúdo; escuro com conteúdo dentro delas é esperado */
   entrances?: Span[];
+  /** cenas do plano (s), para dizer onde cai o aviso: número como na folha de contato (índice + 1) */
+  scenes?: SceneSpan[];
+};
+export type SceneSpan = Span & { id: string; type: string };
+/** Cenas do plano em segundos. */
+export const sceneSpans = (scenes: { id: string; start: number; frames: number; scene: { type: string } }[], fps: number): SceneSpan[] =>
+  scenes.map((p) => ({ id: p.id, type: p.scene.type, start: p.start / fps, end: (p.start + p.frames) / fps }));
+/** Cena no meio do trecho (as transições se sobrepõem; o meio evita pegar a vizinha). Com cenas sobrepostas, a que começou depois. */
+export const sceneAt = (b: Span, scenes: SceneSpan[], total: number) => {
+  const mid = (b.start + Math.min(b.end, total)) / 2;
+  let hit: { n: number; s: SceneSpan } | undefined;
+  scenes.forEach((s, i) => { if (mid >= s.start && mid < s.end) hit = { n: i + 1, s }; });
+  return hit;
 };
 
 /** Folga depois do fim da transição em que o conteúdo da cena ainda está entrando (s). */
@@ -65,7 +78,11 @@ export const review = (q: QcInput) => {
     // fundo escuro com texto ou logo: não é preto, mas o quadro está quase vazio
     // ...e se o trecho cabe na entrada de uma cena (fade pelo preto, texto aparecendo), é a própria entrada
     if (b.ymax !== undefined && b.ymax >= CONTENT_YMAX) {
-      if (!inside(b, q.entrances ?? [], probe.duration)) warnings.push(`quadro escuro e quase vazio de ${span(b, probe.duration)}`);
+      if (!inside(b, q.entrances ?? [], probe.duration)) {
+        const at = sceneAt(b, q.scenes ?? [], probe.duration);
+        const where = at ? ` (cena ${at.n} '${at.s.id}', ${at.s.type}; se não for intencional, dê título ou fundo com mídia)` : "";
+        warnings.push(`quadro escuro e quase vazio de ${span(b, probe.duration)}${where}`);
+      }
     } else problems.push(`tela preta de ${span(b, probe.duration)}`);
   }
   // quadro parado por muito tempo = cara de slideshow ou mídia que não carregou

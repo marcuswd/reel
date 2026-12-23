@@ -31,3 +31,7 @@ export const statValueSize = (text: string, base: number, colWidth: number): num
   const ems = [...text].reduce((a, ch) => a + (/[.,\s]/.test(ch) ? 0.3 : /[%+MW@]/.test(ch) ? 0.85 : 0.62), 0);
   return Math.min(base, (colWidth * 0.95) / Math.max(0.62, ems));
 };
+
+/** Tamanho base do número na cena stats: um item só é o herói do quadro; grades usam o tamanho de sempre. */
+export const statBase = (n: number, vertical: boolean, cols: number): number =>
+  n === 1 ? (vertical ? 220 : 240) : vertical ? (cols === 1 ? 150 : 110) : n > 3 ? 110 : 140;

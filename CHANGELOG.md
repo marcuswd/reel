@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.33 (2026-12-23)
+
+- Cena `stats` com um item só vira número herói, em qualquer marca e formato: base 240 (16:9) e 220 (9:16), ainda limitada pela largura (`statBase` em `src/core/fit.ts`, com teste), traço e rótulo maiores. Grades de 2 ou mais itens não mudam. Muda o visual de jobs existentes com stats de um item.
+- QC: o aviso "quadro escuro e quase vazio" diz em qual cena cai (número como na folha de contato, id e tipo, pela cena no meio do trecho) e sugere título ou fundo com mídia. Decisão do backlog: o aviso fica (o quadro escuro com um número pequeno está mesmo vazio); um número curto como "7" sobre fundo noir ainda pode avisar, e isso é esperado.
+
 ## 0.10.32 (2026-12-23)
 
 - Comando `video scene <pasta> <n|id> [campo=valor ...] [--slower|--faster]`: ajusta uma cena sem abrir o JSON. Cena pelo número (como na folha de contato e no `video plan`) ou pelo id; valor em JSON quando dá, senão texto; `campo=null` apaga; troca de `type` confere os campos do tipo novo; campo que não existe no tipo é recusado (o schema o descartaria sem avisar); `id` não se troca. `--slower` soma `pause` (ou `duration`, quando a cena tem) de 0,5 em 0,5 até o corte ganhar um tempo da música; `--faster` tira, e sem pausa nem duração pede fala mais curta. Não mexe em `speed` nem em `pace`. Valida o job inteiro antes de gravar, grava o JSON cru (sem os padrões do schema) e mostra o que mudou com o tempo da cena antes e depois. A skill `reel:dark` usa o comando nos ajustes da revisão 2.
