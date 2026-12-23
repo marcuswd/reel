@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { after, describe, test } from "node:test";
 import { jobSchema } from "../../src/core/schema.ts";
 import { p } from "./env.ts";
-import { exampleScenes, findUrl, isSkeleton, parseRoteiro, parseStat, planFromRoteiro, seedOf } from "./darkplan.ts";
+import { exampleScenes, findUrl, isSkeleton, parseRoteiro, parseStat, planFromRoteiro, seedOf, titleText } from "./darkplan.ts";
 
 const ROTEIRO = `# Por que o oceano é escuro
 
@@ -192,3 +192,13 @@ describe("video dark-plan (pasta temporária)", () => {
     assert.equal(JSON.parse(readFileSync(join(dir, "job.json"), "utf8")).scenes[1].env, "corredor", "nada gravado");
   });
 });
+
+describe("dark-plan: título // texto", () => {
+  test("o // de um endereço não separa (antes saía \"Acesse https:\" + \"marca.com.br\")", () => {
+    assert.deepEqual(titleText("Acesse https://marca.com.br"), { title: "Acesse https://marca.com.br", text: undefined });
+    assert.deepEqual(titleText("Saiba mais // em https://marca.com.br/x"), { title: "Saiba mais", text: "em https://marca.com.br/x" });
+    assert.deepEqual(titleText("Descer é entrar no escuro // Zona batial"), { title: "Descer é entrar no escuro", text: "Zona batial" });
+    assert.deepEqual(titleText("a//b // c"), { title: "a", text: "b // c" });
+  });
+});
+

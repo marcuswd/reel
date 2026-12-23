@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.41 (2026-12-23)
+
+- `video dark-plan`: na coluna `tela`, um endereço (`Acesse https://marca.com.br`) era partido no `//` como se fosse o separador "título // texto", e a cena saía com título "Acesse https:" e texto "marca.com.br", sem aviso. O `//` logo depois de ":" não separa mais. Teste em `scripts/lib/darkplan.test.ts`.
+
 ## 0.10.40 (2026-12-23)
 
 - QC: tempos do ffmpeg em notação científica (`silence_start: 2.08333e-05`, como o ffmpeg 6.1 escreve perto de 0) eram lidos como `2.08333` s. Um silêncio desde o início do vídeo parecia mais curto e podia não gerar aviso. Vale para silêncio, tela preta e imagem parada. Teste em `scripts/lib/qc.test.ts`.
