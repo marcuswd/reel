@@ -23,7 +23,10 @@ que fogem do visual de slide:
   profundidade, `depth` 5 a 300, `ribs` 1 a 200) | `poeira` (partículas à deriva, `count`, `size` 0,005 a 1, `drift` 0 a 5)
   | `vazio` (névoa que respira, foco de luz atrás do texto) | `planeta` (esfera com luz de lado, halo de atmosfera, luas e
   estrelas; `radius` 0,5 a 4 (raio maior afasta o planeta para as luas caberem), `atmosphereColor` (padrão `lightColor`), `rim` 0,5 a 10 (borda mais fina com valor maior),
-  `rotation` -2 a 2 rad/s, `moons` 0 a 4, `count` = estrelas; ignora `speed`, `size` e `drift`). Comuns: `seed` (inteiro, mesmo valor dá o mesmo quadro),
+  `rotation` -2 a 2 rad/s, `moons` 0 a 4, `count` = estrelas; ignora `speed`, `size` e `drift`) | `monolitos` (duas fileiras de blocos escuros com
+  aresta de luz voltada para o corredor, andando para a câmera e dando a volta; `count` 1 a 200 blocos (padrão 24),
+  `heightRange` [mín, máx] (padrão [2, 6]), `spacing` 1 a 20 (padrão 3,2), `emissiveEdge` (cor da aresta, padrão
+  `lightColor`), `speed`; ignora `size` e `drift`). Comuns: `seed` (inteiro, mesmo valor dá o mesmo quadro),
   `lightColor`, `fogDensity` 0 a 1, `speed` 0 a 10. `count` vai até 19000 (acima é cortado); a poeira
   dá a volta, então serve para cena longa. **Texto:** `eyebrow` (linha pequena), `title`
   (destaque) e `text`. Com `title`, o `text` vira subtítulo menor e mais apagado; só com `text` (sem `title`), ele
