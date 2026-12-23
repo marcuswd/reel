@@ -33,10 +33,12 @@ describe("untarPlan", () => {
     const dir = mkdtempSync(join(tmpdir(), "untar-"));
     mkdirSync(join(dir, "src", "package"), { recursive: true });
     writeFileSync(join(dir, "src", "package", "a.txt"), "ok");
-    run("tar", ["-czf", join(dir, "p.tgz"), "-C", join(dir, "src"), "package"], { quiet: true });
+    // nomes relativos também aqui: o teste precisa rodar com o tar do Git Bash
+    run("tar", ["-czf", "p.tgz", "-C", "src", "package"], { quiet: true, cwd: dir });
     const x = untarPlan(join(dir, "p.tgz"));
     run(x.cmd, x.args, { quiet: true, cwd: x.cwd });
     assert.equal(readFileSync(join(dir, "package", "a.txt"), "utf8"), "ok");
+    rmSync(dir, { recursive: true, force: true });
   });
 });
 
