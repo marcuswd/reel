@@ -29,12 +29,21 @@ Sem travessão (—) nos textos do vídeo nem nas mensagens ao usuário.
    - Título provisório e o gancho em uma linha.
    - **Texto falado**: de 110 a 125 palavras (pt-BR, a cerca de 2,6 palavras por segundo, o que dá 42 a 48 s).
      Em outros idiomas, ajuste a contagem à velocidade da voz e mire os mesmos 40 a 50 s.
-   - Tabela por bloco: texto falado, **frase na tela**, cena `dark3d` sugerida (env), fonte do fato.
-   - **Fontes dos fatos**: lista com URL e data de acesso. Todo número, data e nome tem fonte verificável.
+   - Tabela de cenas, **exatamente** com este cabeçalho (o `dark-plan` lê dela):
+     `| id | cena | fala | tela | fonte |`. `id` em a-z, 0-9 e hífen; `cena` é `dark3d <env>` (ou só `dark3d`, que
+     alterna o ambiente), `statement`, `kinetic`, `list`, `stats` ou `cta`; `fala` é o texto falado (números por
+     extenso); `tela` é a frase na tela: `Título // subtítulo` em `dark3d` e `cta`, `Título: item; item; item` em `list`,
+     `1000 m = rótulo; 3,5 °C = outro` em `stats` (sem ponto de milhar, decimal com vírgula), `Título: 1914; *1960; 2012`
+     no `dark3d linha-do-tempo` (`*` marca o foco); `fonte` são ids da lista abaixo (`F1, F2`). `|` dentro do texto: `\|`.
+   - **Fontes dos fatos**: uma por linha, `- F1: descrição https://... (acesso em AAAA-MM-DD)`. Todo número, data e
+     nome tem fonte verificável.
 3. **PARE na revisão 1.** Mostre o roteiro (resumido) e espere o usuário aprovar ou pedir ajuste em linguagem
    natural. Só siga com aprovação.
 4. **Job**: `video new <pasta> --recipe dark/noir-frio+curiosidades` (ou a combinação pedida) (com `--brand <marca>` se houver cliente e
-   `--format 9:16`). Depois monte o `job.json` **à mão** (não existe `dark-plan`), conforme a estrutura abaixo.
+   `--format 9:16`). Depois `video dark-plan <pasta>`: troca as cenas de exemplo pelas da tabela do roteiro (seed pelo
+   id, virada com `push` e `zoomblur` na penúltima cena de conteúdo) e grava as fontes em `publish.sources`. Roteiro
+   com erro não grava nada e diz a linha. É de uso único: os ajustes seguintes (`eyebrow`, `pause`, campos do 3D,
+   outros tipos de cena) vão direto no `job.json`; rodar de novo pede `--force` e apaga esses ajustes.
 5. `video check` e corrija. Depois `video voice` (Kokoro) e `video stills`.
 6. **Revisão 2**: olhe a folha de contato (`<job>/out/sheet-*.jpg`), corrija texto cortado, legenda sobre
    conteúdo, contraste, fundo claro demais, e mostre ao usuário. Ajustes vêm em linguagem natural ("cena 3 mais lenta",

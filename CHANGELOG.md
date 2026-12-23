@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.30 (2026-12-23)
+
+- Comando `video dark-plan <pasta> [--force]`: lê a tabela `| id | cena | fala | tela | fonte |` do `roteiro.md` e troca as cenas de exemplo do `video new` pelas do roteiro, com as fontes (`- F1: ... https://...`) em `publish.sources`. Tipos `dark3d [env]` (sem env, alterna sem repetir o anterior), `statement`, `kinetic`, `list` (`Título: a; b`), `stats` (`1000 m = rótulo`, decimal com vírgula, ponto de milhar recusado), `cta` (`Título // subtítulo`) e `dark3d linha-do-tempo` (`Título: 1914; *1960`). Semente pelo id; a penúltima cena de conteúdo ganha `push` e `zoomblur` (virada). Erro sai com a linha do roteiro e nada é gravado; cenas já editadas só com `--force`. Skill `reel:dark` passa a escrever a tabela nesse formato e a chamar o comando. Testes em `scripts/lib/darkplan.test.ts` (leitura, cada tipo, erros e o comando numa pasta temporária).
+
 ## 0.10.29 (2026-12-23)
 
 - CI: limite de 30 min no job e de 8 min na instalação do ffmpeg, com novas tentativas e tempo limite por pedido no `apt-get` e sem pacotes recomendados. Uma execução do PR #28 ficou 20 min parada no `apt-get` (o padrão do GitHub é 6 h); agora um travamento falha rápido e dá para repetir.

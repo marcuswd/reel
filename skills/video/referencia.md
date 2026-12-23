@@ -66,6 +66,8 @@ trilha e voz Kokoro, e as licenças e notas em `recipe.json` (base do CREDITOS.m
 ciano, drone), `brasa` (preto quente, âmbar, serifa IBM Plex Serif, trilha calm), `neon-vazio` (violeta, magenta, grade,
 glitch, Space Grotesk e Space Mono, trilha tech). Narração: `curiosidades` (pm_alex), `misterio` (pm_santa, revelação no
 último terço), `explicacao` (pf_dora, problema, causa, consequência). `pnpm video recipes` lista.
+`pnpm video dark-plan <pasta> [--force]` cria as cenas a partir da tabela `| id | cena | fala | tela | fonte |` do
+`roteiro.md` (formato na skill `reel:dark`).
 
 ## Catálogo de referências
 

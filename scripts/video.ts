@@ -5,6 +5,7 @@
 //   new <pasta> --brand <marca|brand.json> [--modelo loja|restaurante|imovel|servico|lancamento] [--recipe dark/noir-frio+curiosidades] [--format 9:16,16:9] [--lang pt-BR]
 //   modelos                    catálogo de referências por segmento (roteiros prontos para pequenas e médias empresas)
 //   recipes                             lista as receitas (padrões de estilo + narração; --brand vira só cta/logo)
+//   dark-plan <pasta> [--force]         cria as cenas do job a partir da tabela do roteiro.md (| id | cena | fala | tela | fonte |)
 //   build <pasta>                       valida, aplica idiomas/locução e gera a trilha
 //   voice <pasta> [--lang x] [--force]  gera a locução (TTS) das cenas com "voice"
 //   music <pasta> [--lang x] [--force]  (re)gera a trilha sincronizada aos cortes
@@ -26,6 +27,7 @@ import { kineticPopStillFrames, kineticWordFrames, parseMarks } from "../src/cor
 import { toSrt, toVtt } from "../src/core/srt.ts";
 import { browserExecutable, die, fmtId, has, hash, langId, log, p, parseArgs, python, readJson, run, spawnPlan, today, userPath, writeJson } from "./lib/env.ts";
 import { sheetArgs } from "./lib/sheet.ts";
+import { isSkeleton, parseRoteiro, planFromRoteiro } from "./lib/darkplan.ts";
 import { cube, lutFilter } from "./lib/lut.ts";
 import { entranceWindows, parseBlack, parseFrozen, parseLufs, parseSilence, parseYmax, review, samplePoints } from "./lib/qc.ts";
 import { applyFilter, measureFilter, parseLoudnorm, TARGET, withinTarget } from "./lib/loudness.ts";
@@ -566,6 +568,26 @@ const main = async () => {
       const left = Object.values(ordered).filter((v) => !v).length;
       log(`${f}: ${Object.keys(ordered).length} textos, ${left} a traduzir (original em ${to}.source.json)`);
       build(slug);
+      break;
+    }
+    case "dark-plan": {
+      // roteiro aprovado -> cenas do job (uso único: depois, o job.json é a fonte)
+      const slug = open();
+      const rf = join(ws().dir, "roteiro.md");
+      const jf = join(ws().dir, "job.json");
+      if (!existsSync(rf)) die(`${rf} não existe`);
+      if (!existsSync(jf)) die(`${jf} não existe: crie o job antes com pnpm video new "${ws().dir}" --recipe dark/noir-frio+curiosidades`);
+      const raw = readJson<Record<string, unknown>>(jf);
+      const cur = Array.isArray(raw.scenes) ? (raw.scenes as { id: string }[]) : [];
+      if (cur.length && !isSkeleton(cur) && opt.force !== true) die(`job.json já tem cenas (${cur.map((s) => s.id).join(", ")}); o dark-plan só substitui as cenas de exemplo do video new. Use --force para trocar tudo`);
+      const plan = planFromRoteiro(parseRoteiro(readFileSync(rf, "utf8")));
+      if (plan.errors.length) die(`roteiro.md com ${plan.errors.length} erro(s), nada gravado:\n  ${plan.errors.join("\n  ")}`);
+      if (!plan.scenes.length) die("roteiro.md sem cenas na tabela");
+      raw.scenes = plan.scenes;
+      if (plan.sources.length) raw.publish = { ...((raw.publish as Record<string, unknown>) ?? {}), sources: plan.sources };
+      writeJson(jf, raw);
+      log(`${plan.scenes.length} cena(s) em ${jf}${plan.sources.length ? `; ${plan.sources.length} fonte(s) em publish.sources` : ""}. Agora: pnpm video check "${ws().dir}"`);
+      build(slug, { music: false });
       break;
     }
     case "plan": {
