@@ -63,7 +63,7 @@ o job a partir de um deles; troque os textos pelos do cliente e mantenha o ritmo
   `file` (arquivo na pasta do job, ex.: baixado com `pnpm audio:get`) ou `none`.
 - Efeitos automáticos do pack `public/_lib/sfx` (whoosh nas transições, impact na logo, pop em listas, tick em números,
   chime no CTA, riser antes do fecho). No máximo 1 a cada 0,25 s. Para usar efeitos de banco, crie outro pack com os
-  mesmos nomes e aponte `sfx.pack`.
+  mesmos nomes e aponte `sfx.pack`; o `video check` lista os efeitos que o plano usa e faltam no pack.
 - Áudio de banco: `pnpm --dir "<motor>" audio:search` / `audio:get --out <job>/audio/<nome>.mp3` (só CC0, CC-BY, PD; créditos em CREDITS.md).
 
 ## Locução, legendas e idiomas
