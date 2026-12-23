@@ -98,9 +98,11 @@ const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 /**
  * Posições deslocadas por `shift` e devolvidas para dentro da caixa (dão a volta), mais um brilho por ponto
  * (0 a 1) que apaga o ponto perto das faces da caixa, para a volta não aparecer como um salto.
- * `fade` é a fração do tamanho de cada eixo usada para apagar. Puro: mesmo quadro, mesmo resultado.
+ * Só os eixos marcados em `axes` dão a volta e apagam nas faces; nos outros o deslocamento é aplicado direto
+ * (para movimento limitado, como uma oscilação, que não precisa de volta). `fade` é a fração do tamanho do eixo
+ * usada para apagar. Puro: mesmo quadro, mesmo resultado.
  */
-export const wrapParticles = (base: Float32Array, shift: readonly [number, number, number], box: WrapBox, fade = 0.08) => {
+export const wrapParticles = (base: Float32Array, shift: readonly [number, number, number], box: WrapBox, axes: readonly [boolean, boolean, boolean] = [true, true, true], fade = 0.04) => {
   const n = Math.floor(base.length / 3);
   const positions = new Float32Array(n * 3);
   const brightness = new Float32Array(n);
@@ -109,7 +111,12 @@ export const wrapParticles = (base: Float32Array, shift: readonly [number, numbe
     for (let k = 0; k < 3; k++) {
       const lo = box.lo[k];
       const size = box.size[k];
-      const v = wrap1(base[i * 3 + k] + shift[k], lo, size);
+      const moved = base[i * 3 + k] + shift[k];
+      if (!axes[k]) {
+        positions[i * 3 + k] = moved;
+        continue;
+      }
+      const v = wrap1(moved, lo, size);
       positions[i * 3 + k] = v;
       if (fade > 0 && size > 0) b *= smooth(Math.min(v - lo, lo + size - v) / (size * fade));
     }

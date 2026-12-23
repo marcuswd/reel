@@ -110,6 +110,19 @@ describe("dark3d: poeira dá a volta", () => {
     for (const i of [1, 2, 3]) assert.ok(brightness[i] < 0.05, `${i}: ${brightness[i]}`);
     for (const v of wrapParticles(base, [1, 2, 3], box).brightness) assert.ok(v >= 0 && v <= 1);
   });
+  test("eixo sem volta: deslocamento direto e sem apagar", () => {
+    const pts = new Float32Array([7.99, 0, -12]);
+    const w = wrapParticles(pts, [1, 0, 0], box, [false, true, true]);
+    assert.ok(Math.abs(w.positions[0] - 8.99) < 1e-4);
+    assert.equal(w.brightness[0], 1);
+  });
+  test("no quadro 0 o brilho médio quase não muda (só os eixos que andam apagam nas faces)", () => {
+    const b = wrapParticles(base, [0, 0, 0], box, [false, true, true]).brightness;
+    const mean = b.reduce((a, v) => a + v, 0) / b.length;
+    assert.ok(mean > 0.9, `média ${mean}`);
+    const still = wrapParticles(base, [0, 0, 0], box, [false, false, false]).brightness;
+    assert.ok(still.every((v) => v === 1));
+  });
   test("mesmo quadro, mesmo resultado", () => {
     assert.deepEqual(Array.from(wrapParticles(base, [1, 2, 30], box).positions), Array.from(wrapParticles(base, [1, 2, 30], box).positions));
   });
