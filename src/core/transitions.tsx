@@ -144,10 +144,14 @@ const Glitch: Comp = ({ children, presentationDirection, presentationProgress, p
   const show = presentationDirection === "exiting" ? p < 0.5 : p >= 0.5;
   const k = Math.sin(Math.PI * p);
   const step = Math.floor(p * 12);
-  const slices = 7;
+  // O TransitionSeries mantém a apresentação montada a cena inteira (progresso 0 ou 1 fora da transição). Fora dela,
+  // e no lado ainda invisível, a cena vai uma vez só: sete cópias o tempo todo pesam no render e esgotam os contextos
+  // WebGL de cenas 3D (quadro branco). A fatia 0 mantém a mesma chave, então a cena não remonta nas bordas.
+  const slices = k < 0.03 || !show ? 1 : 7;
   return (
     <AbsoluteFill style={{ opacity: show ? 1 : 0 }}>
       {new Array(slices).fill(0).map((_, i) => {
+        if (slices === 1) return <AbsoluteFill key={i}>{children}</AbsoluteFill>;
         const off = (random(`g${passedProps.seed}-${step}-${i}`) - 0.5) * 18 * k;
         return (
           <AbsoluteFill key={i} style={{ clipPath: `inset(${(i / slices) * 100}% 0% ${100 - ((i + 1) / slices) * 100}% 0%)`, translate: `${off}% 0px` }}>
@@ -155,7 +159,7 @@ const Glitch: Comp = ({ children, presentationDirection, presentationProgress, p
           </AbsoluteFill>
         );
       })}
-      <AbsoluteFill style={{ mixBlendMode: "screen", opacity: 0.5 * k, translate: `${8 * k}px 0px`, background: hexA(passedProps.colors[0] ?? "#ff0050", 0.35) }} />
+      {slices > 1 ? <AbsoluteFill style={{ mixBlendMode: "screen", opacity: 0.5 * k, translate: `${8 * k}px 0px`, background: hexA(passedProps.colors[0] ?? "#ff0050", 0.35) }} /> : null}
     </AbsoluteFill>
   );
 };
