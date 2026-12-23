@@ -133,6 +133,9 @@ export const checkJob = (rawJob: unknown, rawBrand: unknown, disk: Disk, slug: s
       if (sc.duration !== undefined) warnings.push(`job.json: scenes.${i} (${sc.id}).pause: ignorada porque a cena tem duration`);
       else if (sc.type === "media" && typeof sc.media !== "string" && sc.media.muted === false) warnings.push(`job.json: scenes.${i} (${sc.id}).pause: a cena toca o áudio do vídeo; a pausa estende o clipe (confira se ele dura isso)`);
     });
+    // capítulos só aparecem no PUBLICAR.md do 16:9 (YouTube)
+    const chapters = job.scenes.filter((s) => s.chapter).length;
+    if (chapters && !job.formats.includes("16:9")) warnings.push(`capítulos: ${chapters} cena(s) com chapter, mas o job não tem o formato 16:9 (as marcações de tempo só saem no PUBLICAR.md do 16:9)`);
     // linha do tempo: marco em foco fora da lista cai no último
     job.scenes.forEach((sc, i) => {
       if (sc.type !== "dark3d" || sc.env !== "linha-do-tempo") return;

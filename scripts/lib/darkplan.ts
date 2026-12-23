@@ -1,6 +1,7 @@
 // `video dark-plan`: converte a tabela do roteiro.md aprovado nas cenas do job. Tudo aqui é puro (sem disco).
 // Formato (cabeçalho fixo, nesta ordem): | id | cena | fala | tela | fonte |
-//   cena:  dark3d [env] | statement | kinetic | list | stats | cta
+//   cena:  dark3d [env] | statement | kinetic | list | stats | cta | capitulo (abre capítulo do vídeo longo: dark3d vazio
+//          com "Capítulo N" e o título; vira marcação de tempo no PUBLICAR.md do 16:9)
 //   tela:  texto da tela. dark3d e cta: "Título // subtítulo" (o subtítulo é opcional);
 //          list: "Título: item; item; item"; stats: "1000 m = rótulo; 3 = outro" (prefixo e sufixo em volta do número,
 //          decimal com vírgula, sem ponto de milhar); dark3d linha-do-tempo: "Título: 1914; *1929; 1945" (* = foco).
@@ -132,6 +133,7 @@ export const planFromRoteiro = (r: Roteiro): Plan => {
   const ids = new Set<string>();
   let lastEnv: string | undefined;
   let turn = 0;
+  let chapterNo = 0;
   // ambiente explícito da próxima cena 3D (para o rodízio não repetir o vizinho de depois)
   const envOf = (row: Row) => { const [t, e] = row.cena.trim().split(/\s+/); return t === "dark3d" ? e ?? null : undefined; };
   const nextEnv = (k: number) => { for (const x of r.rows.slice(k + 1)) { const e = envOf(x); if (e !== undefined) return e; } return undefined; };
@@ -178,6 +180,14 @@ export const planFromRoteiro = (r: Roteiro): Plan => {
         }
         break;
       }
+      case "capitulo": {
+        if (env) { err('"capitulo" não leva ambiente (é sempre o vazio)'); continue; }
+        const { title, text } = titleText(row.tela);
+        chapterNo++;
+        lastEnv = "vazio";
+        scene = { type: "dark3d", env: "vazio", seed: seedOf(row.id), eyebrow: `Capítulo ${chapterNo}`, title, ...(text ? { text } : {}), ...(title ? { chapter: title } : {}) };
+        break;
+      }
       case "statement":
       case "kinetic":
         if (env) { err(`"${type}" não leva ambiente`); continue; }
@@ -202,17 +212,17 @@ export const planFromRoteiro = (r: Roteiro): Plan => {
         break;
       }
       default:
-        err(`tipo "${type ?? ""}" não suportado no roteiro (dark3d, statement, kinetic, list, stats, cta); outros tipos entram editando o job.json depois`);
+        err(`tipo "${type ?? ""}" não suportado no roteiro (dark3d, capitulo, statement, kinetic, list, stats, cta); outros tipos entram editando o job.json depois`);
         continue;
     }
     const parsed = sceneSchema.safeParse({ id: row.id, ...scene, ...voice });
     if (!parsed.success) { err(parsed.error.issues.map((i) => `${i.path.join(".") || "cena"}: ${i.message}`).join("; ")); continue; }
     const head = (scene as { title?: string; text?: string }) ?? {};
-    if (["dark3d", "cta"].includes(type) && !(head.title ?? head.text ?? "").trim() && !(scene as { marks?: unknown }).marks) { err('título vazio (a tela é "Título // subtítulo")'); continue; }
+    if (["dark3d", "cta", "capitulo"].includes(type) && !(head.title ?? head.text ?? "").trim() && !(scene as { marks?: unknown }).marks) { err('título vazio (a tela é "Título // subtítulo")'); continue; }
     scenes.push(parsed.data);
   }
   // virada: a penúltima cena de conteúdo (antes do fecho) ganha câmera push e transição zoomblur
-  const content = scenes.filter((s) => s.type !== "cta");
+  const content = scenes.filter((s) => s.type !== "cta" && !s.chapter);
   if (content.length >= 4) {
     const v = content[content.length - 2];
     v.camera ??= "push";

@@ -13,7 +13,7 @@ Um item por linha, o primeiro não feito é o próximo. Critério de pronto em c
 - [x] Modo dark: ambiente `monolitos` (0.10.25).
 - [x] Modo dark: receitas `brasa`, `neon-vazio`, `misterio`, `explicacao` (0.10.27).
 - [x] Modo dark: ambiente `linha-do-tempo` (0.10.28).
-- [ ] Modo dark: formato longo 16:9 com esqueleto de capítulos.
+- [x] Modo dark: formato longo 16:9 com esqueleto de capítulos (0.10.31).
 - [x] Modo dark: comando `video dark-plan` (roteiro para job sem passar pela skill) (0.10.30).
 - [ ] Modo dark: comandos de ajuste de cena ("cena 3 mais lenta", "troca a 5 por planeta") sem passar pela skill.
 - [x] Modo dark: `PUBLICAR.md` gerado com checklist por plataforma.

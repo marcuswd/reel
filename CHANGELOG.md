@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.31 (2026-12-23)
+
+- Vídeo longo 16:9 com capítulos. Campo `chapter` em qualquer cena marca o início de um capítulo (traduzível em `<id>.chapter`). No `PUBLICAR.md` de entrega com 16:9, a descrição ganha as marcações de tempo dos capítulos no formato do YouTube (0:00 primeiro, com "Abertura" se o vídeo não começa num capítulo), tiradas de onde cada cena assenta no plano; pendência quando há menos de 3 capítulos ou algum com menos de 10 s (mínimos do YouTube). `video check` avisa capítulo num job sem 16:9. `dark-plan` ganhou o tipo `capitulo` (cena `dark3d` `vazio` com "Capítulo N", título e `chapter`; fica fora da escolha da virada). A skill `reel:dark` aceita o longo, com o esqueleto de capítulos aprovado antes do texto completo.
+
 ## 0.10.30 (2026-12-23)
 
 - Comando `video dark-plan <pasta> [--force]`: lê a tabela `| id | cena | fala | tela | fonte |` do `roteiro.md` e troca as cenas de exemplo do `video new` pelas do roteiro, com as fontes (`- F1: ... https://...`) em `publish.sources`. Tipos `dark3d [env]` (sem env: `vazio` se abrir o vídeo, depois rodízio entre corredor, poeira, monolitos e planeta sem repetir a cena 3D vizinha), `statement`, `kinetic`, `list` (`Título: a; b`), `stats` (`1000 m = rótulo`, decimal com vírgula, ponto de milhar recusado), `cta` (`Título // subtítulo`) e `dark3d linha-do-tempo` (`Título: 1914; *1960`). Semente pelo id; a penúltima cena de conteúdo ganha `push` e `zoomblur` (virada). Erro sai com a linha do roteiro e nada é gravado (o job inteiro é validado antes); qualquer edição nas cenas de exemplo pede `--force`. Fontes em lista com `-`, `*` ou numerada, com link Markdown ou URL solta. Skill `reel:dark` passa a escrever a tabela nesse formato e a chamar o comando. Testes em `scripts/lib/darkplan.test.ts` (leitura, cada tipo, erros e o comando numa pasta temporária).

@@ -28,7 +28,7 @@ export const langsOf = (job: Job) => job.langs?.length ? job.langs : [job.lang];
 
 // ── i18n ──
 /** Campos de texto traduzíveis; ids, caminhos de mídia e opções ficam iguais. */
-const TEXT_KEYS = ["eyebrow", "title", "subtitle", "text", "voice", "button", "tagline", "role"] as const;
+const TEXT_KEYS = ["eyebrow", "title", "subtitle", "text", "voice", "button", "tagline", "role", "chapter"] as const;
 
 /** Lista "id.caminho" -> texto de todas as strings traduzíveis do roteiro. */
 export const extractStrings = (job: Job) => {
