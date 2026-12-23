@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, test } from "node:test";
+import { p } from "./lib/env.ts";
 // @ts-expect-error módulo .mjs sem tipos
 import { getJson, openverseQuery, retryWait } from "./audio.mjs";
 
@@ -32,5 +37,15 @@ describe("audio:search", () => {
       getJson("https://freesound.org/apiv2/search/text/?token=SEGREDO&q=x", { fetch: async () => res(429), sleep: async () => {} }),
       (e: Error) => /limite de pedidos/.test(e.message) && /FREESOUND_TOKEN/.test(e.message) && !e.message.includes("SEGREDO"),
     );
+  });
+  test("chamado por symlink (como numa cópia com link) ainda roda como comando; importado, fica quieto", () => {
+    const dir = mkdtempSync(join(tmpdir(), "audio-link-"));
+    try {
+      const link = join(dir, "audio.mjs");
+      try { symlinkSync(p("scripts", "audio.mjs"), link); } catch { return; } // Windows sem permissão de symlink
+      const r = spawnSync(process.execPath, [link], { encoding: "utf8" });
+      assert.equal(r.status, 1);
+      assert.match(r.stderr, /comandos: search \| get/);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 });

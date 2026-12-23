@@ -8,8 +8,9 @@ máquina específica ou decisão de negócio. Cada item diz o que falta e quem r
 
 - `brand font` com o `tar` do Git Bash (0.10.8): agora o tar roda na pasta do pacote só com nomes relativos. Falta rodar
   no Windows, no Git Bash e no PowerShell: `pnpm brand font <pasta> heading "Montserrat" 700`.
-- Caminhos com `\` em `music.file` (0.10.7) e o `audio.mjs` chamado pela cópia do plugin (0.10.15): cobertos por teste
-  no Linux, sem render ou execução real no Windows.
+- Caminhos com `\` em `music.file` (0.10.7, teste em `credits.test.ts`) e o `audio.mjs` chamado por link (0.10.15,
+  teste com symlink em `audio.test.ts`, pulado onde não dá para criar symlink): conferidos no Linux, sem execução real
+  no Windows (junction na pasta do plugin).
 
 ## Credenciais e contas externas (Marcus)
 

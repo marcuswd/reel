@@ -9,4 +9,4 @@ Referência obrigatória: `CLAUDE.md` deste repositório (princípio "um vídeo 
 - **Locução e legendas:** `pnpm video voice <pasta> [--lang all]` (Piper local por padrão), `pnpm transcribe`, `pnpm video translate --to <lang> [--auto]`; tradução revisa pt-PT e pt-AO.
 - **Montagem:** `pnpm video build`, `stills`, `render [--format all] [--lang all] [--draft]`; QC com quadros nas transições e loudness -14 a -16 LUFS; entrega na pasta do cliente com `render --dest` (nunca sobrescreve; `-v2`); nada do cliente fica no repositório. `pnpm video doctor` quando algo falha.
 - **Produção:** registra cada passagem em `<pasta do job>/producao.md`.
-- Componente novo no motor só se um tipo de cena não existir, no `src/template`, genérico por props, nunca por cliente: isso é decisão do Marcus, registrar em `docs/equipa/dividas.md`.
+- Componente novo no motor só se um tipo de cena não existir, no `src/template`, genérico por props, nunca por cliente: isso é decisão do Marcus, registrar em `docs/dividas.md`.
