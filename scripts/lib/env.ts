@@ -45,7 +45,13 @@ export const parseArgs = (argv: string[]) => {
   for (let i = 0; i < argv.length; i++) {
     if (argv[i].startsWith("--")) {
       const eq = argv[i].indexOf("=");
-      if (eq > 2) { opt[argv[i].slice(2, eq)] = argv[i].slice(eq + 1); continue; }
+      if (eq > 2) {
+        // --flag=true liga, --flag=false desliga (como se não viesse); o resto é valor
+        const k = argv[i].slice(2, eq), v = argv[i].slice(eq + 1);
+        if (v === "false") delete opt[k];
+        else opt[k] = v === "true" ? true : v;
+        continue;
+      }
       const k = argv[i].slice(2);
       const v = argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[++i] : true;
       opt[k] = v;

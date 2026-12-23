@@ -9,6 +9,8 @@ test("argumentos: posicionais, --chave valor, --chave=valor e --flag", () => {
   });
   // valor vazio depois do igual vale como texto vazio; flag seguida de outra flag fica true
   assert.deepEqual(parseArgs(["--q=", "--a", "--b", "x"]).opt, { q: "", a: true, b: "x" });
+  // booleanos por extenso: true liga, false desliga
+  assert.deepEqual(parseArgs(["--draft=true", "--force=false", "--auto=false"]).opt, { draft: true });
   // campo=valor sem -- continua posicional (video scene)
   assert.deepEqual(parseArgs(["scene", "job", "3", "speed=1.5"]).pos, ["scene", "job", "3", "speed=1.5"]);
 });

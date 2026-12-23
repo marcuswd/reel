@@ -2,7 +2,7 @@
 
 ## 0.10.36 (2026-12-23)
 
-- CLI: opções também no formato `--chave=valor` (`--format=9:16`, `--lang=en`, `--dest=C:\pasta`). Antes viravam uma flag chamada `format=9:16` e eram ignoradas sem aviso (o render saía no formato padrão). Teste em `scripts/lib/env.test.ts`.
+- CLI: opções também no formato `--chave=valor` (`--format=9:16`, `--lang=en`, `--dest=C:\pasta`). Antes viravam uma flag chamada `format=9:16` e eram ignoradas sem aviso (o render saía no formato padrão). `--flag=true` liga e `--flag=false` desliga. Teste em `scripts/lib/env.test.ts`.
 
 ## 0.10.35 (2026-12-23)
 
