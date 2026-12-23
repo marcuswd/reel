@@ -2,7 +2,7 @@
 
 ## 0.10.42 (2026-12-23)
 
-- Destaque `[colchetes]` (títulos, kinetic, texto 3D): texto colado antes ou depois do destaque virava palavra solta. `O "[melhor]" preço` saía com aspas sozinhas e `[vende]u` saía "vende u". Agora o texto colado fica na mesma palavra, que sai toda destacada (como já acontecia com a pontuação depois do destaque). Colchetes vazios ou com espaços sobrando não geram mais palavras vazias. Teste em `src/core/kinetic.test.ts`.
+- Destaque `[colchetes]` (títulos, kinetic, texto 3D): texto colado antes ou depois do destaque virava palavra solta. `O "[melhor]" preço` saía com aspas sozinhas e `[vende]u` saía "vende u". Agora o texto colado fica na mesma palavra, que sai toda destacada (como já acontecia com a pontuação depois do destaque). Colchetes vazios ou com espaços sobrando não geram mais palavras vazias, e a cena `kinetic` sem nenhuma palavra mostra só o fundo em vez de quebrar o render. Teste em `src/core/kinetic.test.ts`.
 
 ## 0.10.41 (2026-12-23)
 
