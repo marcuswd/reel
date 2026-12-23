@@ -6,6 +6,7 @@
 //   modelos                    catálogo de referências por segmento (roteiros prontos para pequenas e médias empresas)
 //   recipes                             lista as receitas (padrões de estilo + narração; --brand vira só cta/logo)
 //   dark-plan <pasta> [--force]         cria as cenas do job a partir da tabela do roteiro.md (| id | cena | fala | tela | fonte |)
+//   scene <pasta> <n|id> [campo=valor ...] [--slower|--faster]   ajusta uma cena (valor em JSON; campo=null apaga)
 //   build <pasta>                       valida, aplica idiomas/locução e gera a trilha
 //   voice <pasta> [--lang x] [--force]  gera a locução (TTS) das cenas com "voice"
 //   music <pasta> [--lang x] [--force]  (re)gera a trilha sincronizada aos cortes
@@ -28,6 +29,7 @@ import { toSrt, toVtt } from "../src/core/srt.ts";
 import { browserExecutable, die, fmtId, has, hash, langId, log, p, parseArgs, python, readJson, run, spawnPlan, today, userPath, writeJson } from "./lib/env.ts";
 import { sheetArgs } from "./lib/sheet.ts";
 import { exampleScenes, isSkeleton, parseRoteiro, planFromRoteiro } from "./lib/darkplan.ts";
+import { applyAssigns, findScene, retime } from "./lib/scene-edit.ts";
 import { cube, lutFilter } from "./lib/lut.ts";
 import { entranceWindows, parseBlack, parseFrozen, parseLufs, parseSilence, parseYmax, review, samplePoints } from "./lib/qc.ts";
 import { applyFilter, measureFilter, parseLoudnorm, TARGET, withinTarget } from "./lib/loudness.ts";
@@ -36,7 +38,7 @@ import { buildPublish, publishFile } from "./lib/publish.ts";
 import { applyI18n, buildFile, extractStrings, i18nFile, langsOf, loadBrand, loadJob, loadVoice, musicFile, planOf, resolveProps, writeIndex, writeResolved } from "./lib/resolve.ts";
 import { checkJob } from "./lib/check.ts";
 import { MODELOS, modelo } from "../src/template/modelos.ts";
-import { jobSchema } from "../src/core/schema.ts";
+import { jobSchema, sceneSchema } from "../src/core/schema.ts";
 import { brandCandidates, fileOf, stage, studioPublic, useWorkspace, ws } from "./lib/workspace.ts";
 
 const [cmd, ...rest] = process.argv.slice(2);
@@ -585,6 +587,42 @@ const main = async () => {
       writeJson(jf, raw);
       log(`${plan.scenes.length} cena(s) em ${jf}${plan.sources.length ? `; ${plan.sources.length} fonte(s) em publish.sources` : ""}. Agora: pnpm video check "${ws().dir}"`);
       build(slug, { music: false });
+      break;
+    }
+    case "scene": {
+      // ajuste de uma cena: campo=valor e/ou --slower/--faster; grava o JSON cru (sem os padrões do schema)
+      const slug = open();
+      const jf = join(ws().dir, "job.json");
+      const raw = readJson<Record<string, unknown>>(jf);
+      const scenes = (Array.isArray(raw.scenes) ? raw.scenes : []) as Record<string, unknown>[];
+      const found = findScene(scenes as { id: string }[], pos[1] ?? die(`informe a cena: pnpm video scene <pasta> <n|id> [campo=valor ...] [--slower|--faster]`));
+      if (typeof found === "string") die(found);
+      const i = found as number;
+      if (opt.slower && opt.faster) die("use --slower ou --faster, não os dois");
+      const edit = applyAssigns(scenes[i], pos.slice(2));
+      if (edit.errors.length) die(`nada gravado:\n  ${edit.errors.join("\n  ")}`);
+      let next = edit.scene;
+      // tempo da cena no plano (com a locução já gerada), para mostrar antes e depois e para o --slower/--faster
+      const { props } = resolveProps(slug, loadJob().lang);
+      const framesOf = (s: Record<string, unknown>) => {
+        const sc = sceneSchema.safeParse(s);
+        if (!sc.success) return -1;
+        const job = { ...props.job, scenes: props.job.scenes.map((x, j) => (j === i ? { ...sc.data, ...("media" in x ? { media: x.media } : {}) } as typeof x : x)) };
+        return planOf({ ...props, job }).scenes[i].frames;
+      };
+      if (opt.slower || opt.faster) {
+        const r = retime(next, opt.slower ? 1 : -1, framesOf);
+        if ("error" in r) die(r.error);
+        else next = r.scene;
+      }
+      const whole = jobSchema.safeParse({ ...raw, scenes: scenes.map((s, j) => (j === i ? next : s)) });
+      if (!whole.success) die(`nada gravado, o job ficaria inválido:\n  ${whole.error.issues.map((x) => `${x.path.join(".")}: ${x.message}`).join("\n  ")}`);
+      const changed = [...new Set([...Object.keys(scenes[i]), ...Object.keys(next)])].filter((k) => JSON.stringify(scenes[i][k]) !== JSON.stringify(next[k]));
+      if (!changed.length) die("nada mudou");
+      raw.scenes = scenes.map((s, j) => (j === i ? next : s));
+      writeJson(jf, raw);
+      const sec = (f: number) => (f < 0 ? "?" : `${(f / props.job.fps).toFixed(1).replace(".", ",")} s`);
+      log(`cena ${i + 1} (${String(next.id)}): ${changed.map((k) => `${k} ${JSON.stringify(scenes[i][k]) ?? "(sem)"} → ${JSON.stringify(next[k]) ?? "(sem)"}`).join("; ")} · tempo ${sec(framesOf(scenes[i]))} → ${sec(framesOf(next))}`);
       break;
     }
     case "plan": {

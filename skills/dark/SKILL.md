@@ -47,7 +47,10 @@ Sem travessão (—) nos textos do vídeo nem nas mensagens ao usuário.
 5. `video check` e corrija. Depois `video voice` (Kokoro) e `video stills`.
 6. **Revisão 2**: olhe a folha de contato (`<job>/out/sheet-*.jpg`), corrija texto cortado, legenda sobre
    conteúdo, contraste, fundo claro demais, e mostre ao usuário. Ajustes vêm em linguagem natural ("cena 3 mais lenta",
-   "troca a 5 por poeira", "encurta o gancho") e você traduz em edição do job; rode `stills` de novo.
+   "troca a 5 por poeira", "encurta o gancho") e você traduz em edição do job, de preferência com
+   `video scene <pasta> <n|id> campo=valor` ("troca a 5 por poeira": `video scene <pasta> 5 env=poeira`) e
+   `--slower`/`--faster` ("cena 3 mais lenta": `video scene <pasta> 3 --slower`, que mexe em `pause` ou `duration` até o
+   corte mudar de tempo da música); texto da fala você reescreve. Rode `stills` de novo.
 7. `video render` (9:16) e `video qc`. Problema (✗) bloqueia a entrega. Meta: QC sem falha, render em menos de
    15 min com GPU.
 8. **Entrega** em `<job>/entregas/<data>/`: mp4, thumb, srt, vtt, `CREDITOS.md` e `PUBLICAR.md`.

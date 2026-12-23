@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.32 (2026-12-23)
+
+- Comando `video scene <pasta> <n|id> [campo=valor ...] [--slower|--faster]`: ajusta uma cena sem abrir o JSON. Cena pelo número (como na folha de contato e no `video plan`) ou pelo id; valor em JSON quando dá, senão texto; `campo=null` apaga; troca de `type` confere os campos do tipo novo; campo que não existe no tipo é recusado (o schema o descartaria sem avisar); `id` não se troca. `--slower` soma `pause` (ou `duration`, quando a cena tem) de 0,5 em 0,5 até o corte ganhar um tempo da música; `--faster` tira, e sem pausa nem duração pede fala mais curta. Não mexe em `speed` nem em `pace`. Valida o job inteiro antes de gravar, grava o JSON cru (sem os padrões do schema) e mostra o que mudou com o tempo da cena antes e depois. A skill `reel:dark` usa o comando nos ajustes da revisão 2.
+
 ## 0.10.31 (2026-12-23)
 
 - Vídeo longo 16:9 com capítulos. Campo `chapter` em qualquer cena marca o início de um capítulo (traduzível em `<id>.chapter`). No `PUBLICAR.md` de entrega com 16:9, a descrição ganha as marcações de tempo dos capítulos no formato do YouTube (0:00 primeiro, com "Abertura" se o vídeo não começa num capítulo), tiradas de onde cada cena assenta no plano; pendência quando há menos de 3 capítulos ou algum com menos de 10 s (mínimos do YouTube). `video check` avisa capítulo num job sem 16:9. `dark-plan` ganhou o tipo `capitulo` (cena `dark3d` `vazio` com "Capítulo N", título e `chapter`; fica fora da escolha da virada). A skill `reel:dark` aceita o longo, com o esqueleto de capítulos aprovado antes do texto completo.

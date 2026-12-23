@@ -43,6 +43,7 @@ pnpm brand font <pasta> heading|body "Família" 700,800   # fonte do @fontsource
 pnpm video new <pasta do job> --brand <marca> --format 9:16,16:9
 pnpm video new <pasta> [--brand <marca>] --recipe dark/noir-frio+curiosidades   # padrões de estilo+narração (recipes/); lista: pnpm video recipes
 pnpm video dark-plan <job> [--force]   # cenas a partir da tabela do roteiro.md (| id | cena | fala | tela | fonte |)
+pnpm video scene <job> <n|id> [campo=valor ...] [--slower|--faster]   # ajusta uma cena (n como na folha de contato)
 pnpm video check <job>            # valida job, marca, material, traduções e locução, sem renderizar
 pnpm video plan <job>             # timeline: durações, transições, câmera, efeitos, legendas
 pnpm video voice <job> [--lang all]   # locução TTS por cena (gera tempos por palavra)
