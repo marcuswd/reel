@@ -4,14 +4,18 @@ export type Seg = { word: string; hl: boolean };
 /** "texto com [destaque]" -> palavras marcadas */
 export const parseMarks = (text: string): Seg[] => {
   const out: Seg[] = [];
-  // pontuação logo após o destaque gruda na última palavra ("[vendem]," -> "vendem,")
-  const re = /\[([^\]]+)\]([.,!?;:…)]*)|([^\s[\]]+)/g;
+  // texto colado no destaque (sem espaço) fica na mesma palavra, que sai toda destacada:
+  // "[vendem]," -> "vendem,"; '"[melhor]"' -> '"melhor"'; "[vende]u" -> "vendeu"
+  const re = /([^\s[\]]*)\[([^\]]+)\]([^\s[\]]*)|([^\s[\]]+)/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {
-    if (m[1]) {
-      const ws = m[1].split(/\s+/);
-      ws.forEach((w, i) => out.push({ word: i === ws.length - 1 ? w + (m![2] ?? "") : w, hl: true }));
-    } else out.push({ word: m[3], hl: false });
+    if (m[2] !== undefined) {
+      const ws = m[2].trim().split(/\s+/).filter(Boolean);
+      if (!ws.length) { if (m[1] || m[3]) out.push({ word: m[1] + m[3], hl: false }); continue; }
+      ws[0] = m[1] + ws[0];
+      ws[ws.length - 1] += m[3];
+      ws.forEach((w) => out.push({ word: w, hl: true }));
+    } else out.push({ word: m[4], hl: false });
   }
   return out;
 };

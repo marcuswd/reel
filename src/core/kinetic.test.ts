@@ -6,6 +6,13 @@ describe("kinetic", () => {
   test("parseMarks: destaque e pontuação grudada", () => {
     assert.deepEqual(parseMarks("Tudo que [vendem], já"), [{ word: "Tudo", hl: false }, { word: "que", hl: false }, { word: "vendem,", hl: true }, { word: "já", hl: false }]);
   });
+  test("parseMarks: texto colado antes ou depois do destaque fica na mesma palavra (antes virava palavra solta)", () => {
+    assert.deepEqual(parseMarks('O "[melhor]" preço, [vende]u'), [
+      { word: "O", hl: false }, { word: '"melhor"', hl: true }, { word: "preço,", hl: false }, { word: "vendeu", hl: true },
+    ]);
+    assert.deepEqual(parseMarks("(as [duas coisas])."), [{ word: "(as", hl: false }, { word: "duas", hl: true }, { word: "coisas).", hl: true }]);
+    assert.deepEqual(parseMarks("a [ ] b [  x  ]"), [{ word: "a", hl: false }, { word: "b", hl: false }, { word: "x", hl: true }]);
+  });
   test("uma palavra por tempo; meio tempo quando não cabe; nunca abaixo de 4 quadros", () => {
     assert.deepEqual(kineticWordFrames(3, { landLocal: 20, frames: 200, fps: 30, beat: 15 }), [10, 25, 40]);
     assert.deepEqual(kineticWordFrames(3, { landLocal: 20, frames: 60, fps: 30, beat: 15 }), [10, 18, 25]); // 7,5 por palavra
