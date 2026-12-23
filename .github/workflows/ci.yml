@@ -17,6 +17,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      # trilha e efeitos (scripts/music.py, scripts/sfx.py): sem isto os testes da trilha são pulados
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy scipy
       - run: pnpm typecheck
       - run: pnpm test
         env:
