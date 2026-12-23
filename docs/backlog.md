@@ -11,7 +11,8 @@ Um item por linha, o primeiro não feito é o próximo. Critério de pronto em c
 - [x] Modo dark, fatia 1 (0.10.0): cena `dark3d` (corredor, poeira, vazio), receitas `noir-frio` e `curiosidades` com `video new --recipe`, mood `drone`, skill `reel:dark`. Desenho em `docs/equipa/propostas/modo-dark.md`.
 - [x] Modo dark: ambiente `planeta` (0.10.24).
 - [x] Modo dark: ambiente `monolitos` (0.10.25).
-- [ ] Modo dark, depois da fatia 1: ambiente `linha-do-tempo`; receitas `brasa`, `neon-vazio`, `misterio`, `explicacao`.
+- [x] Modo dark: receitas `brasa`, `neon-vazio`, `misterio`, `explicacao` (0.10.27).
+- [ ] Modo dark, depois da fatia 1: ambiente `linha-do-tempo`.
 - [ ] Modo dark: formato longo 16:9 com esqueleto de capítulos.
 - [ ] Modo dark: comando `video dark-plan` (roteiro para job sem passar pela skill) e comandos de ajuste de cena.
 - [x] Modo dark: `PUBLICAR.md` gerado com checklist por plataforma.

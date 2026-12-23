@@ -1,0 +1,97 @@
+{
+  "name": "dark/brasa",
+  "kind": "style",
+  "description": "Preto quente, âmbar e vermelho queimado, gradiente escuro, aproximação lenta, fade alternando com leak, serifa seca, trilha calma (pad e piano). Poeira quente: dark3d env poeira com lightColor âmbar.",
+  "job": {
+    "pace": "calm",
+    "music": {
+      "mode": "generate",
+      "mood": "calm",
+      "bpm": 72,
+      "volume": 0.8
+    },
+    "captions": {
+      "mode": "both",
+      "style": "box",
+      "whenOnScreen": "hide"
+    },
+    "overlays": {
+      "grain": true,
+      "vignette": true
+    },
+    "defaults": {
+      "camera": "in",
+      "background": {
+        "type": "gradient",
+        "colors": [
+          "#0b0605",
+          "#1a0c07"
+        ]
+      }
+    }
+  },
+  "brand": {
+    "colors": {
+      "bg": "#0b0605",
+      "bg2": "#160b07",
+      "surface": "#1f110b",
+      "text": "#f2e7dc",
+      "textOnSurface": "#f2e7dc",
+      "muted": "#a48d7c",
+      "primary": "#d9822b",
+      "accent": "#a8361c",
+      "highlight": "#f2a65a",
+      "palette": [
+        "#d9822b",
+        "#a8361c",
+        "#f2a65a",
+        "#3a1a0e"
+      ]
+    },
+    "fonts": {
+      "heading": {
+        "family": "IBM Plex Serif",
+        "weights": [
+          "600",
+          "700"
+        ],
+        "scale": 1.15
+      },
+      "body": {
+        "family": "IBM Plex Serif",
+        "weights": [
+          "400",
+          "600"
+        ],
+        "scale": 1.1
+      }
+    },
+    "motion": {
+      "energy": "calm",
+      "transitions": [
+        "fade",
+        "leak"
+      ]
+    },
+    "audio": {
+      "mood": "calm",
+      "bpm": 72
+    },
+    "grade": "warm"
+  },
+  "notes": [
+    "Nas cenas dark3d use lightColor #d9822b (âmbar) e, para a poeira quente, env poeira.",
+    "Fundo em gradiente escuro para o texto ficar sobre cor lisa; a textura vem das cenas dark3d."
+  ],
+  "licenses": [
+    {
+      "kind": "font",
+      "name": "IBM Plex Serif",
+      "license": "OFL-1.1 (SIL Open Font License)",
+      "url": "https://fontsource.org/fonts/ibm-plex-serif",
+      "license_file": "https://unpkg.com/@fontsource/ibm-plex-serif/LICENSE",
+      "source": "https://github.com/IBM/plex",
+      "notes": "Pacote @fontsource/ibm-plex-serif 5.3.1, OFL-1.1 (conferido em 2026-12-23). Copyright 2020 IBM Corp. Uso comercial e embutir em vídeo permitidos, sem crédito no vídeo; a OFL pede manter o aviso de copyright e a licença se a fonte for redistribuída, proíbe vender a fonte isolada e reserva o nome \"Plex\" para versões modificadas."
+    }
+  ]
+}

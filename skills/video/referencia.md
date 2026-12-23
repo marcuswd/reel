@@ -57,7 +57,10 @@ intercale mídia, gráfico, 3D, mapa, Lottie ou tipografia cinética.
 
 **Receitas** (`recipes/`): padrões de estilo e narração aplicados ao job. `pnpm video new <pasta> --recipe
 dark/noir-frio+curiosidades` (receitas somadas com `+`; `--brand` opcional, vira só cta/logo) grava marca, fontes,
-trilha `drone` e voz Kokoro, e as licenças em `recipe.json` (base do CREDITOS.md). `pnpm video recipes` lista.
+trilha e voz Kokoro, e as licenças e notas em `recipe.json` (base do CREDITOS.md). Estilos: `noir-frio` (preto azulado,
+ciano, drone), `brasa` (preto quente, âmbar, serifa IBM Plex Serif, trilha calm), `neon-vazio` (violeta, magenta, grade,
+glitch, Space Grotesk e Space Mono, trilha tech). Narração: `curiosidades` (pm_alex), `misterio` (pm_santa, revelação no
+último terço), `explicacao` (pf_dora, problema, causa, consequência). `pnpm video recipes` lista.
 
 ## Catálogo de referências
 

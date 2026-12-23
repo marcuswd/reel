@@ -1,0 +1,107 @@
+{
+  "name": "dark/neon-vazio",
+  "kind": "style",
+  "description": "Quase preto violeta, magenta e violeta em contraluz, grade no chão, órbita lenta, glitch curto nas transições, grotesca com mono, trilha synth (tech) lenta.",
+  "job": {
+    "pace": "normal",
+    "music": {
+      "mode": "generate",
+      "mood": "tech",
+      "bpm": 84,
+      "volume": 0.75
+    },
+    "captions": {
+      "mode": "both",
+      "style": "box",
+      "whenOnScreen": "hide"
+    },
+    "overlays": {
+      "grain": true,
+      "vignette": true
+    },
+    "defaults": {
+      "camera": "orbit",
+      "transition": "glitch",
+      "background": {
+        "type": "grid",
+        "colors": [
+          "#05030a",
+          "#170b2c",
+          "#c03cff"
+        ]
+      }
+    }
+  },
+  "brand": {
+    "colors": {
+      "bg": "#05030a",
+      "bg2": "#0e0819",
+      "surface": "#160e26",
+      "text": "#eee8f7",
+      "textOnSurface": "#eee8f7",
+      "muted": "#9d92b3",
+      "primary": "#d14bd8",
+      "accent": "#7a4cf0",
+      "highlight": "#f28cff",
+      "palette": [
+        "#d14bd8",
+        "#7a4cf0",
+        "#f28cff",
+        "#231338"
+      ]
+    },
+    "fonts": {
+      "heading": {
+        "family": "Space Grotesk",
+        "weights": [
+          "500",
+          "700"
+        ],
+        "scale": 1.1
+      },
+      "body": {
+        "family": "Space Mono",
+        "weights": [
+          "400",
+          "700"
+        ],
+        "scale": 0.95
+      }
+    },
+    "motion": {
+      "energy": "normal",
+      "transitions": [
+        "glitch"
+      ]
+    },
+    "audio": {
+      "mood": "tech",
+      "bpm": 84
+    },
+    "grade": "film"
+  },
+  "notes": [
+    "Nas cenas dark3d use lightColor #d14bd8 (magenta) ou #7a4cf0 (violeta); monolitos combina com a grade.",
+    "O glitch é a transição padrão: mantenha cada cena com 2 s ou mais para o corte não ficar picotado."
+  ],
+  "licenses": [
+    {
+      "kind": "font",
+      "name": "Space Grotesk",
+      "license": "OFL-1.1 (SIL Open Font License)",
+      "url": "https://fontsource.org/fonts/space-grotesk",
+      "license_file": "https://unpkg.com/@fontsource/space-grotesk/LICENSE",
+      "source": "https://github.com/floriankarsten/space-grotesk",
+      "notes": "Pacote @fontsource/space-grotesk 5.3.1, OFL-1.1 (conferido em 2026-12-23). Copyright 2020 The Space Grotesk Project Authors. Uso comercial e embutir em vídeo permitidos, sem crédito no vídeo; manter aviso e licença se redistribuir a fonte; proibido vender a fonte isolada."
+    },
+    {
+      "kind": "font",
+      "name": "Space Mono",
+      "license": "OFL-1.1 (SIL Open Font License)",
+      "url": "https://fontsource.org/fonts/space-mono",
+      "license_file": "https://unpkg.com/@fontsource/space-mono/LICENSE",
+      "source": "https://github.com/googlefonts/spacemono",
+      "notes": "Pacote @fontsource/space-mono 5.3.1, OFL-1.1 (conferido em 2026-12-23). Copyright 2016 The Space Mono Project Authors. Uso comercial e embutir em vídeo permitidos, sem crédito no vídeo; manter aviso e licença se redistribuir a fonte; proibido vender a fonte isolada."
+    }
+  ]
+}

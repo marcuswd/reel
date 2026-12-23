@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.27 (2026-12-23)
+
+- Receitas novas do modo dark. Estilo `dark/brasa` (preto quente #0b0605, âmbar e vermelho queimado, gradiente escuro, câmera `in` (aproximação lenta), fade alternando com leak, IBM Plex Serif, trilha `calm` (pad e piano) a 72 BPM, look `warm`) e `dark/neon-vazio` (#05030a, magenta e violeta, grade no chão, órbita, glitch, Space Grotesk com Space Mono, trilha `tech` a 84 BPM, look `film`); as duas com legenda em placa (`box`). Narração `dark/misterio` (Kokoro `pm_santa`, frases curtas com uma longa, revelação no último terço, `pause`) e `dark/explicacao` (Kokoro `pf_dora`, problema, causa, consequência, uma analogia por conceito). Licenças das fontes (OFL-1.1, conferidas no pacote do @fontsource 5.3.1) e das vozes no `recipe.json`. Teste cobre as 9 combinações estilo + narração: job e marca passam no schema, texto, destaque e apagado com contraste 4,5 sobre `bg` e `bg2`, cada fonte e voz tem licença, e clima, câmera e transições existem no motor (o schema aceita qualquer texto em `mood` e em `motion.transitions`).
+
 ## 0.10.26 (2026-12-23)
 
 - Transição `glitch`: fora da transição a cena aparece uma vez só. O `TransitionSeries` mantém a apresentação montada a cena inteira (progresso 1 depois da entrada, 0 antes da saída), e o glitch desenhava as 7 fatias o tempo todo: sete cópias da cena em cada quadro (49 numa cena com glitch na entrada e na saída). Numa cena 3D (`dark3d`, `object3d`) isso esgotava os contextos WebGL e o quadro saía branco. Agora as fatias só existem enquanto a transição corre e no lado visível; fora dela e no lado ainda escondido, uma cópia, com a mesma chave da primeira fatia (a cena não remonta nas bordas da transição). Teste em `src/core/transitions.test.ts` cobre todas as apresentações próprias do motor.
