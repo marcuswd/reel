@@ -50,6 +50,14 @@ describe("check", () => {
     const all = new Set(["sfx", "sfx/boom.mp3", ...["hit-soft", "pop", "whoosh", "whoosh-soft", "whoosh-2", "swoosh", "glitch", "pop-soft", "chime", "riser", "impact", "tick", "click"].map((n) => `sfx/${n}.mp3`)]);
     assert.deepEqual(checkJob(job(scenes, { sfx: { pack: "sfx" } }), brand, disk({ job: (rel) => all.has(rel) }), "promo").errors, []);
   });
+  test("pack próprio: cobra também o efeito que o corte de 0,25 s tirou desta duração", () => {
+    // na capa sem logo, o sfx da cena (0,5) cai no mesmo quadro do hit-soft (0,4) e o tira do plano;
+    // com voz ou tradução as durações mudam, então o pack precisa ter os dois
+    const pack = new Set(["sfx", "sfx/boom.mp3"]);
+    const r = checkJob(job([{ id: "a", type: "cover", title: "x", sfx: "boom" }], { sfx: { pack: "sfx" } }), brand, disk({ job: (rel) => pack.has(rel) }), "promo");
+    assert.equal(r.errors.length, 1);
+    assert.match(r.errors[0], /faltam efeitos que o plano usa em sfx: hit-soft\.mp3 /);
+  });
   test("efeitos desligados: pack não é conferido", () => {
     const r = checkJob(job([{ id: "a", type: "cover", title: "x" }], { sfx: { enabled: false, pack: "nao-existe" } }), brand, disk(), "promo");
     assert.deepEqual(r.errors, []);
