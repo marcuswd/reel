@@ -9,7 +9,8 @@ Um item por linha, o primeiro não feito é o próximo. Critério de pronto em c
 - [x] Validação de jobs e marcas sem renderizar (`pnpm video check <pasta>`), sobre a pasta do job. Pronto: job inválido falha com mensagem que diz o campo; material ausente é listado.
 - [ ] Revisar `scripts/video.ts` (arquivo grande) só se um item acima exigir; não refatorar por refatorar.
 - [x] Modo dark, fatia 1 (0.10.0): cena `dark3d` (corredor, poeira, vazio), receitas `noir-frio` e `curiosidades` com `video new --recipe`, mood `drone`, skill `reel:dark`. Desenho em `docs/equipa/propostas/modo-dark.md`.
-- [ ] Modo dark, depois da fatia 1: ambientes `planeta`, `monolitos`, `linha-do-tempo`; receitas `brasa`, `neon-vazio`, `misterio`, `explicacao`.
+- [x] Modo dark: ambiente `planeta` (0.10.24).
+- [ ] Modo dark, depois da fatia 1: ambientes `monolitos`, `linha-do-tempo`; receitas `brasa`, `neon-vazio`, `misterio`, `explicacao`.
 - [ ] Modo dark: formato longo 16:9 com esqueleto de capítulos.
 - [ ] Modo dark: comando `video dark-plan` (roteiro para job sem passar pela skill) e comandos de ajuste de cena.
 - [x] Modo dark: `PUBLICAR.md` gerado com checklist por plataforma.

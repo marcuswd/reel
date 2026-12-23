@@ -6,7 +6,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
 import { clamp, useLayout } from "../core/context";
-import { DARK_DEFAULTS as D, clampCount, flicker, particlePositions, ribBars, spreadBox, travel, wrapParticles, type WrapBox } from "../core/dark3d";
+import { DARK_DEFAULTS as D, clampCount, flicker, moonPositions, particlePositions, planetDistance, planetSurface, ribBars, spreadBox, travel, wrapParticles, type WrapBox } from "../core/dark3d";
 import { Eyebrow, Words, autoSize } from "../core/text";
 import { SceneBg, useIn, type Of } from "./scenes-extra";
 import { Safe } from "./ui";
@@ -90,6 +90,92 @@ const Dust: React.FC<{ positions: Float32Array; box: WrapBox; axes: readonly [bo
   );
 };
 
+/** Direção da luz do planeta (a câmera fica parada na origem olhando para -z: mundo e vista coincidem). */
+const SUN: [number, number, number] = [-6, 3, 1];
+const ATMO_VERT = `
+varying vec3 vN;
+varying vec3 vView;
+void main() {
+  vN = normalize(normalMatrix * normal);
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vView = normalize(-mv.xyz);
+  gl_Position = projectionMatrix * mv;
+}`;
+const ATMO_FRAG = `
+uniform vec3 color;
+uniform float rim;
+uniform float strength;
+uniform vec3 light;
+uniform float back;
+varying vec3 vN;
+varying vec3 vView;
+void main() {
+  vec3 n = normalize(vN);
+  float d = dot(n, normalize(vView));
+  // de frente: borda fina no limbo; por trás (esfera 1,14 do raio, faces internas): cresce de fora (0) até o limbo
+  // do planeta, onde -d vale cerca de 0,48
+  float f = back > 0.5 ? pow(clamp(-d / 0.48, 0.0, 1.0), rim) : pow(1.0 - clamp(d, 0.0, 1.0), rim);
+  // mais forte do lado da luz, sem sumir do lado escuro
+  float lit = 0.18 + 0.82 * smoothstep(-0.3, 0.9, dot(n, light));
+  gl_FragColor = vec4(color, f * strength * lit);
+  #include <colorspace_fragment>
+}`;
+
+/** Halo de atmosfera (fresnel aditivo): `back` desenha a borda de fora, por trás do planeta. */
+const Atmosphere: React.FC<{ radius: number; color: string; rim: number; strength: number; back?: boolean }> = ({ radius, color, rim, strength, back }) => {
+  const uniforms = useMemo(() => ({ color: { value: new THREE.Color(color) }, rim: { value: rim }, strength: { value: strength }, light: { value: new THREE.Vector3(...SUN).normalize() }, back: { value: back ? 1 : 0 } }), [color, rim, strength, back]);
+  return (
+    <mesh scale={back ? 1.14 : 1.005}>
+      <sphereGeometry args={[radius, 64, 48]} />
+      <shaderMaterial uniforms={uniforms} vertexShader={ATMO_VERT} fragmentShader={ATMO_FRAG} transparent depthWrite={false} blending={THREE.AdditiveBlending} side={back ? THREE.BackSide : THREE.FrontSide} />
+    </mesh>
+  );
+};
+
+/** Planeta: esfera com superfície por semente, luz de lado, halo de atmosfera, luas e estrelas paradas. */
+const Planet: React.FC<{ seed: number; radius: number; atmosphere: string; rim: number; spin: number; moons: number; stars: number; y: number; fadeIn: number; tex: THREE.Texture }> = ({ seed, radius, atmosphere, rim, spin, moons, stars, y, fadeIn, tex }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const surface = useMemo(() => {
+    const w = 512, h = 256;
+    const t = new THREE.DataTexture(planetSurface(seed, w, h), w, h, THREE.RGBAFormat);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = THREE.RepeatWrapping;
+    t.magFilter = THREE.LinearFilter;
+    t.minFilter = THREE.LinearFilter;
+    t.needsUpdate = true;
+    return t;
+  }, [seed]);
+  useEffect(() => () => surface.dispose(), [surface]);
+  const starPos = useMemo(() => particlePositions(seed + 303, stars, [170, 110, 60]), [seed, stars]);
+  const starBox = useMemo(() => spreadBox([170, 110, 60]), []);
+  const t = frame / fps;
+  const dist = planetDistance(radius);
+  const center: [number, number, number] = [0, (y * dist) / 9, -dist];
+  return (
+    <>
+      <group position={[0, 0, -60]}>
+        <Dust positions={starPos} box={starBox} axes={[false, false, false]} shift={[0, 0, 0]} size={0.22} color="#cfe0ea" tex={tex} opacity={0.85 * fadeIn} />
+      </group>
+      <group position={center}>
+        <Glow tex={tex} color={atmosphere} position={[0, 0, -radius * 0.6]} scale={radius * 4.2} opacity={0.22 * fadeIn} />
+        <mesh rotation={[0.35, t * spin, 0.12]}>
+          <sphereGeometry args={[radius, 96, 64]} />
+          <meshStandardMaterial map={surface} roughness={0.95} metalness={0} />
+        </mesh>
+        <Atmosphere radius={radius} color={atmosphere} rim={rim} strength={0.75 * fadeIn} back />
+        <Atmosphere radius={radius} color={atmosphere} rim={rim + 1.5} strength={0.6 * fadeIn} />
+        {moonPositions(frame, fps, moons, seed, radius).map((m, i) => (
+          <mesh key={i} position={[m.x, m.y, m.z]}>
+            <sphereGeometry args={[m.r, 32, 24]} />
+            <meshStandardMaterial color="#9aa6ae" roughness={1} />
+          </mesh>
+        ))}
+      </group>
+    </>
+  );
+};
+
 export const Dark3DScene: React.FC<{ scene: Of<"dark3d"> }> = ({ scene }) => {
   const { width, height, fps } = useVideoConfig();
   const { u, vertical } = useLayout();
@@ -114,7 +200,7 @@ export const Dark3DScene: React.FC<{ scene: Of<"dark3d"> }> = ({ scene }) => {
   const offset = travel(frame, fps, speed) % step;
 
   const dust = D.poeira;
-  const dustCount = env === "poeira" ? clampCount(scene.count, dust.count) : env === "vazio" ? clampCount(scene.count, D.vazio.count) : clampCount(scene.count, 600);
+  const dustCount = env === "poeira" ? clampCount(scene.count, dust.count) : env === "vazio" ? clampCount(scene.count, D.vazio.count) : env === "planeta" ? 0 : clampCount(scene.count, 600);
   const dustSize = scene.size ?? (env === "vazio" ? D.vazio.size : dust.size);
   const drift = scene.drift ?? (env === "vazio" ? D.vazio.drift : dust.drift);
   const spread = env === "corredor" ? ([corr.width * 1.7, corr.height * 1.7, depth * 0.5] as const) : dust.spread;
@@ -144,6 +230,12 @@ export const Dark3DScene: React.FC<{ scene: Of<"dark3d"> }> = ({ scene }) => {
         <Dust positions={pos2} box={box2} axes={[false, true, true]} shift={[Math.sin(t * 0.3) * drift * 2, t * drift * 0.6, t * speed * 0.8]} size={dustSize * 0.6} color="#d6e6ec" tex={tex} opacity={0.35 * fadeIn} />
       </group>
     );
+  } else if (env === "planeta") {
+    const P = D.planeta;
+    world = (
+      <Planet seed={seed} radius={(scene.radius ?? P.radius) * (vertical ? 0.8 : 1)} atmosphere={scene.atmosphereColor ?? scene.lightColor ?? P.atmosphere} rim={scene.rim ?? P.rim}
+        spin={scene.rotation ?? P.rotation} moons={scene.moons ?? P.moons} stars={clampCount(scene.count, P.stars)} y={vertical ? -2.4 : -2.1} fadeIn={fadeIn} tex={tex} />
+    );
   } else {
     // vazio: névoa de manchas aditivas que respiram + poucas partículas, foco de luz atrás do texto
     const blobs = [0, 1, 2, 3, 4, 5].map((i) => {
@@ -168,9 +260,19 @@ export const Dark3DScene: React.FC<{ scene: Of<"dark3d"> }> = ({ scene }) => {
       {scene.background ? <SceneBg scene={scene} /> : null}
       <ThreeCanvas width={width} height={height} camera={{ fov: 62, position: [0, 0, 0], near: 0.1, far: 400 }} gl={{ antialias: true, preserveDrawingBuffer: true, alpha: true }}>
         <fogExp2 attach="fog" args={[D.bg, fog]} />
-        <ambientLight intensity={0.35} color="#8aa6b4" />
-        <pointLight position={[0, 0.3, -3]} intensity={70 * fl} color={light} distance={40} decay={2} />
-        <pointLight position={[0, 0, -depth * 0.3]} intensity={60 * fl} color={light} distance={80} decay={2} />
+        {env === "planeta" ? (
+          <>
+            {/* planeta: luz de lado (o terminador dá a escala), ambiente quase nulo */}
+            <ambientLight intensity={0.06} color="#8aa6b4" />
+            <directionalLight position={SUN} intensity={2.4} color="#f2f5f8" />
+          </>
+        ) : (
+          <>
+            <ambientLight intensity={0.35} color="#8aa6b4" />
+            <pointLight position={[0, 0.3, -3]} intensity={70 * fl} color={light} distance={40} decay={2} />
+            <pointLight position={[0, 0, -depth * 0.3]} intensity={60 * fl} color={light} distance={80} decay={2} />
+          </>
+        )}
         {world}
       </ThreeCanvas>
       {/* vinheta: escurece as bordas para o texto e o brilho respirarem */}
