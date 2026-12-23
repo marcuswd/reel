@@ -166,7 +166,15 @@ export const jobSchema = z.object({
       credit: z.string().optional(),
     })
     .default({ mode: "generate", volume: 0.9 }),
-  sfx: z.object({ enabled: z.boolean().default(true), pack: z.string().default("_lib/sfx"), volume: z.number().default(1) }).default({ enabled: true, pack: "_lib/sfx", volume: 1 }),
+  sfx: z
+    .object({
+      enabled: z.boolean().default(true),
+      pack: z.string().default("_lib/sfx"),
+      volume: z.number().default(1),
+      /** variação de cada efeito no pack padrão (3 por nome); sem valor, sai do slug; 0 = só os arquivos base */
+      seed: z.number().int().min(0).optional(),
+    })
+    .default({ enabled: true, pack: "_lib/sfx", volume: 1 }),
   voice: z
     .object({ provider: z.enum(["none", "elevenlabs", "openai", "piper", "kokoro"]).default("none"), voiceId: z.string().optional(), volume: z.number().default(1) })
     .default({ provider: "none", volume: 1 }),

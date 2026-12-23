@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { props, words } from "./testing";
-import { countWords, onScreenShare, planTimeline, readingSeconds, sfxCandidates, stripMarks } from "./timeline";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { SFX_VARIANTS, countWords, fnv1a, onScreenShare, pickSfxFiles, planTimeline, readingSeconds, sfxCandidates, sfxFile, sfxSeed, stripMarks } from "./timeline";
 
 const onBeat = (frame: number, T: number, beat: number) => {
   const k = (frame - T) / beat;
@@ -94,6 +96,45 @@ describe("efeitos", () => {
   });
   test("sfx desligado: nenhum efeito", () => {
     assert.equal(planTimeline(props({ job: { sfx: { enabled: false, pack: "_lib/sfx", volume: 1 } } })).sfx.length, 0);
+  });
+});
+
+describe("variações de efeitos", () => {
+  const many = { scenes: Array.from({ length: 10 }, (_, i) => ({ id: `s${i}`, type: "list" as const, title: "x", items: ["1", "2", "3"] })) };
+  const files = (over: Record<string, unknown>) => planTimeline(props({ job: { ...many, ...over } as never })).sfx.map((e) => e.file ?? e.name);
+  test("cada nome do pack padrão tem 3 arquivos diferentes em public/_lib/sfx", () => {
+    const dir = join(import.meta.dirname, "..", "..", "public", "_lib", "sfx");
+    for (const [name, n] of Object.entries(SFX_VARIANTS)) {
+      assert.ok(n >= 3, name);
+      const all = [name, ...Array.from({ length: n - 1 }, (_, k) => `${name}.${k + 2}`)].map((f) => join(dir, `${f}.mp3`));
+      for (const f of all) assert.ok(existsSync(f), f);
+      assert.equal(new Set(all.map((f) => readFileSync(f).toString("base64"))).size, n, `${name}: variações iguais`);
+    }
+  });
+  test("mesma semente, mesma escolha; semente diferente, outra; usa as 3 variações", () => {
+    const a = files({ sfx: { enabled: true, pack: "_lib/sfx", volume: 1, seed: 7 } });
+    assert.deepEqual(a, files({ sfx: { enabled: true, pack: "_lib/sfx", volume: 1, seed: 7 } }));
+    assert.notDeepEqual(a, files({ sfx: { enabled: true, pack: "_lib/sfx", volume: 1, seed: 8 } }));
+    assert.ok(a.some((f) => !f.includes(".")) && a.some((f) => f.endsWith(".2")) && a.some((f) => f.endsWith(".3")), a.join(" "));
+  });
+  test("sem seed sai do slug; seed 0 só usa os arquivos base", () => {
+    assert.equal(sfxSeed({ slug: "abc", sfx: {} }), fnv1a("abc"));
+    assert.deepEqual(files({ slug: "abc" }), files({ slug: "abc", sfx: { enabled: true, pack: "_lib/sfx", volume: 1, seed: fnv1a("abc") } }));
+    assert.ok(files({ sfx: { enabled: true, pack: "_lib/sfx", volume: 1, seed: 0 } }).every((f) => !f.includes(".")));
+  });
+  test("pack próprio, scene.sfx e nome fora do pack tocam literal", () => {
+    assert.ok(files({ sfx: { enabled: true, pack: "meu/sfx", volume: 1, seed: 7 } }).every((f) => !f.includes(".")));
+    const ev = [{ frame: 1, name: "whoosh", volume: 1, scene: "a", own: true }, { frame: 2, name: "boom", volume: 1, scene: "a" }];
+    assert.deepEqual(pickSfxFiles(ev, { slug: "x", sfx: { pack: "_lib/sfx", seed: 5 } }), ev);
+  });
+  test("escolha é por cena: mudar uma cena não muda os efeitos das outras", () => {
+    const seed = 3;
+    assert.equal(sfxFile("pop", seed, "s4", 0), sfxFile("pop", seed, "s4", 0));
+    const base = planTimeline(props({ job: { ...many, sfx: { enabled: true, pack: "_lib/sfx", volume: 1, seed } } as never })).sfx;
+    const changed = { scenes: [{ id: "novo", type: "statement" as const, text: "outra" }, ...many.scenes.slice(1)] };
+    const other = planTimeline(props({ job: { ...changed, sfx: { enabled: true, pack: "_lib/sfx", volume: 1, seed } } as never })).sfx;
+    const of = (l: typeof base, id: string) => l.filter((e) => e.scene === id).map((e) => `${e.name}:${e.file}`);
+    for (const id of ["s3", "s6", "s9"]) assert.deepEqual(of(other, id), of(base, id), id);
   });
 });
 

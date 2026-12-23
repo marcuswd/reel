@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.19 (2026-12-23)
+
+- Efeitos: o pack padrão `public/_lib/sfx` ganha 3 variações por nome (`<nome>.2.mp3` e `<nome>.3.mp3`, mesmo pico e duração, outro ruído e outra afinação; os 13 arquivos base não mudam). O plano escolhe a variação de cada efeito por cena com `sfx.seed` (novo, opcional; sem ele a semente sai do `slug`, então re-renderizar um vídeo já entregue pode trocar os efeitos; `sfx.seed: 0` volta a usar só os arquivos base). Pack próprio e o `sfx` de uma cena tocam o nome literal. `scripts/sfx.py` não regrava arquivo que já existe (`--force` regrava). Conta em `pickSfxFiles` (`src/core/timeline.ts`), com teste.
+
 ## 0.10.18 (2026-12-23)
 
 - QC: trecho escuro com conteúdo (texto, logo) que cabe na entrada de uma cena (da transição até 1,2 s depois do pouso) não vira mais o aviso "quadro escuro e quase vazio". Era o falso positivo de texto entrando depois de um fade pelo fundo escuro; reproduzido num job da receita `dark/noir-frio` (dois avisos em 10,0 s e 17,5 s, que somem). Tela preta de verdade (sem conteúdo) continua problema em qualquer ponto. Janelas em `entranceWindows` (`scripts/lib/qc.ts`), com teste.
