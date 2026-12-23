@@ -22,6 +22,7 @@ import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import { brandSchema, FORMATS, type FormatKey, type VideoProps } from "../src/core/schema.ts";
 import { applyToJob, buildBrand, deepMerge, fontPlan, insideDir, mergeRecipes, parseRecipeSpec, stripWeights, type Recipe } from "./lib/recipe.ts";
 import { musicBrief } from "../src/core/timeline.ts";
+import { kineticPopStillFrames, kineticWordFrames, parseMarks } from "../src/core/kinetic.ts";
 import { toSrt, toVtt } from "../src/core/srt.ts";
 import { browserExecutable, die, fmtId, has, hash, langId, log, p, parseArgs, python, readJson, run, spawnPlan, today, userPath, writeJson } from "./lib/env.ts";
 import { sheetArgs } from "./lib/sheet.ts";
@@ -278,11 +279,30 @@ const stills = async (slug: string) => {
       const inputProps = { ...props, format } as unknown as Record<string, unknown>;
       const composition = await selectComposition({ serveUrl, id: "Video", inputProps, browserExecutable: browser, logLevel: "error", chromiumOptions: GL });
       const plan = planOf({ ...props, format });
+      const still = (frame: number, output: string) =>
+        renderStill({ composition, serveUrl, output, frame: Math.min(composition.durationInFrames - 1, frame), inputProps, browserExecutable: browser, imageFormat: "jpeg", jpegQuality: 80, scale: 0.5, logLevel: "error", chromiumOptions: GL, timeoutInMilliseconds: 120000 });
       for (const s of plan.scenes) {
         const at = str("at") ? Number(str("at")) : 0.7;
-        const frame = Math.min(composition.durationInFrames - 1, s.start + Math.round(s.frames * at));
         const out = join(dir, `${fmtId(format)}-${langId(lang)}-${String(s.index + 1).padStart(2, "0")}-${s.id}.jpg`);
-        await renderStill({ composition, serveUrl, output: out, frame, inputProps, browserExecutable: browser, imageFormat: "jpeg", jpegQuality: 80, scale: 0.5, logLevel: "error", chromiumOptions: GL, timeoutInMilliseconds: 120000 });
+        // kinetic "pop" mostra uma palavra por vez: o still vira uma grade com um quadro real por palavra
+        if (s.scene.type === "kinetic" && (s.scene.style ?? "pop") === "pop" && !str("at")) {
+          const words = parseMarks(s.scene.text);
+          const starts = kineticWordFrames(words.length, { landLocal: s.land - s.start, frames: s.frames, fps: plan.fps, beat: plan.beat });
+          const picks = kineticPopStillFrames(starts, { frames: s.frames, fps: plan.fps, T: plan.T });
+          if (picks.length < words.length) log(`${s.id}: ${words.length - picks.length} palavra(s) da kinetic não cabem na cena (${words.slice(picks.length).map((w) => w.word).join(" ")}); aumente duration ou encurte o texto`);
+          const parts = picks.length === 1 ? [out] : picks.map((_, i) => out.replace(/\.jpg$/, `-p${i + 1}.jpg`));
+          for (let i = 0; i < picks.length; i++) await still(s.start + picks[i], parts[i]);
+          if (parts.length > 1 && has("ffmpeg")) {
+            const [fw, fh] = FORMATS[format];
+            const cols = Math.ceil(Math.sqrt(parts.length));
+            const w = Math.round(fw / 2 / cols / 2) * 2;
+            run("ffmpeg", sheetArgs(parts, out, { w, h: Math.round((w * fh) / fw / 2) * 2, cols }), { quiet: true });
+            for (const f of parts) unlinkSync(f);
+            files.push(out);
+          } else files.push(...parts); // sem ffmpeg (ou uma palavra só): quadros soltos
+          continue;
+        }
+        await still(s.start + Math.round(s.frames * at), out);
         files.push(out);
       }
     }

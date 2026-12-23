@@ -3,21 +3,8 @@ import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { clamp, ease, fontStack, springFor, useBrand, useLayout } from "./context";
 import { stripMarks } from "./timeline";
 
-type Seg = { word: string; hl: boolean };
-/** "texto com [destaque]" -> palavras marcadas */
-export const parseMarks = (text: string): Seg[] => {
-  const out: Seg[] = [];
-  // pontuação logo após o destaque gruda na última palavra ("[vendem]," -> "vendem,")
-  const re = /\[([^\]]+)\]([.,!?;:…)]*)|([^\s[\]]+)/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(text))) {
-    if (m[1]) {
-      const ws = m[1].split(/\s+/);
-      ws.forEach((w, i) => out.push({ word: i === ws.length - 1 ? w + (m![2] ?? "") : w, hl: true }));
-    } else out.push({ word: m[3], hl: false });
-  }
-  return out;
-};
+export { parseMarks } from "./kinetic";
+import { parseMarks } from "./kinetic";
 
 /** Tamanho de título que encolhe com textos longos (em px de design, multiplique por u). */
 export const autoSize = (text: string, base: number, ideal = 22, min = 0.55) => {
