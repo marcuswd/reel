@@ -32,4 +32,18 @@ describe("créditos", () => {
     assert.equal(musicCredited(withMusic({ file: "t.mp3" }), read({ "CREDITS.md": "- `t.mp3`: ok" })), true);
     assert.equal(musicCredited(withMusic({ file: "https://x/t.mp3" }), read({})), true);
   });
+  test("job relocado do render (\"<slug>/…\"): acha a pasta da trilha, inclusive na raiz", () => {
+    const files = { "musica/CREDITS.md": "- `t.mp3`: \"T\" por Y\n", "CREDITS.md": "- `r.mp3`: \"R\" por W\n" };
+    assert.equal(musicTrack(withMusic({ file: "teste/musica/t.mp3" }), "teste"), "musica/t.mp3");
+    assert.ok(buildCredits(withMusic({ file: "teste/musica/t.mp3" }), read(files), "teste")!.includes("\"T\" por Y"));
+    assert.ok(buildCredits(withMusic({ file: "teste/r.mp3" }), read(files), "teste")!.includes("\"R\" por W"));
+    assert.equal(musicCredited(withMusic({ file: "teste/./musica/t.mp3" }), read(files), "teste"), true);
+  });
+  test("trilha por URL: music.credit ainda entra", () => {
+    assert.match(buildCredits(withMusic({ file: "https://x.org/a/tema.mp3?dl=1", credit: "c" }), read({}))!, /^- Trilha \(`tema\.mp3`\): c/);
+  });
+  test("CREDITS.md que só cita outro arquivo com o mesmo final não conta como crédito", () => {
+    assert.equal(musicCredited(withMusic({ file: "audio/a.mp3" }), read({ "audio/CREDITS.md": "- `data.mp3`: x\n" })), false);
+    assert.equal(musicCredited(withMusic({ file: "audio/a.mp3" }), read({ "audio/CREDITS.md": "- a.mp3: x\n" })), true);
+  });
 });

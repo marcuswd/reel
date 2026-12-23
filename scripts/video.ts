@@ -213,7 +213,7 @@ const renderOne = async (props: VideoProps, format: FormatKey) => {
     writeFileSync(free(join(dir, `${name}.vtt`)), toVtt(plan.captions));
   }
   // créditos (áudio e mídia de terceiros)
-  const credits = buildCredits(props.job, (rel) => (existsSync(join(ws().dir, rel)) ? readFileSync(join(ws().dir, rel), "utf8") : null));
+  const credits = buildCredits(props.job, (rel) => (existsSync(join(ws().dir, rel)) ? readFileSync(join(ws().dir, rel), "utf8") : null), ws().slug);
   if (credits) writeFileSync(join(dir, "CREDITOS.md"), credits);
   log(`ok → ${mp4} (${(statSync(mp4).size / 1048576).toFixed(1)} MB)`);
   return mp4;
