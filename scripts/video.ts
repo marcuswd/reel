@@ -15,7 +15,7 @@
 //   render <pasta> [--lang x|all] [--format x|all] [--draft] [--dest pasta]   entrega em <pasta>/entregas/<data> (ou direto em --dest)
 //   plan <pasta> [--lang x]             mostra a timeline (cenas, durações, transições, efeitos)
 //   check <pasta>                       valida job, marca, material, traduções e locução sem renderizar
-//   qc <pasta> [--file x.mp4]           revisa a última entrega (também roda no fim do render)
+//   qc <pasta> [--file x.mp4|--dest pasta]   revisa a última entrega (também roda no fim do render)
 //   studio <pasta>                      abre o Studio com o job
 //   doctor                              confere ffmpeg, python, chaves e rede
 import { spawnSync } from "node:child_process";
@@ -505,12 +505,17 @@ const main = async () => {
       const slug = open();
       let files: string[] = [];
       if (str("file")) files = [userPath(str("file")!)];
-      else {
+      else if (str("dest")) {
+        // entrega em --dest: os mp4 deste job (o nome começa pelo slug) na pasta dada
+        const root = resolve(userPath(str("dest")!));
+        const pre = `${loadJob().slug}-`;
+        if (existsSync(root)) files = readdirSync(root).filter((x) => x.startsWith(pre) && x.endsWith(".mp4")).map((x) => join(root, x));
+      } else {
         const root = join(ws().dir, "entregas");
         const day = existsSync(root) ? readdirSync(root).sort().at(-1) : undefined;
         if (day) files = readdirSync(join(root, day)).filter((x) => x.endsWith(".mp4")).map((x) => join(root, day, x));
       }
-      if (!files.length) die("nenhum mp4 em <pasta>/entregas; renderize antes ou passe --file");
+      if (!files.length) die(`nenhum mp4 ${str("dest") ? "deste job em --dest" : "em <pasta>/entregas"}; renderize antes ou passe --file (entrega em outra pasta: --dest <pasta>)`);
       let bad = 0;
       for (const f of files) {
         const m = basename(f).match(/-(\d+x\d+)-([a-z0-9-]+?)(?:-v\d+)?\.mp4$/);
@@ -677,7 +682,8 @@ const main = async () => {
         const chapters = long.scenes.filter((s) => s.scene.chapter).map((s) => ({ title: s.scene.chapter!, seconds: s.land / long.fps }));
         const text = buildPublish({
           job: pr.job, formats: pickFormats(slug), recipe: existsSync(join(ws().dir, "recipe.json")), voiced: Object.keys(pr.voice).length > 0,
-          credits: existsSync(join(dir, creditsFile(destSlug(pr)))) && creditsFile(destSlug(pr)), subtitles: plan.captions.length > 0 && (mode === "file" || mode === "both"),
+          // só o que esta rodada gravou: um CREDITOS antigo que sobrou na pasta não conta
+          credits: !!buildCredits(pr.job, (rel) => (existsSync(join(ws().dir, rel)) ? readFileSync(join(ws().dir, rel), "utf8") : null), ws().slug) && creditsFile(destSlug(pr)), subtitles: plan.captions.length > 0 && (mode === "file" || mode === "both"),
           untranslated: applyI18n(loadJob(), lang).missing.filter((k) => k.startsWith("_publish.") || (pickFormats(slug).includes("16:9") && k.endsWith(".chapter"))),
           chapters, total: long.total / long.fps,
         });

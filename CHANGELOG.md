@@ -2,7 +2,7 @@
 
 ## 0.10.38 (2026-12-23)
 
-- `video render --dest <pasta>`: grava direto na pasta dada, sem a subpasta com a data (sem `--dest`, segue `<job>/entregas/<data>/`). Como a pasta pode ser de vários jobs, o slug entra no nome dos `.md`: `CREDITOS-<slug>.md`, `PUBLICAR-<slug>.md` (e `PUBLICAR-<slug>-en.md`); antes dois jobs com o mesmo `--dest` no mesmo dia sobrescreviam o CREDITOS e o PUBLICAR um do outro. O mp4, a thumb e as legendas já levavam o slug e não sobrescrevem (ganham sufixo). Testes em `scripts/lib/publish.test.ts` e no ponta a ponta (`scripts/e2e.test.ts`).
+- `video render --dest <pasta>`: grava direto na pasta dada, sem a subpasta com a data (sem `--dest`, segue `<job>/entregas/<data>/`). Como a pasta pode ser de vários jobs, o slug entra no nome dos `.md`: `CREDITOS-<slug>.md`, `PUBLICAR-<slug>.md` (e `PUBLICAR-<slug>-en.md`); antes dois jobs com o mesmo `--dest` no mesmo dia sobrescreviam o CREDITOS e o PUBLICAR um do outro. O mp4, a thumb e as legendas já levavam o slug e não sobrescrevem (ganham sufixo). `video qc <job> --dest <pasta>` revisa os mp4 deste job nessa pasta (antes só olhava `entregas/`). O PUBLICAR só manda conferir o CREDITOS quando esta rodada tem crédito (um arquivo antigo que sobrou na pasta não conta). Testes em `scripts/lib/publish.test.ts` e no ponta a ponta (`scripts/e2e.test.ts`).
 
 ## 0.10.37 (2026-12-23)
 

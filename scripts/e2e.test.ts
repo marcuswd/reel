@@ -50,6 +50,7 @@ describe("pasta do cliente → vídeo", { skip: process.env.REEL_E2E !== "1" && 
     tsx(["render", promo, "--draft", "--dest", dest]);
     assert.deepEqual(readdirSync(dest).sort(), ["CREDITOS-promo.md", "PUBLICAR-promo.md", "promo-9x16-pt-br-thumb.png", "promo-9x16-pt-br.mp4"]);
     assert.match(readFileSync(join(dest, "PUBLICAR-promo.md"), "utf8"), /Conferir o CREDITOS-promo\.md/);
+    assert.match(tsx(["qc", promo, "--dest", dest, "--draft"]), /promo-9x16-pt-br\.mp4/);
 
     assert.equal(repoState(), before, "nada do cliente no repositório");
   });
