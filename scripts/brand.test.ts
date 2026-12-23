@@ -99,4 +99,14 @@ describe("brand new sem --name", () => {
     assert.match(r.out, /--name/);
     assert.equal(existsSync(join(dir, "clientes", "videos", "brand.json")), false);
   });
+  test("pasta de cima genérica com --from: o nome vem do título do site", async () => {
+    const s = await serve(() => ({ status: 200, body: "<html><head><title>Loja Verde | Início</title></head></html>" }));
+    try {
+      const r = await brand(["new", join(dir, "clientes2", "clientes", "videos"), "--from", s.url]);
+      assert.equal(r.code, 0, r.out);
+      const b = JSON.parse(readFileSync(join(dir, "clientes2", "clientes", "videos", "brand.json"), "utf8"));
+      assert.equal(b.name, "Loja Verde");
+      assert.equal(b.slug, "loja-verde");
+    } finally { s.server.close(); }
+  });
 });

@@ -2,7 +2,7 @@
 
 ## 0.10.37 (2026-12-23)
 
-- `brand new` sem `--name`: em `<cliente>/videos` o nome e o slug vêm da pasta do cliente (antes a marca saía chamada "videos"). Se a pasta de cima também não diz o cliente (`clientes/videos`, `Desktop/videos`, raiz), para e pede `--name`, sem gravar nada. Com só `--name`, o slug sai dele (antes vinha da pasta); o slug tira acentos (`Açaí do Zé` vira `acai-do-ze`). Com `--from`, o nome continua vindo do título do site. Marcas já criadas como "videos" não mudam. Testes em `scripts/lib/brand-name.test.ts` e `scripts/brand.test.ts`.
+- `brand new` sem `--name`: em `<cliente>/videos` o nome e o slug vêm da pasta do cliente (antes a marca saía chamada "videos"). Se a pasta de cima também não diz o cliente (`clientes/videos`, `Desktop/videos`, a pasta do usuário, raiz) e não há `--from`, para e pede `--name`, sem gravar nada; com `--from`, nome e slug saem do título do site. Com só `--name`, o slug sai dele (antes vinha da pasta); com só `--slug`, o nome segue a pasta; o slug tira acentos (`Açaí do Zé` vira `acai-do-ze`). Com `--from`, o nome continua vindo do título do site e o slug, da pasta do cliente. Marcas já criadas como "videos" não mudam. Testes em `scripts/lib/brand-name.test.ts` e `scripts/brand.test.ts`.
 
 ## 0.10.36 (2026-12-23)
 

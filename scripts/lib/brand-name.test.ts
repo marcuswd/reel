@@ -4,23 +4,35 @@ import { describe, test } from "node:test";
 import { brandIdentity, slugify } from "./brand-name.ts";
 
 const root = join("/", "x", "clientes");
+const home = join("/", "home", "marcu");
 
 describe("brandIdentity", () => {
   test("pasta videos: nome e slug vêm do cliente (pasta de cima)", () => {
-    assert.deepEqual(brandIdentity(join(root, "Loja Azul", "videos"), {}), { name: "Loja Azul", slug: "loja-azul", from: "pasta de cima" });
-    assert.deepEqual(brandIdentity(join(root, "acme", "Videos") + "/", {}), { name: "acme", slug: "acme", from: "pasta de cima" });
+    assert.deepEqual(brandIdentity(join(root, "Loja Azul", "videos"), { home }), { name: "Loja Azul", slug: "loja-azul", from: "pasta de cima" });
+    assert.deepEqual(brandIdentity(join(root, "acme", "Videos") + "/", { home }), { name: "acme", slug: "acme", from: "pasta de cima" });
   });
   test("pasta com nome próprio: usa ela", () => {
-    assert.deepEqual(brandIdentity(join("/", "x", "brands", "acme"), {}), { name: "acme", slug: "acme", from: "pasta" });
+    assert.deepEqual(brandIdentity(join("/", "x", "brands", "acme"), { home }), { name: "acme", slug: "acme", from: "pasta" });
   });
   test("--name manda no nome e no slug; --slug só no slug", () => {
     assert.deepEqual(brandIdentity(join(root, "acme", "videos"), { name: "Açaí do Zé" }), { name: "Açaí do Zé", slug: "acai-do-ze", from: "opção" });
     assert.deepEqual(brandIdentity(join(root, "acme", "videos"), { name: "Acme", slug: "acme-2" }), { name: "Acme", slug: "acme-2", from: "opção" });
+    assert.deepEqual(brandIdentity(join(root, "Acme SA", "videos"), { slug: "acme-2", home }), { name: "Acme SA", slug: "acme-2", from: "pasta de cima" });
   });
-  test("pasta de cima também genérica ou raiz: pede --name", () => {
-    assert.match(brandIdentity(join(root, "videos"), {}) as string, /--name/);
-    assert.match(brandIdentity(join("/", "Desktop", "videos"), {}) as string, /--name/);
-    assert.match(brandIdentity(join("/", "videos"), {}) as string, /--name/);
+  test("--name só com espaços conta como ausente", () => {
+    assert.deepEqual(brandIdentity(join(root, "acme", "videos"), { name: "   ", home }), { name: "acme", slug: "acme", from: "pasta de cima" });
+  });
+  test("título do site: vira o nome; o slug segue a pasta do cliente", () => {
+    assert.deepEqual(brandIdentity(join(root, "acme", "videos"), { siteName: "Acme Ltda ", home }), { name: "Acme Ltda", slug: "acme", from: "site" });
+  });
+  test("pasta não diz o cliente, mas o site diz: nome e slug do site", () => {
+    assert.deepEqual(brandIdentity(join(root, "videos"), { siteName: "Loja Azul", home }), { name: "Loja Azul", slug: "loja-azul", from: "site" });
+  });
+  test("pasta de cima genérica, raiz ou a pasta do usuário: pede --name", () => {
+    assert.match(brandIdentity(join(root, "videos"), { home }) as string, /--name/);
+    assert.match(brandIdentity(join("/", "Desktop", "videos"), { home }) as string, /--name/);
+    assert.match(brandIdentity(join("/", "videos"), { home }) as string, /--name/);
+    assert.match(brandIdentity(join(home, "Videos"), { home }) as string, /--name/);
   });
   test("slug vazio vira erro", () => {
     assert.match(brandIdentity(join(root, "acme"), { name: "***" }) as string, /--slug/);

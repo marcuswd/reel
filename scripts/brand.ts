@@ -90,15 +90,17 @@ const extract = async (url: string) => {
 const cmdNew = async () => {
   const f = brandPath(pos[1]);
   const dir = dirname(f);
-  const found = brandIdentity(dir, { name: s("name"), slug: s("slug") });
-  const id = typeof found === "string" ? die(found) : found;
-  const { slug } = id;
-  if (existsSync(f) && !opt.force) die(`${f} já existe (--force para sobrescrever)`);
   const from = s("from");
+  const identity = (siteName?: string) => {
+    const r = brandIdentity(dir, { name: s("name"), slug: s("slug"), siteName });
+    return typeof r === "string" ? die(r) : r;
+  };
+  // sem site, o nome tem de sair das opções ou da pasta: falha antes de qualquer coisa
+  let id = from ? undefined : identity();
+  if (existsSync(f) && !opt.force) die(`${f} já existe (--force para sobrescrever)`);
   let colors: string[] = [];
   let fonts: string[] = [];
   let logoFile: string | undefined;
-  let name = id.name;
   if (from) {
     let url: URL | null = null;
     try { url = new URL(from); } catch { /* abaixo */ }
@@ -115,7 +117,7 @@ const cmdNew = async () => {
     });
     colors = x.colors;
     fonts = x.fonts;
-    if (!s("name") && x.title) name = x.title.split(/[|\-–]/)[0].trim() || name;
+    id = identity(x.title?.split(/[|\-–]/)[0]);
     log(`cores: ${colors.slice(0, 8).join(" ")}`);
     log(`fontes: ${fonts.slice(0, 5).join(", ") || "(nenhuma)"}`);
     if (x.logo) {
@@ -132,6 +134,8 @@ const cmdNew = async () => {
       }
     }
   }
+  const who = id ?? identity();
+  const { name, slug } = who;
   const primary = colors[0] ?? "#3b5bff";
   const accent = colors[1] ?? "#ffb020";
   const dark = colors.find((c) => hsl(c).l < 0.3) ?? shade(primary, 0.25);
@@ -159,7 +163,7 @@ const cmdNew = async () => {
     contact: from ? { site: new URL(from).hostname.replace(/^www\./, "") } : {},
   };
   writeJson(f, brand);
-  if (id.from === "pasta de cima" && name === id.name) log(`nome "${name}" e slug "${slug}" tirados da pasta do cliente; confira acentos e maiúsculas no brand.json (ou use --name).`);
+  if (who.from === "pasta de cima") log(`nome "${name}" e slug "${slug}" tirados da pasta do cliente; confira acentos e maiúsculas no brand.json (ou use --name).`);
   log(`${f} criado. Próximo: pnpm brand font "${dir}" heading "${brand.fonts.heading.family}" e pnpm brand font "${dir}" body "${brand.fonts.body.family}"`);
 };
 
