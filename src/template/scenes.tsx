@@ -7,6 +7,7 @@ import { Background, Media, toMedia } from "../core/media";
 import type { Scene } from "../core/schema";
 import { itemAt } from "../core/timeline";
 import { Counter, Eyebrow, Words, autoSize, wordsFrames } from "../core/text";
+import { listItemSize, listTitleBase } from "../core/fit";
 import { Body, Card, Logo, Pill, Safe, usePop } from "./ui";
 import { Object3DScene } from "./scene-3d";
 import { Dark3DScene } from "./scene-dark";
@@ -168,17 +169,22 @@ const Bullets: React.FC<{ items: string[]; start: number; size: number; icon?: "
 
 // ── Lista ──
 export const ListScene: React.FC<{ scene: Of<"list"> }> = ({ scene }) => {
-  const { u, vertical, w, h } = useLayout();
+  const { u, vertical, w, h, pad } = useLayout();
   const { camera, landLocal } = useScene();
   const t0 = useIn();
-  const size = (vertical ? 46 : 40) * u * (scene.items.length > 5 ? 0.82 : 1);
+  const k = scene.scale ?? 1;
+  // área útil real em px de design: margens, faixa de legendas queimadas e job.safe
+  const area = { width: (w - 2 * pad.x) / u, height: (h - pad.top - pad.bottom) / u };
+  const size = listItemSize({ vertical, items: scene.items, scale: k, ...area }) * u;
+  // 9:16: bloco centralizado, título maior e centralizado, itens alinhados à esquerda entre si
+  const center = vertical;
   return (
     <AbsoluteFill>
       <SceneBg scene={scene} />
-      <Safe style={{ flexDirection: vertical || !scene.media ? "column" : "row", gap: 70 * u }} align={vertical || !scene.media ? "flex-start" : "center"}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 34 * u, flex: 1, justifyContent: "center" }}>
-          {scene.eyebrow ? <Eyebrow label={scene.eyebrow} start={t0} /> : null}
-          <Words text={scene.title} start={t0 + 4} size={autoSize(scene.title, vertical ? 84 : 78, 24) * u} />
+      <Safe style={{ flexDirection: vertical || !scene.media ? "column" : "row", gap: 70 * u }} align={center ? "center" : vertical || !scene.media ? "flex-start" : "center"}>
+        <div style={{ display: "flex", flexDirection: "column", gap: (vertical ? 56 : 34) * u * k, flex: 1, justifyContent: "center", alignItems: center ? "center" : undefined, maxWidth: "100%" }}>
+          {scene.eyebrow ? <Eyebrow label={scene.eyebrow} start={t0} align={center ? "center" : undefined} /> : null}
+          <Words text={scene.title} start={t0 + 4} size={autoSize(scene.title, vertical ? listTitleBase(area.height) : 78, 24) * u * k} align={center ? "center" : undefined} />
           <Bullets items={scene.items} start={landLocal} size={size} icon={scene.icon} />
         </div>
         {scene.media && !vertical ? (

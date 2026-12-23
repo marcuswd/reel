@@ -19,14 +19,14 @@ Um item por linha, o primeiro não feito é o próximo. Critério de pronto em c
 
 ## Dívidas conhecidas
 
-- Cenas `list` e `stats` ficam pequenas e coladas no topo em 9:16.
+- Cena `stats` fica pequena e colada no topo em 9:16 (a `list` foi resolvida na 0.10.12).
 - `render` não gera o CREDITOS.md base; a skill `reel:dark` escreve à mão a partir do `recipe.json`.
 - QC marca "quadro escuro" em texto que entra depois de um fade pelo preto (possível falso positivo).
 - (0.10.8, a confirmar no Windows) `brand font` com o `tar` do Git Bash: agora o tar roda na pasta do pacote só com nomes relativos, sem `C:\`.
 - A poeira do `dark3d` não dá a volta (sem wrap): em cenas acima de uns 20 s as partículas acabam.
 - `brand new` sem `--name` usa o nome da pasta (ex.: `videos`) como slug e nome da marca; num cliente isso gera marca chamada "videos". Pronto: o nome vem do cadastro do cliente ou pede o `--name`.
 
-- [ ] Cena list sai pequena e alinhada à esquerda em 9:16, sem campo de escala. Pronto: a cena list ocupa a largura e a altura úteis do 9:16, centralizada, com escala configurável por campo do schema, validada em still 1080x1920 legível a olho nu.
+- [x] Cena list sai pequena e alinhada à esquerda em 9:16, sem campo de escala. Pronto: a cena list ocupa a largura e a altura úteis do 9:16, centralizada, com escala configurável por campo do schema, validada em still 1080x1920 legível a olho nu.
 
 - [x] Cena cta em 9:16: o botão ocupa quase a largura toda (margem de uns 16 px em 540) e invade a zona segura lateral de Reels. Pronto: botão com largura máxima dentro da zona segura (cerca de 6% por lado), texto quebra em duas linhas se precisar.
 - [x] Cena kinetic `pop` no still: o quadro mostra só a última palavra ("negócio") e a frase inteira não aparece; escolher o quadro do still onde o texto está completo. Pronto: still da kinetic mostra a frase inteira.

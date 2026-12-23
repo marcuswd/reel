@@ -2593,6 +2593,11 @@
                     ]
                   }
                 ]
+              },
+              "scale": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 2
               }
             },
             "required": [
