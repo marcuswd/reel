@@ -47,6 +47,21 @@ describe("pasta do cliente → vídeo", { skip: process.env.REEL_E2E !== "1" && 
     assert.equal(repoState(), before, "nada do cliente no repositório");
   });
 
+  test("kinetic pop: o still é uma grade com todas as palavras, sem quadros soltos sobrando", () => {
+    const kin = join(videos, "kin");
+    mkdirSync(kin);
+    tsx(["new", kin, "--brand", "cliente", "--format", "16:9"]);
+    const job = JSON.parse(readFileSync(join(kin, "job.json"), "utf8"));
+    job.music = { mode: "none" };
+    job.scenes = [{ id: "k", type: "kinetic", text: "Tudo que o seu [negócio] precisa" }];
+    writeFileSync(join(kin, "job.json"), JSON.stringify(job));
+    tsx(["stills", kin]);
+    assert.deepEqual(readdirSync(join(kin, "out", "stills")), ["16x9-pt-br-01-k.jpg"]);
+    // 6 palavras: grade 3x2 de células 320x180 (still a meia escala, 960 de largura)
+    const r = spawnSync("ffprobe", ["-v", "error", "-select_streams", "v", "-show_entries", "stream=width,height", "-of", "csv=p=0", join(kin, "out", "stills", "16x9-pt-br-01-k.jpg")], { encoding: "utf8" });
+    assert.equal(r.stdout.trim(), "960,360");
+  });
+
   test("cta em 9:16: botão com texto longo fica dentro da zona segura lateral", () => {
     const cta = join(videos, "cta");
     mkdirSync(cta);

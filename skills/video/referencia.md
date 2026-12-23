@@ -11,7 +11,8 @@ que fogem do visual de slide:
 - **chart**: gráfico animado. `kind` bar | column | line | donut, `items: [{ label, value }]`, `prefix`, `suffix`,
   `decimals`, `eyebrow`, `title`. O maior valor ganha a cor de destaque.
 - **kinetic**: tipografia cinética, uma palavra por tempo da música. `text` (com [destaque]), `style` pop (uma palavra
-  gigante por vez) | stack (empilha) | slide (desliza em linha). Ótima para gancho e virada de ritmo.
+  gigante por vez) | stack (empilha) | slide (desliza em linha). Ótima para gancho e virada de ritmo. No `video stills`,
+  o pop vira uma grade com um quadro real por palavra (e avisa palavra que não cabe na cena).
 - **lottie**: animação Lottie (`src`: .json na pasta do job ou URL). `loop`, `speed`, `eyebrow`, `title`, `text`
   (com texto, a animação vai para o lado). Animações grátis do LottieFiles têm uso comercial permitido.
 - **object3d**: objeto 3D com luz nas cores da marca. `object` card | phone | box (com `media`: a imagem vira textura)

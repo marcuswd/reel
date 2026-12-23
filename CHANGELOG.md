@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.11 (2026-12-23)
+
+- `video stills`: a cena `kinetic` no estilo `pop` (uma palavra por vez) vira uma grade com um quadro real por palavra, no fim de cada uma, em vez de um quadro com só a última. Avisa palavra que entraria depois do fim da cena. O tempo das palavras saiu para `src/core/kinetic.ts` (puro, com teste), usado pela cena e pelo comando. Com `--at`, segue o quadro único de antes. O vídeo não muda.
+
 ## 0.10.10 (2026-12-23)
 
 - Cena `cta`: o botão não passa mais da zona segura lateral. Texto longo quebra em linhas equilibradas, centralizado, e o botão fica dentro da largura útil mesmo com o pulso; o ícone do WhatsApp não encolhe. Botão curto e o 16:9 ficam como antes.

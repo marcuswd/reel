@@ -7,6 +7,7 @@ import { clamp, ease, fontStack, hexA, src, springFor, useBrand, useLayout, useS
 import { Background } from "../core/media";
 import type { Scene } from "../core/schema";
 import { Counter, Eyebrow, Words, autoSize, parseMarks } from "../core/text";
+import { kineticWordFrames } from "../core/kinetic";
 import { itemAt } from "../core/timeline";
 import { Body, Safe } from "./ui";
 
@@ -188,10 +189,8 @@ export const KineticScene: React.FC<{ scene: Of<"kinetic"> }> = ({ scene }) => {
   const { landLocal, frames } = useScene();
   const segs = parseMarks(scene.text);
   const style = scene.style ?? "pop";
-  // uma palavra por tempo da música; se não couber na cena, meio tempo
-  const room = frames - landLocal - fps * 0.6;
-  const step = Math.max(4, plan.beat * segs.length <= room ? plan.beat : plan.beat / 2);
-  const wordAt = (i: number) => Math.round(landLocal * 0.5 + i * step);
+  const starts = kineticWordFrames(segs.length, { landLocal, frames, fps, beat: plan.beat });
+  const wordAt = (i: number) => starts[i];
   const font = brand.fonts.heading;
   const weight = Number(Object.keys(font.files).sort().at(-1) ?? 900);
   const color = (hl: boolean) => (hl ? brand.colors.highlight : brand.colors.text);
