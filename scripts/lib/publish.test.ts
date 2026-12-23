@@ -69,6 +69,14 @@ describe("PUBLICAR.md", () => {
   });
 });
 
+describe("i18n: rótulos da linha do tempo", () => {
+  test("marks.N.label entra no i18n; marco sem rótulo não", () => {
+    const j = jobOf({ scenes: [{ id: "tl", type: "dark3d", env: "linha-do-tempo", marks: [{ label: "Ideia" }, {}, { label: "Fim" }] }] });
+    const keys = Object.keys(extractStrings(j)).filter((k) => k.startsWith("tl."));
+    assert.deepEqual(keys, ["tl.marks.0.label", "tl.marks.2.label"]);
+  });
+});
+
 describe("PUBLICAR.md: tradução", () => {
   const root = mkdtempSync(join(tmpdir(), "reel publish "));
   after(() => rmSync(root, { recursive: true, force: true }));

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.28 (2026-12-23)
+
+- Cena `dark3d`, ambiente novo `linha-do-tempo`: trilho de luz em diagonal (entra no fundo à direita) abaixo do texto, um marco por item (coluna fina e nó); a câmera sai do marco anterior e para no marco em foco, que acende com brilho. Os já passados ficam meio acesos, os seguintes apagados. Campos `marks` ([{ `label` }], 1 a 24; sem eles, 5 marcos sem rótulo), `focusIndex` (padrão o último) e `spacing` (padrão 3); `speed` regula a chegada (2,5 s no padrão). Rótulos em 2D na fonte do corpo, posicionados pela projeção do ponto 3D, entram no tempo de leitura e no i18n (`<id>.marks.N.label`). `video check` avisa linha sem marcos e foco fora da lista. Conta em `timelineCursor`, `timelinePoint` e `projectPoint` (`src/core/dark3d.ts`), com teste.
+
 ## 0.10.27 (2026-12-23)
 
 - Receitas novas do modo dark. Estilo `dark/brasa` (preto quente #0b0605, âmbar e vermelho queimado, gradiente escuro, câmera `in` (aproximação lenta), fade alternando com leak, IBM Plex Serif, trilha `calm` (pad e piano) a 72 BPM, look `warm`) e `dark/neon-vazio` (#05030a, magenta e violeta, grade no chão, órbita, glitch, Space Grotesk com Space Mono, trilha `tech` a 84 BPM, look `film`); as duas com legenda em placa (`box`). Narração `dark/misterio` (Kokoro `pm_santa`, frases curtas com uma longa, revelação no último terço, `pause`) e `dark/explicacao` (Kokoro `pf_dora`, problema, causa, consequência, uma analogia por conceito). Licenças das fontes (OFL-1.1, conferidas no pacote do @fontsource 5.3.1) e das vozes no `recipe.json`. Teste cobre as 9 combinações estilo + narração: job e marca passam no schema, texto, destaque e apagado com contraste 4,5 sobre `bg` e `bg2`, cada fonte e voz tem licença, e clima, câmera e transições existem no motor (o schema aceita qualquer texto em `mood` e em `motion.transitions`).

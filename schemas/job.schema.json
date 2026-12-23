@@ -5844,7 +5844,8 @@
                   "poeira",
                   "vazio",
                   "planeta",
-                  "monolitos"
+                  "monolitos",
+                  "linha-do-tempo"
                 ]
               },
               "seed": {
@@ -5950,6 +5951,24 @@
               "emissiveEdge": {
                 "type": "string",
                 "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+              },
+              "marks": {
+                "minItems": 1,
+                "maxItems": 24,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "focusIndex": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 23
               }
             },
             "required": [

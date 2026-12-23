@@ -124,7 +124,7 @@ export const sceneTexts = (s: Scene): (string | undefined)[] => {
     case "kinetic": return [s.text];
     case "lottie": return [s.eyebrow, s.title, s.text];
     case "object3d": return [s.eyebrow, s.title, s.text];
-    case "dark3d": return [s.eyebrow, s.title, s.text];
+    case "dark3d": return [s.eyebrow, s.title, s.text, ...(s.marks ?? []).map((m) => m.label)];
     case "map": return [s.eyebrow, s.title, ...s.points.map((p) => p.label)];
   }
 };

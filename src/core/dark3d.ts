@@ -16,6 +16,7 @@ export const DARK_DEFAULTS = {
   poeira: { fog: 0.035, speed: 0.6, count: 4000, size: 0.035, drift: 0.25, spread: [16, 10, 24] as const },
   vazio: { fog: 0.12, speed: 0.4, count: 320, size: 0.03, drift: 0.12 },
   monolitos: { fog: 0.06, speed: 0.5, count: 24, heightRange: [2, 6] as const, spacing: 3.2 },
+  "linha-do-tempo": { fog: 0.05, speed: 0.5, spacing: 3, marks: 5 },
   planeta: { fog: 0.006, speed: 0.4, radius: 2.4, atmosphere: "#6fb6d0", rim: 3, rotation: 0.06, moons: 1, stars: 1400 },
 } as const;
 
@@ -233,4 +234,51 @@ export const monolithZ = (z: number, travel: number, depth: number) => {
   const lo = -depth + 2;
   const v = z + travel - lo;
   return lo + (((v % depth) + depth) % depth);
+};
+
+// ── linha do tempo ──
+/** Marcos da linha do tempo: os do job, ou `D.marks` sem rótulo; até 24. */
+export const MAX_MARKS = 24;
+export const timelineMarks = (marks: readonly { label?: string }[] | undefined, fallback: number) =>
+  (marks?.length ? marks : Array.from({ length: fallback }, () => ({}))).slice(0, MAX_MARKS) as { label?: string }[];
+/** Marco em foco: `focusIndex` dentro da lista; sem valor, o último (a cronologia chega nele). */
+export const timelineFocus = (count: number, focusIndex: number | undefined) =>
+  Math.max(0, Math.min(count - 1, Math.round(focusIndex ?? count - 1)));
+
+/**
+ * Posição da câmera na linha, em marcos (fracionário): sai do marco anterior ao foco e chega nele com suavização, num
+ * trecho que dura `1 / (0,8 * speed)` s (2,5 s no padrão); depois para. `speed` 0 começa já no foco.
+ */
+export const timelineCursor = (frame: number, fps: number, speed: number, focus: number) => {
+  if (speed <= 0) return focus;
+  const x = Math.max(0, Math.min(1, (frame / fps) * speed * 0.8));
+  return focus - 1 + x * x * (3 - 2 * x);
+};
+
+/** Ângulo da linha (rad): ela entra em diagonal no fundo para dar profundidade. */
+export const TIMELINE_ANGLE = 0.42;
+/** Altura e profundidade da linha (abaixo do texto, a meia distância). */
+export const timelineRail = (vertical: boolean) => ({ y: vertical ? -2.6 : -1.9, z: vertical ? -9 : -8 });
+
+/**
+ * Ponto do marco `i` no mundo com a câmera em `cursor`: a linha corre em x, girada `TIMELINE_ANGLE` em torno de y
+ * (pivô no ponto da câmera), então o marco em foco fica no centro e os seguintes somem para o fundo à direita.
+ */
+export const timelinePoint = (i: number, cursor: number, spacing: number, vertical: boolean): [number, number, number] => {
+  const { y, z } = timelineRail(vertical);
+  const s = (i - cursor) * spacing * (vertical ? 0.7 : 1);
+  return [s * Math.cos(TIMELINE_ANGLE), y, z - s * Math.sin(TIMELINE_ANGLE)];
+};
+
+/**
+ * Projeção de um ponto (câmera na origem olhando para -z, `fov` vertical em graus) para pixels da tela.
+ * `visible` é falso atrás da câmera ou fora do quadro com margem.
+ */
+export const projectPoint = (p: readonly [number, number, number], fov: number, width: number, height: number) => {
+  const depth = -p[2];
+  const f = height / 2 / Math.tan((fov * Math.PI) / 360);
+  if (depth <= 0.1) return { x: 0, y: 0, depth, visible: false };
+  const x = width / 2 + (p[0] / depth) * f;
+  const y = height / 2 - (p[1] / depth) * f;
+  return { x, y, depth, visible: x > -width * 0.2 && x < width * 1.2 && y > -height * 0.2 && y < height * 1.2 };
 };
