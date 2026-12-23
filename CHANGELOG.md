@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.5 (2026-12-23)
+
+- Dependências transitivas do Remotion atualizadas via `overrides` no `pnpm-workspace.yaml`: `cross-spawn` para 7.1.1 ou mais nova, `ws` para 8.23 ou mais nova, `terser` para 5.51.3 ou mais nova, `semver` para 6.3.2 e 7.8.6 ou mais novas e `postcss-selector-parser` para 7.1.8 ou mais nova. `pnpm audit --prod` volta a ficar limpo (com o Remotion 4.0.548 ele acusava 8 alertas, 1 crítico).
+
 ## 0.10.4 (2026-12-23)
 
 - CI: `actions/checkout`, `actions/setup-node` e `pnpm/action-setup` na v5, que rodam em Node 24. O GitHub avisava que as v4 (Node 20) estão obsoletas e já eram forçadas a rodar em Node 24.
