@@ -196,6 +196,8 @@ export const KineticScene: React.FC<{ scene: Of<"kinetic"> }> = ({ scene }) => {
   const weight = Number(Object.keys(font.files).sort().at(-1) ?? 900);
   const color = (hl: boolean) => (hl ? brand.colors.highlight : brand.colors.text);
   const base = { fontFamily: fontStack(font.family), fontWeight: weight, lineHeight: 0.95, textTransform: font.uppercase ? ("uppercase" as const) : undefined };
+  // texto sem palavras (vazio ou só "[ ]"): só o fundo, em vez de quebrar o render
+  if (!segs.length) return <SceneBg scene={scene} />;
 
   if (style === "pop") {
     let cur = 0;
