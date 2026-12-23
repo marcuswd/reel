@@ -102,7 +102,7 @@ const cmdNew = async () => {
     const x = await extract(from).catch((e: unknown) => {
       const why = e instanceof Error ? e.message : String(e);
       // só falha passageira (429/503/tempo) vira marca padrão; 404, DNS ou endereço errado param aqui
-      if (!isTransient(e)) die(`não deu para ler ${from} (${why}). Confira o endereço.`);
+      if (!isTransient(e)) die(`não deu para ler ${from} (${why}). Confira o endereço e se o site abre no navegador; depois rode de novo.`);
       // com --force sobre uma marca existente, não troca o que já foi preenchido pelo padrão
       if (existsSync(f)) die(`não deu para ler ${from} (${why}); ${f} ficou como estava. Rode de novo mais tarde.`);
       log(`não deu para ler ${from} (${why}). Segui com a marca padrão: preencha cores, fontes e logo à mão no brand.json, ou rode de novo mais tarde com --force.`);
