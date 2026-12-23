@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, test } from "node:test";
+import { contrast } from "../../src/core/color.ts";
 import { brandSchema, jobSchema } from "../../src/core/schema.ts";
 import { p } from "./env.ts";
 import { applyToJob, buildBrand, deepMerge, fontPlan, insideDir, mergeRecipes, parseRecipeSpec, stripWeights, type Recipe } from "./recipe.ts";
@@ -86,6 +87,43 @@ describe("receitas dark em disco", () => {
     assert.match(ls, /Apache/);
     assert.ok(m.licenses.every((l) => l.url.startsWith("https://")));
   });
+});
+
+describe("receitas dark: todas as combinações de estilo e narração", () => {
+  const all = readdirSync(p("recipes", "dark")).filter((f) => f.endsWith(".json")).map((f) => load(`dark/${f.replace(/\.json$/, "")}`));
+  const styles = all.filter((r) => r.kind === "style");
+  const narrations = all.filter((r) => r.kind === "narration");
+  test("existem as receitas do plano e o nome bate com o arquivo", () => {
+    assert.deepEqual(styles.map((r) => r.name).sort(), ["dark/brasa", "dark/neon-vazio", "dark/noir-frio"]);
+    assert.deepEqual(narrations.map((r) => r.name).sort(), ["dark/curiosidades", "dark/explicacao", "dark/misterio"]);
+  });
+  for (const s of styles)
+    for (const n of narrations)
+      test(`${s.name}+${n.name.split("/")[1]}: job e marca passam no schema, texto com contraste AA`, () => {
+        const m = mergeRecipes([s, n]);
+        const j = jobSchema.safeParse(applyToJob(base, m));
+        assert.ok(j.success, j.success ? "" : JSON.stringify(j.error.issues));
+        if (j.success) {
+          assert.equal(j.data.voice.provider, "kokoro");
+          assert.ok(j.data.voice.voiceId);
+          assert.ok(j.data.music.mood);
+        }
+        const b = brandSchema.safeParse(stripWeights(buildBrand(m.brand, undefined, { slug: "x", name: "X" })));
+        assert.ok(b.success, b.success ? "" : JSON.stringify(b.error.issues));
+        if (b.success) {
+          const c = b.data.colors;
+          for (const [nome, cor] of [["text", c.text], ["highlight", c.highlight], ["muted", c.muted]] as const) {
+            assert.ok(contrast(cor, c.bg) >= 4.5, `${nome} sobre bg: ${contrast(cor, c.bg).toFixed(2)}`);
+            assert.ok(contrast(cor, c.bg2) >= 4.5, `${nome} sobre bg2: ${contrast(cor, c.bg2).toFixed(2)}`);
+          }
+          assert.ok(contrast(c.textOnSurface, c.surface) >= 4.5);
+        }
+        const fams = fontPlan(m.brand).map((f) => f.family);
+        assert.equal(fams.length, 2);
+        for (const f of fams) assert.ok(m.licenses.some((l) => l.kind === "font" && l.name === f), `licença da fonte ${f}`);
+        assert.ok(m.licenses.some((l) => l.kind === "voice" && l.name.startsWith(String(j.success && j.data.voice.voiceId))), "licença da voz");
+        assert.ok(m.licenses.every((l) => l.url.startsWith("https://")));
+      });
 });
 
 describe("receitas: segurança do merge e do caminho", () => {

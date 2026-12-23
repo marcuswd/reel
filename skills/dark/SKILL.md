@@ -11,10 +11,12 @@ Sem travessão (—) nos textos do vídeo nem nas mensagens ao usuário.
 
 ## Escopo da fatia 1
 
-- SÓ curto 9:16, 40 a 50 s. Se pedirem longo 16:9, ambos os formatos ou outra receita (brasa, neon, mistério,
-  explicação), diga que fica para depois e siga com o curto.
-- Receita fixa `dark/noir-frio+curiosidades`, sem perguntar. Voz Kokoro (`pm_alex`), gratuita e local. Voz paga fica
-  fora (em cliente, só gratuita).
+- SÓ curto 9:16, 40 a 50 s. Se pedirem longo 16:9 ou ambos os formatos, diga que fica para depois e siga com o curto.
+- Receita padrão `dark/noir-frio+curiosidades`, sem perguntar. Se o pedido nomear outro estilo (`brasa`: preto quente e
+  âmbar; `neon-vazio`: magenta e violeta com grade) ou outra narração (`misterio`: grave, cronológico, revelação no fim;
+  `explicacao`: problema, causa, consequência), troque a parte nomeada, ex.: `dark/brasa+misterio`. Vozes Kokoro,
+  gratuitas e locais (`pm_alex`, `pm_santa` no mistério, `pf_dora` na explicação). Voz paga fica fora (em cliente, só
+  gratuita). As `notes` da receita (em `recipe.json`) dizem a cor de luz das cenas `dark3d` e o ritmo das frases.
 - A receita define o visual. A marca do cliente (opcional) entra só no fecho: `cta` e logo.
 - Nunca pessoas geradas por IA nem modeladas, nem personagens. O modo dark em princípio não usa pessoas.
 
@@ -31,7 +33,7 @@ Sem travessão (—) nos textos do vídeo nem nas mensagens ao usuário.
    - **Fontes dos fatos**: lista com URL e data de acesso. Todo número, data e nome tem fonte verificável.
 3. **PARE na revisão 1.** Mostre o roteiro (resumido) e espere o usuário aprovar ou pedir ajuste em linguagem
    natural. Só siga com aprovação.
-4. **Job**: `video new <pasta> --recipe dark/noir-frio+curiosidades` (com `--brand <marca>` se houver cliente e
+4. **Job**: `video new <pasta> --recipe dark/noir-frio+curiosidades` (ou a combinação pedida) (com `--brand <marca>` se houver cliente e
    `--format 9:16`). Depois monte o `job.json` **à mão** (não existe `dark-plan`), conforme a estrutura abaixo.
 5. `video check` e corrija. Depois `video voice` (Kokoro) e `video stills`.
 6. **Revisão 2**: olhe a folha de contato (`<job>/out/sheet-*.jpg`), corrija texto cortado, legenda sobre
