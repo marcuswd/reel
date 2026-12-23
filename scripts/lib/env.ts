@@ -38,12 +38,14 @@ export const writeJson = (f: string, data: unknown) => {
 };
 export const hash = (x: unknown) => createHash("sha1").update(typeof x === "string" ? x : JSON.stringify(x)).digest("hex").slice(0, 10);
 
-/** Argumentos: posicionais + --chave valor / --flag */
+/** Argumentos: posicionais + --chave valor / --chave=valor / --flag */
 export const parseArgs = (argv: string[]) => {
   const pos: string[] = [];
   const opt: Record<string, string | true> = {};
   for (let i = 0; i < argv.length; i++) {
     if (argv[i].startsWith("--")) {
+      const eq = argv[i].indexOf("=");
+      if (eq > 2) { opt[argv[i].slice(2, eq)] = argv[i].slice(eq + 1); continue; }
       const k = argv[i].slice(2);
       const v = argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[++i] : true;
       opt[k] = v;
