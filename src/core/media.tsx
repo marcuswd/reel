@@ -3,6 +3,7 @@ import { noise2D } from "@remotion/noise";
 import React from "react";
 import { AbsoluteFill, Img, interpolate, random, useCurrentFrame, useVideoConfig } from "remotion";
 import { Camera } from "./camera";
+import { BG_INKS, calmFor } from "./color";
 import { hexA, src, useBrand, useScene } from "./context";
 import type { BackgroundInput, MediaInput, MediaObj } from "./schema";
 import type { Camera as Move } from "./timeline";
@@ -205,7 +206,10 @@ export const Background: React.FC<{ bg?: BackgroundInput; index?: number; camera
   if (type === "auto") type = (brand.motion.background as typeof type) ?? (brand.motion.energy === "playful" ? "particles" : brand.motion.energy === "calm" ? "gradient" : "mesh");
   // fundos não usam cores próximas do destaque: o texto [destacado] precisa contrastar
   const pal = brand.colors.palette.filter((c) => hueDistance(c, brand.colors.highlight) > 35 || saturation(c) < 0.25);
-  const colors = ("colors" in b && b.colors) || [index % 2 ? brand.colors.bg2 : brand.colors.bg, index % 2 ? brand.colors.bg : brand.colors.bg2, ...pal];
+  // mesh e aurora espalham a paleta atrás do texto: cor clara demais é aproximada do bg (texto 4,5; destaque, que é
+  // título grande, 3). Cores passadas no job ficam como estão (o check avisa).
+  const calm = type === "mesh" || type === "aurora" ? pal.map((c) => calmFor(c, brand.colors.bg, BG_INKS(brand.colors, brand.shape.highlight === "marker"))) : pal;
+  const colors = ("colors" in b && b.colors) || [index % 2 ? brand.colors.bg2 : brand.colors.bg, index % 2 ? brand.colors.bg : brand.colors.bg2, ...calm];
   const seed = `${id}`;
   if (type === "media" && "media" in b && b.media) {
     const dim = b.dim ?? 0.45;

@@ -30,7 +30,7 @@ Um item por linha, o primeiro não feito é o próximo. Critério de pronto em c
 
 - [x] Cena cta em 9:16: o botão ocupa quase a largura toda (margem de uns 16 px em 540) e invade a zona segura lateral de Reels. Pronto: botão com largura máxima dentro da zona segura (cerca de 6% por lado), texto quebra em duas linhas se precisar.
 - [x] Cena kinetic `pop` no still: o quadro mostra só a última palavra ("negócio") e a frase inteira não aparece; escolher o quadro do still onde o texto está completo. Pronto: still da kinetic mostra a frase inteira.
-- [ ] Fundos `mesh` e `aurora` sem `colors` clareiam o centro (cinza claro) e derrubam o contraste do texto laranja. Pronto: padrão do fundo respeita a luminosidade do `bg` da marca, ou aviso no check quando o contraste do texto cai abaixo de 4,5.
+- [x] Fundos `mesh` e `aurora` sem `colors` clareiam o centro (cinza claro) e derrubam o contraste do texto laranja. Pronto: padrão do fundo respeita a luminosidade do `bg` da marca, ou aviso no check quando o contraste do texto cai abaixo de 4,5.
 
 - Render com `--dest <pasta>` cria subpasta com a data dentro do destino (`<dest>\2026-11-09\`), em vez de gravar direto em `<dest>`. Também não gerou .srt/.vtt/CREDITOS.md neste job (sem legenda/crédito no job, a confirmar).
 

@@ -35,3 +35,29 @@ export const inkOn = (bg: string) => (contrast("#000000", bg) >= contrast("#ffff
 export const AA = 4.5;
 /** Opacidade da placa preta atrás das legendas: com ela, texto branco passa no AA até sobre fundo branco. */
 export const CAPTION_PLATE = 0.62;
+
+const hex = (c: RGB) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
+
+/** Tinta e o contraste mínimo que ela pede (4,5 para corpo; 3 para título grande, como o destaque). */
+export type Ink = { ink: string; min: number };
+
+/**
+ * Cor de fundo generativo (mesh, aurora) que não derruba o contraste do texto: aproxima `c` do `bg` até cada tinta
+ * ter, sobre ela, o mínimo dela. Tinta que já fica abaixo do mínimo sobre o `bg` é ignorada. Cor já boa volta igual.
+ */
+export const calmFor = (c: string, bg: string, inks: Ink[]): string => {
+  // tinta que já não atinge o mínimo sobre o próprio bg não tem o que o fundo resolver: fica de fora
+  // (senão toda cor viraria o bg e o fundo ficaria chapado)
+  const use = inks.filter(({ ink, min }) => contrast(ink, bg) >= min);
+  const ok = (x: RGB) => use.every(({ ink, min }) => contrast(ink, x) >= min - 1e-9);
+  if (ok(rgb(c))) return c;
+  for (let t = 0.05; t < 1; t += 0.05) {
+    const x = over(bg, t, c); // t de bg sobre c
+    if (ok(x)) return hex(x);
+  }
+  return bg;
+};
+
+/** Tintas que um fundo generativo precisa respeitar: o texto (4,5) e o destaque (3, título grande). */
+export const BG_INKS = (c: { text: string; highlight: string }, marker = false): Ink[] =>
+  marker ? [{ ink: c.text, min: AA }] : [{ ink: c.text, min: AA }, { ink: c.highlight, min: 3 }]; // no marcador o destaque é fundo, não tinta
