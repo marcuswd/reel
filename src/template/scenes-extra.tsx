@@ -186,10 +186,11 @@ export const KineticScene: React.FC<{ scene: Of<"kinetic"> }> = ({ scene }) => {
   const { plan } = useVideo();
   const brand = useBrand();
   const frame = useCurrentFrame();
-  const { landLocal, frames } = useScene();
+  const { landLocal, frames, pause } = useScene();
   const segs = parseMarks(scene.text);
   const style = scene.style ?? "pop";
-  const starts = kineticWordFrames(segs.length, { landLocal, frames, fps, beat: plan.beat });
+  // as palavras se distribuem no tempo da cena sem a pausa (a pausa fica parada no fim)
+  const starts = kineticWordFrames(segs.length, { landLocal, frames: frames - pause, fps, beat: plan.beat });
   const wordAt = (i: number) => starts[i];
   const font = brand.fonts.heading;
   const weight = Number(Object.keys(font.files).sort().at(-1) ?? 900);

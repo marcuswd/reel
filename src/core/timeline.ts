@@ -18,6 +18,8 @@ export type PlannedScene = {
   land: number;
   /** duração da Sequence (inclui a transição de entrada) */
   frames: number;
+  /** quadros de `pause` dentro de `frames` (aproximado: o tempo da cena é arredondado em tempos); 0 sem pausa */
+  pause: number;
   transition: Transition;
   camera: Camera;
   /** frame LOCAL em que a locução começa */
@@ -245,6 +247,7 @@ export const planTimeline = (props: VideoProps): Plan => {
     const frames = next - start;
     scenes.push({
       id: s.id, index: i, scene: s, start, land, frames,
+      pause: s.pause && s.duration === undefined ? Math.min(frames - (land - start), Math.round(s.pause * fps)) : 0,
       transition: pickTransition(props, s, i),
       camera: pickCamera(props, s, i),
       voiceAt: T + VOICE_LEAD,
