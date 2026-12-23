@@ -24,7 +24,7 @@ describe("listItemSize", () => {
   });
   test("4:5 e legendas queimadas: a altura útil menor manda, abaixo do piso de 46 se preciso", () => {
     const eight = Array.from({ length: 8 }, (_, i) => `Item ${i}`);
-    // 4:5: 1350 - 2*90 de margem = 1170; com legendas, menos 170
+    // altura útil curta (4:5 é 1050, ou 780 com legendas queimadas)
     const s45 = listItemSize({ vertical: true, items: eight, width: 900, height: 1170 });
     assert.ok(s45 < 46 && s45 >= 28);
     assert.ok(eight.length * 1.8 * s45 <= 1170 * 0.55 + 1e-9);
