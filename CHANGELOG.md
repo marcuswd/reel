@@ -2,7 +2,7 @@
 
 ## 0.10.12 (2026-12-23)
 
-- Cena `list` em 9:16: bloco centralizado, título maior e centralizado, itens que crescem até a largura útil pela linha mais longa (46 a 84 px de design) e encolhem quando muitos itens não cabem na altura. Campo novo `scale` (0,5 a 2) multiplica título e itens, em qualquer formato. 16:9 sem `scale` fica igual. Conta em `src/core/fit.ts`, com teste.
+- Cena `list` em 9:16: bloco centralizado, título maior e centralizado, itens que crescem até a largura útil pela linha mais longa (46 a 84 px de design) e encolhem quando muitos itens não cabem na altura útil real (margens, legendas queimadas e `job.safe`; em 4:5 o título também diminui). Campo novo `scale` (0,5 a 2) multiplica título e itens, em qualquer formato. 16:9 sem `scale` fica igual. Conta em `src/core/fit.ts`, com teste.
 
 ## 0.10.11 (2026-12-23)
 

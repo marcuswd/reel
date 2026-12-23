@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { jobSchema } from "./schema";
-import { listItemSize } from "./fit";
+import { listItemSize, listTitleBase } from "./fit";
 
 describe("listItemSize", () => {
   test("horizontal: tamanho de antes (40, ou 82% com mais de 5 itens)", () => {
@@ -17,10 +17,19 @@ describe("listItemSize", () => {
     const s = listItemSize({ vertical: true, items });
     assert.ok(s * (1.7 + 0.55 * items[0].length) <= 920);
   });
-  test("9:16: muitos itens encolhem pela altura, nunca abaixo de 46; scale multiplica no fim", () => {
-    const many = Array.from({ length: 12 }, (_, i) => `Item ${i}`);
-    assert.equal(listItemSize({ vertical: true, items: many }), 46);
+  test("9:16: muitos itens encolhem pela altura; scale multiplica no fim", () => {
+    assert.equal(listItemSize({ vertical: true, items: Array.from({ length: 9 }, (_, i) => `Item ${i}`) }), 1620 * 0.55 / (9 * 1.8));
+    assert.equal(listItemSize({ vertical: true, items: Array.from({ length: 12 }, (_, i) => `Item ${i}`) }), 1620 * 0.55 / (12 * 1.8));
     assert.equal(listItemSize({ vertical: true, items: ["Alfa"], scale: 0.5 }), 42);
+  });
+  test("4:5 e legendas queimadas: a altura útil menor manda, abaixo do piso de 46 se preciso", () => {
+    const eight = Array.from({ length: 8 }, (_, i) => `Item ${i}`);
+    // 4:5: 1350 - 2*90 de margem = 1170; com legendas, menos 170
+    const s45 = listItemSize({ vertical: true, items: eight, width: 900, height: 1170 });
+    assert.ok(s45 < 46 && s45 >= 28);
+    assert.ok(eight.length * 1.8 * s45 <= 1170 * 0.55 + 1e-9);
+    assert.equal(listItemSize({ vertical: true, items: eight, width: 900, height: 600 }), 28);
+    assert.ok(listTitleBase(1170) < listTitleBase(1620) && listTitleBase(1620) === 112 && listTitleBase(500) === 112 * 0.7);
   });
   test("schema: scale entre 0,5 e 2", () => {
     const job = (scale: number) => ({ slug: "a", brand: "b", scenes: [{ id: "l", type: "list", title: "t", items: ["x"], scale }] });

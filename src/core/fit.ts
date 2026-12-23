@@ -3,6 +3,7 @@
 /**
  * Corpo dos itens da cena `list`. Em 9:16 cresce até ocupar a largura útil pela linha mais longa e encolhe
  * se a altura não comportar os itens; no horizontal mantém o tamanho fixo de antes. `scale` multiplica no fim.
+ * `width`/`height`: área útil em px de design (sem margens, faixa de legenda e `job.safe`); padrão 9:16 limpo.
  */
 export const listItemSize = (o: { vertical: boolean; items: string[]; scale?: number; width?: number; height?: number }): number => {
   const scale = o.scale ?? 1;
@@ -14,5 +15,9 @@ export const listItemSize = (o: { vertical: boolean; items: string[]; scale?: nu
   const byWidth = (width * 0.92) / (1.7 + 0.55 * longest);
   // itens ocupam até 55% da altura útil (o resto é título e respiro): cada linha ~1,25 + vão 0,55
   const byHeight = (height * 0.55) / (o.items.length * 1.8);
-  return Math.max(46, Math.min(84, byWidth, byHeight)) * scale;
+  // piso de 46, salvo quando a altura não comporta (4:5, legendas queimadas): aí a altura manda, até 28
+  return Math.max(Math.min(46, Math.max(28, byHeight)), Math.min(84, byWidth, byHeight)) * scale;
 };
+
+/** Título da `list` em formato vertical: 112 na altura útil do 9:16, menor quando a altura útil é menor (4:5, legendas). */
+export const listTitleBase = (height = 1620) => 112 * Math.min(1, Math.max(0.7, height / 1620));
