@@ -15,6 +15,9 @@ describe("QC: leitura do ffmpeg", () => {
     assert.deepEqual(parseBlack(black), [{ start: 0, end: 0.2 }, { start: 5.4, end: 6.1 }]);
     assert.deepEqual(parseFrozen(freeze), [{ start: 8.033, end: 11.533 }]);
     assert.deepEqual(parseSilence(silence), [{ start: 2, end: 4.5 }, { start: 19.2, end: Infinity }]);
+    // perto de 0 o ffmpeg usa notação científica (visto no ffmpeg 6.1); antes virava 2.08333 s e o silêncio do início sumia
+    assert.deepEqual(parseSilence("silence_start: 2.08333e-05\nsilence_end: 3.5 | silence_duration: 3.49998"), [{ start: 2.08333e-5, end: 3.5 }]);
+    assert.deepEqual(parseBlack("black_start:1E+01 black_end:12"), [{ start: 10, end: 12 }]);
     assert.equal(parseLufs(ebu), -14.6);
     assert.equal(parseLufs("sem áudio"), undefined);
   });
