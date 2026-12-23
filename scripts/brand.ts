@@ -163,7 +163,7 @@ const cmdNew = async () => {
     contact: from ? { site: new URL(from).hostname.replace(/^www\./, "") } : {},
   };
   writeJson(f, brand);
-  if (who.from === "pasta de cima") log(`nome "${name}" e slug "${slug}" tirados da pasta do cliente; confira acentos e maiúsculas no brand.json (ou use --name).`);
+  if (who.from === "pasta de cima") log(`${s("slug") ? `nome "${name}" tirado` : `nome "${name}" e slug "${slug}" tirados`} da pasta do cliente; confira acentos e maiúsculas no brand.json (ou use --name).`);
   log(`${f} criado. Próximo: pnpm brand font "${dir}" heading "${brand.fonts.heading.family}" e pnpm brand font "${dir}" body "${brand.fonts.body.family}"`);
 };
 

@@ -12,6 +12,10 @@ const NOT_A_CLIENT = new Set([...GENERIC, "clientes", "cliente", "desktop", "doc
 export const slugify = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
+/** No Windows o caminho não diferencia maiúsculas. */
+const samePath = (a: string, b: string) =>
+  process.platform === "win32" ? resolve(a).toLowerCase() === resolve(b).toLowerCase() : resolve(a) === resolve(b);
+
 /** Nome que a pasta da marca sugere, ou undefined quando ela não diz o cliente. */
 export const folderName = (brandDir: string, home = homedir()): { base: string; up: boolean } | undefined => {
   const dir = resolve(brandDir);
@@ -19,7 +23,7 @@ export const folderName = (brandDir: string, home = homedir()): { base: string; 
   if (!GENERIC.has(own.toLowerCase())) return own ? { base: own, up: false } : undefined;
   const up = dirname(dir);
   const base = basename(up);
-  if (up === dir || !base || resolve(up) === resolve(home) || NOT_A_CLIENT.has(base.toLowerCase())) return undefined;
+  if (up === dir || !base || samePath(up, home) || NOT_A_CLIENT.has(base.toLowerCase())) return undefined;
   return { base, up: true };
 };
 
