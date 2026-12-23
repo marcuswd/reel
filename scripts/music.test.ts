@@ -35,3 +35,37 @@ test("mood drone: aceito pelo gerador, duração certa, sem clipping, não silen
   const b = run(dir, "b.mp3");
   assert.deepEqual(readFileSync(a), readFileSync(b));
 });
+
+const briefOf = (mood: string, seed: number) => ({ fps: 30, bpm: 110, offsetFrames: 15, totalFrames: 240, mood, hasVoice: false, seed, scenes: [{ type: "cover", land: 15 }, { type: "list", land: 120 }] });
+function gen(dir: string, mood: string, seed: number): { file: string; pattern: number } {
+  const b = join(dir, `b-${mood}-${seed}.json`);
+  writeFileSync(b, JSON.stringify(briefOf(mood, seed)));
+  const out = join(dir, `${mood}-${seed}.mp3`);
+  const r = spawnSync("python", ["scripts/music.py", b, out], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  return { file: out, pattern: Number(/padrão (\d)/.exec(r.stdout)?.[1]) };
+}
+const compare = (a: string, b: string) => {
+  const r = spawnSync("python", ["scripts/lib/music-compare.py", a, b], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  const [corr, chroma] = r.stdout.trim().split(" ").map(Number);
+  return { corr, chroma };
+};
+
+test("cada clima tem 3 padrões escolhidos pela semente; padrões diferentes soam diferentes; mesma semente, mesma trilha", { skip: !ready }, () => {
+  const dir = mkdtempSync(join(tmpdir(), "music-"));
+  for (const mood of ["upbeat", "corporate", "tech", "calm", "epic", "drone"]) {
+    const t = [0, 4, 5].map((s) => gen(dir, mood, s));
+    assert.deepEqual(t.map((x) => x.pattern), [0, 1, 2], mood);
+    for (const [i, j] of [[0, 1], [1, 2], [0, 2]]) {
+      const c = compare(t[i].file, t[j].file);
+      // mesmo padrão com outra melodia fica acima de 0,89 de correlação e 0 de distância nas notas (medido)
+      assert.ok(c.corr < 0.95 && c.chroma > 0.004, `${mood} ${i}x${j}: corr ${c.corr}, notas ${c.chroma}`);
+    }
+    if (mood === "corporate") {
+      // antes desta mudança só o drone era determinístico (os outros usavam hash() do Python, que muda por processo)
+      const again = gen(mkdtempSync(join(tmpdir(), "music-")), mood, 4);
+      assert.deepEqual(readFileSync(again.file), readFileSync(t[1].file), `${mood}: não determinística`);
+    }
+  }
+});

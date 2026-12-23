@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.20 (2026-12-23)
+
+- Trilha gerada: cada clima tem 3 padrões (progressão de acordes, tom, ritmo do chimbal, do bumbo ou do ukulele, ordem do arpejo e instrumento da melodia; no `drone`, nota do sub e pulso). O padrão e a melodia saem de `music.seed` (novo, opcional; sem ele, do hash do `slug`; `0` = o padrão de antes). Como a semente entra no brief, a trilha de um job existente é regerada no próximo build e pode mudar. Correção junto: fora do `drone`, a trilha não era reproduzível (a semente usava `hash()` do Python, que muda a cada processo); agora todos os climas usam CRC32. Medição em `scripts/lib/music-compare.py` (correlação de espectrograma e perfil de notas), com teste.
+
 ## 0.10.19 (2026-12-23)
 
 - Efeitos: o pack padrão `public/_lib/sfx` ganha 3 variações por nome (`<nome>.2.mp3` e `<nome>.3.mp3`, mesmo pico e duração, outro ruído e outra afinação; os 13 arquivos base não mudam). O plano escolhe a variação de cada efeito por cena com `sfx.seed` (novo, opcional; sem ele a semente sai do `slug`, então re-renderizar um vídeo já entregue pode trocar os efeitos; `sfx.seed: 0` volta a usar só os arquivos base). Pack próprio e o `sfx` de uma cena tocam o nome literal. `scripts/sfx.py` não regrava arquivo que já existe (`--force` regrava). Conta em `pickSfxFiles` (`src/core/timeline.ts`), com teste.

@@ -32,7 +32,7 @@ Um item por linha, o primeiro não feito é o próximo. Critério de pronto em c
 
 - `audio:search` sem FREESOUND_TOKEN depende só do Openverse anônimo (limite baixo). Ver docs/dividas.md.
 
-- [ ] `trilha generate` soa igual entre vídeos: variar por seed/job, mais timbres e padrões por mood. Pronto: dois jobs com o mesmo mood e seeds diferentes geram trilhas audivelmente distintas, medido por diferença de espectro/estrutura, e o mood escolhe entre ao menos 3 padrões.
+- [x] `trilha generate` soa igual entre vídeos: variar por seed/job, mais timbres e padrões por mood. Pronto: dois jobs com o mesmo mood e seeds diferentes geram trilhas audivelmente distintas, medido por diferença de espectro/estrutura, e o mood escolhe entre ao menos 3 padrões.
 - [x] Pack de sfx padrão pequeno: mais variações por nome e escolha aleatória por seed. Pronto: cada nome tem 3 ou mais variações e a escolha varia por seed do job de forma reproduzível.
 - [x] `sfx.pack` customizado exige todos os nomes que o plano usa (whoosh-2, whoosh-soft, swoosh, glitch, pop-soft, hit-soft, click, além de impact/tick/riser) e o check não avisa os que faltam; no render o Audio falha ou fica mudo. Pronto: `video check` lista os efeitos do plano ausentes no pack, ou o motor cai no pack padrão por nome.
 - [x] Render não gera CREDITOS.md quando a trilha é `music.mode: file` (CC BY exige crédito). Pronto: `music.credit` no job (ou leitura de credits.json do áudio) gera CREDITOS.md na entrega.

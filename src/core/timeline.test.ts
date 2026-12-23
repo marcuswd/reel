@@ -4,7 +4,7 @@ import { props, words } from "./testing";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { SFX_VARIANTS, countWords, fnv1a, onScreenShare, pickSfxFiles, planTimeline, readingSeconds, sfxCandidates, sfxFile, sfxSeed, stripMarks } from "./timeline";
+import { SFX_VARIANTS, countWords, fnv1a, musicBrief, onScreenShare, pickSfxFiles, planTimeline, readingSeconds, sfxCandidates, sfxFile, sfxSeed, stripMarks } from "./timeline";
 
 const onBeat = (frame: number, T: number, beat: number) => {
   const k = (frame - T) / beat;
@@ -145,6 +145,15 @@ describe("variações de efeitos", () => {
     const other = planTimeline(props({ job: { ...changed, sfx: { enabled: true, pack: "_lib/sfx", volume: 1, seed } } as never })).sfx;
     const of = (l: typeof base, id: string) => l.filter((e) => e.scene === id).map((e) => `${e.name}:${e.file}`);
     for (const id of ["s3", "s6", "s9"]) assert.deepEqual(of(other, id), of(base, id), id);
+  });
+});
+
+describe("brief da trilha", () => {
+  test("semente: music.seed do job ou o hash do slug", () => {
+    const a = props({ job: { slug: "abc" } });
+    assert.equal(musicBrief(a, planTimeline(a)).seed, fnv1a("abc"));
+    const b = props({ job: { slug: "abc", music: { mode: "generate", volume: 0.9, seed: 0 } } });
+    assert.equal(musicBrief(b, planTimeline(b)).seed, 0);
   });
 });
 
