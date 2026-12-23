@@ -5,7 +5,7 @@ Detalhes para escrever o `job.json` e o `brand.json`. O schema completo está no
 ## Tipos de cena (campo "type")
 
 cover, statement, media (foto/vídeo tela cheia), split (texto + mídia), screen (print em browser/celular com push-in
-e pan), list, stats (números contando), gallery (grid, carousel, stack), quote, cta (botão + contatos), logo, e as cenas
+e pan), list (`icon` check | number | dot; em 9:16 centraliza e cresce até a largura útil; `scale` 0,5 a 2 ajusta), stats (números contando), gallery (grid, carousel, stack), quote, cta (botão + contatos), logo, e as cenas
 que fogem do visual de slide:
 
 - **chart**: gráfico animado. `kind` bar | column | line | donut, `items: [{ label, value }]`, `prefix`, `suffix`,
