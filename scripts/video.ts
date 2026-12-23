@@ -598,17 +598,23 @@ const main = async () => {
       const found = findScene(scenes as { id: string }[], pos[1] ?? die(`informe a cena: pnpm video scene <pasta> <n|id> [campo=valor ...] [--slower|--faster]`));
       if (typeof found === "string") die(found);
       const i = found as number;
+      // --slower campo=valor: o parseArgs guarda o valor na flag; devolve para as atribuições
+      const assigns = [...pos.slice(2), ...[opt.slower, opt.faster].filter((v): v is string => typeof v === "string")];
       if (opt.slower && opt.faster) die("use --slower ou --faster, não os dois");
-      const edit = applyAssigns(scenes[i], pos.slice(2));
+      const edit = applyAssigns(scenes[i], assigns);
       if (edit.errors.length) die(`nada gravado:\n  ${edit.errors.join("\n  ")}`);
       let next = edit.scene;
+      const valid = sceneSchema.safeParse(next);
+      if (!valid.success) die(`nada gravado, a cena ficaria inválida:\n  ${valid.error.issues.map((x) => `${x.path.join(".")}: ${x.message}`).join("\n  ")}`);
       // tempo da cena no plano (com a locução já gerada), para mostrar antes e depois e para o --slower/--faster
       const { props } = resolveProps(slug, loadJob().lang);
       const framesOf = (s: Record<string, unknown>) => {
         const sc = sceneSchema.safeParse(s);
         if (!sc.success) return -1;
         const job = { ...props.job, scenes: props.job.scenes.map((x, j) => (j === i ? { ...sc.data, ...("media" in x ? { media: x.media } : {}) } as typeof x : x)) };
-        return planOf({ ...props, job }).scenes[i].frames;
+        // fala trocada: o áudio gerado é do texto antigo; o tempo sai da leitura até rodar video voice
+        const voice = s.voice === scenes[i].voice ? props.voice : Object.fromEntries(Object.entries(props.voice).filter(([k]) => k !== s.id));
+        return planOf({ ...props, job, voice }).scenes[i].frames;
       };
       if (opt.slower || opt.faster) {
         const r = retime(next, opt.slower ? 1 : -1, framesOf);
@@ -622,6 +628,8 @@ const main = async () => {
       raw.scenes = scenes.map((s, j) => (j === i ? next : s));
       writeJson(jf, raw);
       const sec = (f: number) => (f < 0 ? "?" : `${(f / props.job.fps).toFixed(1).replace(".", ",")} s`);
+      if (edit.dropped.length) log(`campos que o tipo ${String(next.type)} não tem, removidos: ${edit.dropped.join(", ")}`);
+      if (next.voice !== scenes[i].voice && props.voice[String(next.id)]) log(`a fala mudou: rode pnpm video voice "${ws().dir}" (o tempo abaixo é estimado pela leitura)`);
       log(`cena ${i + 1} (${String(next.id)}): ${changed.map((k) => `${k} ${JSON.stringify(scenes[i][k]) ?? "(sem)"} → ${JSON.stringify(next[k]) ?? "(sem)"}`).join("; ")} · tempo ${sec(framesOf(scenes[i]))} → ${sec(framesOf(next))}`);
       break;
     }

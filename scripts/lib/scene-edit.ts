@@ -17,15 +17,25 @@ export const findScene = (scenes: { id: string }[], ref: string): number | strin
   return i >= 0 ? i : `cena "${ref}" não existe (ids: ${scenes.map((s) => s.id).join(", ")})`;
 };
 
-/** Campos aceitos pelo tipo de cena (o zod descarta chave desconhecida calado: aqui ela é recusada). */
-export const sceneKeys = (type: string): string[] | undefined => {
+const shapeOf = (type: string): Obj | undefined => {
   for (const o of sceneSchema.options) {
     const shape = (o as unknown as { shape: Obj }).shape;
     const lit = shape.type as { value?: unknown; def?: { values?: unknown[] } };
-    const v = lit.value ?? lit.def?.values?.[0];
-    if (v === type) return Object.keys(shape);
+    if ((lit.value ?? lit.def?.values?.[0]) === type) return shape;
   }
   return undefined;
+};
+/** Campos aceitos pelo tipo de cena (o zod descarta chave desconhecida calado: aqui ela é recusada). */
+export const sceneKeys = (type: string): string[] | undefined => {
+  const s = shapeOf(type);
+  return s ? Object.keys(s) : undefined;
+};
+/** O campo é texto (com ou sem optional): `title=1960` fica "1960", não vira número. */
+const isText = (type: string, key: string) => {
+  type Z = { _zod?: { def?: { type?: string; innerType?: Z } } };
+  let f = shapeOf(type)?.[key] as Z | undefined;
+  while (f?._zod?.def?.type === "optional") f = f._zod.def.innerType;
+  return f?._zod?.def?.type === "string";
 };
 
 const parseValue = (raw: string): unknown => {
@@ -33,26 +43,29 @@ const parseValue = (raw: string): unknown => {
 };
 
 /** Aplica `campo=valor` na cena crua (sem os padrões do schema); erros por atribuição. */
-export const applyAssigns = (scene: Obj, assigns: string[]): { scene: Obj; errors: string[] } => {
+export const applyAssigns = (scene: Obj, assigns: string[]): { scene: Obj; errors: string[]; dropped: string[] } => {
   const out: Obj = { ...scene };
   const errors: string[] = [];
   const pairs = assigns.map((a) => {
     const k = a.indexOf("=");
-    return k <= 0 ? { bad: a } : { key: a.slice(0, k).trim(), value: parseValue(a.slice(k + 1)) };
+    return k <= 0 ? { bad: a } : { key: a.slice(0, k).trim(), raw: a.slice(k + 1), value: parseValue(a.slice(k + 1)) };
   });
   // troca de tipo primeiro: os outros campos são conferidos contra o tipo novo
-  for (const p of pairs) if ("key" in p && p.key === "type") out.type = p.value;
+  for (const p of pairs) if ("key" in p && p.key === "type") out.type = p.raw;
   const keys = sceneKeys(String(out.type));
-  if (!keys) return { scene: out, errors: [`tipo "${String(out.type)}" não existe`] };
+  if (!keys) return { scene: out, errors: [`tipo "${String(out.type)}" não existe`], dropped: [] };
+  // campos do tipo antigo que o novo não tem saem (o schema os descartaria calado e o texto sumiria sem aviso)
+  const dropped = Object.keys(out).filter((k) => !keys.includes(k));
+  for (const k of dropped) delete out[k];
   for (const p of pairs) {
     if ("bad" in p) { errors.push(`"${p.bad}": use campo=valor`); continue; }
     if (p.key === "type") continue;
     if (p.key === "id") { errors.push("id não se troca por aqui (o i18n e a locução usam o id)"); continue; }
     if (!keys.includes(p.key!)) { errors.push(`campo "${p.key}" não existe em ${String(out.type)} (campos: ${keys.filter((k) => k !== "type" && k !== "id").join(", ")})`); continue; }
     if (p.value === null) delete out[p.key!];
-    else out[p.key!] = p.value;
+    else out[p.key!] = isText(String(out.type), p.key!) ? p.raw : p.value;
   }
-  return { scene: out, errors };
+  return { scene: out, errors, dropped };
 };
 
 /** Passo de "mais lenta/mais rápida" (s) e o máximo de passos até o corte mudar de tempo da música. */
@@ -69,7 +82,7 @@ export const retime = (scene: Obj, dir: 1 | -1, framesOf: (s: Obj) => number): {
   const cur = Number(scene[field] ?? 0);
   if (dir < 0 && field === "pause" && cur <= 0) return { error: "a cena não tem pausa nem duration para tirar: encurte a fala (voice) ou o texto" };
   const before = framesOf(scene);
-  const lo = field === "duration" ? RETIME_STEP : 0;
+  const lo = field === "duration" ? Math.min(RETIME_STEP, cur) : 0;
   const hi = field === "duration" ? 600 : 10;
   for (let k = 1; k <= MAX_STEPS; k++) {
     const v = Math.min(hi, Math.max(lo, Math.round((cur + dir * RETIME_STEP * k) * 100) / 100));
