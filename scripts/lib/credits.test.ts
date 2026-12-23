@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { job as jobOf } from "../../src/core/testing.ts";
-import { buildCredits, musicCredited, musicTrack } from "./credits.ts";
+import { buildCredits, musicCredited, musicTrack, recipeCredits } from "./credits.ts";
 
 const read = (files: Record<string, string>) => (rel: string) => files[rel.replace(/^\.\//, "")] ?? null;
 const withMusic = (music: Record<string, unknown>) => jobOf({ music: { mode: "file", ...music } as never });
@@ -9,6 +9,9 @@ const withMusic = (music: Record<string, unknown>) => jobOf({ music: { mode: "fi
 describe("créditos", () => {
   test("sem trilha em arquivo nem material de terceiros: nada", () => {
     assert.equal(buildCredits(jobOf(), read({})), null);
+    // sem locução, a voz da receita sai
+    const noVoice = recipeCredits(jobOf(), JSON.stringify({ licenses: [{ kind: "voice", name: "pm_alex", license: "Apache-2.0" }, { kind: "font", name: "Inter", license: "OFL-1.1" }] }))!;
+    assert.ok(!noVoice.includes("pm_alex") && noVoice.includes("Inter"));
     assert.equal(musicTrack(jobOf()), null);
   });
   test("music.credit entra no CREDITOS.md, antes dos créditos de áudio e stock", () => {
@@ -47,5 +50,27 @@ describe("créditos", () => {
     assert.equal(musicCredited(withMusic({ file: "audio/a.mp3" }), read({ "audio/CREDITS.md": "- a.mp3: x\n" })), true);
     for (const md of ["Trilha a.mp3.", "- **a.mp3**; x", "a.mp3"]) assert.equal(musicCredited(withMusic({ file: "audio/a.mp3" }), read({ "audio/CREDITS.md": md })), true, md);
     assert.match(buildCredits(withMusic({ file: "data:audio/mp3;base64,AAAA", credit: "c" }), read({}))!, /^- Trilha: c/);
+  });
+  test("recipe.json: base com fonte e voz da receita, trilha gerada e efeitos do motor, antes dos outros créditos", () => {
+    const recipe = JSON.stringify({ recipes: ["dark/noir-frio"], licenses: [
+      { kind: "font", name: "Barlow Condensed", license: "OFL-1.1", url: "https://fontsource.org/fonts/barlow-condensed" },
+      { kind: "voice", name: "pm_alex", license: "Apache-2.0" },
+    ] });
+    const j = jobOf({ music: { mode: "generate", mood: "drone" } as never, voice: { provider: "kokoro", voiceId: "pm_alex" } as never });
+    const out = buildCredits(j, read({ "recipe.json": recipe, "stock/CREDITS.md": "- foto.jpg: Foto de X\n" }))!;
+    assert.ok(out.startsWith("- **Fonte tipográfica**: Barlow Condensed, OFL-1.1, https://fontsource.org/fonts/barlow-condensed.\n- **Voz**: pm_alex, Apache-2.0.\n"), out);
+    assert.match(out, /- \*\*Trilha\*\*: própria, gerada por código do motor \(mood `drone`\)/);
+    assert.match(out, /- \*\*Efeitos\*\*: pack próprio do motor\./);
+    assert.ok(out.indexOf("Efeitos") < out.indexOf("foto.jpg"));
+  });
+  test("sem recipe.json (ou inválido) nada muda; pack próprio e trilha em arquivo não viram linha de motor", () => {
+    assert.equal(recipeCredits(jobOf(), null), null);
+    assert.equal(recipeCredits(jobOf(), "{quebrado"), null);
+    const j = jobOf({ music: { mode: "file", file: "a.mp3" } as never, sfx: { pack: "sfx" } as never });
+    assert.equal(recipeCredits(j, JSON.stringify({ licenses: [] })), null);
+    assert.equal(buildCredits(jobOf(), read({})), null);
+    // sem locução, a voz da receita sai
+    const noVoice = recipeCredits(jobOf(), JSON.stringify({ licenses: [{ kind: "voice", name: "pm_alex", license: "Apache-2.0" }, { kind: "font", name: "Inter", license: "OFL-1.1" }] }))!;
+    assert.ok(!noVoice.includes("pm_alex") && noVoice.includes("Inter"));
   });
 });

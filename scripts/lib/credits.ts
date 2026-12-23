@@ -40,9 +40,35 @@ export const musicCredited = (job: Job, read: ReadText, slug?: string): boolean 
   return mentions(read(`${dir}/CREDITS.md`) ?? "", baseOf(f));
 };
 
+type License = { kind?: string; name?: string; license?: string; url?: string };
+const KIND: Record<string, string> = { font: "Fonte tipográfica", "voice-engine": "Motor de voz", voice: "Voz", music: "Trilha", sfx: "Efeitos", image: "Imagem" };
+
+/**
+ * Base do CREDITOS.md a partir do recipe.json (licenças da receita: fonte, voz…) e do próprio job (trilha gerada,
+ * pack de efeitos do motor). Só quando o job veio de receita: sem recipe.json, null.
+ */
+export const recipeCredits = (job: Job, recipeJson: string | null): string | null => {
+  if (!recipeJson) return null;
+  let licenses: License[] = [];
+  try {
+    const r = JSON.parse(recipeJson) as { licenses?: License[] };
+    licenses = Array.isArray(r.licenses) ? r.licenses : [];
+  } catch { return null; }
+  const lines = licenses
+    .filter((l) => l && (l.name || l.license))
+    // sem locução no job, as licenças de voz da receita não se aplicam
+    .filter((l) => job.voice.provider !== "none" || (l.kind !== "voice" && l.kind !== "voice-engine"))
+    .map((l) => `- **${KIND[l.kind ?? ""] ?? l.kind ?? "Licença"}**: ${[l.name, l.license, l.url].filter(Boolean).join(", ")}.`);
+  if (job.music.mode === "generate") lines.push(`- **Trilha**: própria, gerada por código do motor${job.music.mood ? ` (mood \`${job.music.mood}\`)` : ""}, sem licença de terceiros.`);
+  if (job.sfx.enabled && job.sfx.pack === "_lib/sfx") lines.push("- **Efeitos**: pack próprio do motor.");
+  return lines.length ? lines.join("\n") + "\n" : null;
+};
+
 /** Texto do CREDITOS.md, ou null se não há crédito a dar. */
 export const buildCredits = (job: Job, read: ReadText, slug?: string): string | null => {
   const parts: string[] = [];
+  const base = recipeCredits(job, read("recipe.json"));
+  if (base) parts.push(base);
   const f = musicTrack(job, slug);
   const file = job.music.mode === "file" ? job.music.file : undefined;
   // crédito vale também para trilha por URL
