@@ -176,20 +176,21 @@ describe("pausa por cena", () => {
     assert.deepEqual(p1.speech[0], p0.speech[0]);
   });
   test("kinetic: as palavras entram nos mesmos quadros com ou sem pausa (a pausa fica no fim)", () => {
-    const text = Array.from({ length: 15 }, (_, i) => `p${i}`).join(" ");
+    for (const n of [8, 9, 15]) {
+    const text = Array.from({ length: n }, (_, i) => `p${i}`).join(" ");
     const plan = (pause?: number) => planTimeline(props({ job: { scenes: [{ id: "k", type: "kinetic", text, ...(pause !== undefined ? { pause } : {}) }, { id: "b", type: "statement", text: "fim" }] } as never }));
     const starts = (pause?: number) => {
       const p = plan(pause).scenes[0];
-      return { at: kineticWordFrames(15, { landLocal: p.land - p.start, frames: p.frames - p.pause, fps: 30, beat: plan(pause).beat }), p };
+      return { at: kineticWordFrames(n, { landLocal: p.land - p.start, frames: p.frames - p.pause, fps: 30, beat: plan(pause).beat }), p };
     };
     const a = starts();
     assert.equal(a.p.pause, 0);
-    for (const pause of [1, 2, 3]) {
+    for (const pause of [0.2, 0.5, 1, 2, 3, 7.5]) {
       const b = starts(pause);
-      assert.ok(b.p.pause > 0 && b.p.pause <= b.p.frames);
+      assert.equal(b.p.frames - b.p.pause, a.p.frames, `pause ${pause}: sem a pausa a cena é a de antes`);
       assert.deepEqual(b.at, a.at, `pause ${pause}`);
-      // sobra mais tempo parado depois da última palavra
-      assert.ok(b.p.frames - b.at[14] > a.p.frames - a.at[14], `pause ${pause}`);
+      assert.ok(b.p.frames - b.at[n - 1] >= a.p.frames - a.at[n - 1], `pause ${pause}`);
+    }
     }
   });
   test("duration explícita manda: pausa ignorada", () => {

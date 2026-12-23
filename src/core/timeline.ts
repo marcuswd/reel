@@ -18,7 +18,7 @@ export type PlannedScene = {
   land: number;
   /** duração da Sequence (inclui a transição de entrada) */
   frames: number;
-  /** quadros de `pause` dentro de `frames` (aproximado: o tempo da cena é arredondado em tempos); 0 sem pausa */
+  /** quadros que a `pause` acrescentou a `frames` (a cena sem pausa teria `frames - pause`); 0 sem pausa */
   pause: number;
   transition: Transition;
   camera: Camera;
@@ -226,28 +226,31 @@ export const planTimeline = (props: VideoProps): Plan => {
 
   // Duração "útil" de cada cena (do assentar até o próximo corte), em tempos da música.
   const VOICE_LEAD = Math.round(fps * 0.25);
-  const usable = job.scenes.map((s) => {
+  const beats = (sec: number) => Math.max(1, Math.ceil((sec * fps) / beat - 0.2)); // em tempos
+  const timing = job.scenes.map((s) => {
     const read = readingSeconds(s, job.pace);
     const v = props.voice[s.id];
     let sec = s.duration ?? (v ? Math.max(MIN_SECONDS[s.type], read * 0.7, VOICE_LEAD / fps + v.seconds + 0.55) : read);
     // vídeo com áudio próprio: a cena dura o clipe (até 60 s)
     if (s.type === "media" && typeof s.media !== "string" && s.media.muted === false && !s.duration) sec = Math.max(sec, 3);
     // pausa depois da fala: soma por último (senão os pisos acima a engolem); `duration` explícita manda
-    if (s.pause && s.duration === undefined) sec += s.pause;
-    return Math.max(1, Math.ceil((sec * fps) / beat - 0.2)); // em tempos
+    const pause = s.pause && s.duration === undefined ? s.pause : 0;
+    return { usable: beats(sec + pause), bare: beats(sec) };
   });
 
   const scenes: PlannedScene[] = [];
   let cum = 0;
   job.scenes.forEach((s, i) => {
     const land = Math.round(T + cum * beat);
-    cum += usable[i];
+    // fim da cena sem a pausa (mesmo arredondamento), para a pausa em quadros ser exata
+    const bareEnd = Math.round(T + (cum + timing[i].bare) * beat);
+    cum += timing[i].usable;
     const next = Math.round(T + cum * beat);
     const start = land - T;
     const frames = next - start;
     scenes.push({
       id: s.id, index: i, scene: s, start, land, frames,
-      pause: s.pause && s.duration === undefined ? Math.min(frames - (land - start), Math.round(s.pause * fps)) : 0,
+      pause: next - bareEnd,
       transition: pickTransition(props, s, i),
       camera: pickCamera(props, s, i),
       voiceAt: T + VOICE_LEAD,
