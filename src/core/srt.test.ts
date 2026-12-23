@@ -23,4 +23,9 @@ describe("srt", () => {
     const vtt = toVtt(words("olá mundo", 1000));
     assert.equal(vtt, "WEBVTT\n\n00:00:01.000 --> 00:00:01.550\nolá mundo\n");
   });
+  test("vtt: fala que é só um número continua na legenda (antes sumia com a numeração)", () => {
+    const ws = [...words("Em", 0), ...words("2026.", 400), ...words("42", 3000)];
+    assert.equal(toVtt(ws), "WEBVTT\n\n00:00:00.000 --> 00:00:00.650\nEm 2026.\n\n00:00:03.000 --> 00:00:03.250\n42\n");
+    assert.match(toSrt(ws), /^2\n00:00:03,000 --> 00:00:03,250\n42\n$/m);
+  });
 });
