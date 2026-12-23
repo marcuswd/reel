@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { jobSchema } from "./schema";
-import { listItemSize, listTitleBase, statValueSize } from "./fit";
+import { listItemSize, listTitleBase, statBase, statValueSize } from "./fit";
 
 describe("listItemSize", () => {
   test("horizontal: tamanho de antes (40, ou 82% com mais de 5 itens)", () => {
@@ -47,5 +47,21 @@ describe("statValueSize", () => {
     assert.ok(statValueSize("1.200", 140, 300) < statValueSize("1.200", 140, 600));
     // caracteres largos pesam mais: "+100%" encolhe mais que "1000"
     assert.ok(statValueSize("+100%", 140, 362) < statValueSize("1000", 140, 362));
+  });
+});
+
+describe("statBase", () => {
+  test("um item só é herói; grades mantêm o tamanho de antes", () => {
+    assert.equal(statBase(1, false, 1), 240);
+    assert.equal(statBase(1, true, 1), 220);
+    assert.equal(statBase(3, false, 3), 140);
+    assert.equal(statBase(4, false, 4), 110);
+    assert.equal(statBase(2, true, 1), 150);
+    assert.equal(statBase(4, true, 2), 110);
+  });
+  test("herói longo em 9:16 continua limitado pela largura", () => {
+    // 1080 - 2 * pad, em unidades de design: coluna de ~900
+    assert.ok(statValueSize("R$ 1.250.000", statBase(1, true, 1), 900) < 220);
+    assert.equal(statValueSize("7", statBase(1, true, 1), 900), 220);
   });
 });

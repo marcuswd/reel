@@ -7,7 +7,7 @@ import { Background, Media, toMedia } from "../core/media";
 import type { Scene } from "../core/schema";
 import { itemAt } from "../core/timeline";
 import { Counter, Eyebrow, Words, autoSize, wordsFrames } from "../core/text";
-import { listItemSize, listTitleBase, statValueSize } from "../core/fit";
+import { listItemSize, listTitleBase, statBase, statValueSize } from "../core/fit";
 import { Body, Card, Logo, Pill, Safe, usePop } from "./ui";
 import { Object3DScene } from "./scene-3d";
 import { Dark3DScene } from "./scene-dark";
@@ -213,7 +213,9 @@ export const StatsScene: React.FC<{ scene: Of<"stats"> }> = ({ scene }) => {
   const valueText = (it: (typeof scene.items)[number]) =>
     `${it.prefix ?? ""}${it.value.toLocaleString(job.lang, { minimumFractionDigits: it.decimals ?? 0, maximumFractionDigits: it.decimals ?? 0 })}${it.suffix ?? ""}`;
   // um tamanho só para todos os números da cena (o do mais longo), para a grade ficar alinhada
-  const valueSize = Math.min(...scene.items.map((it) => statValueSize(valueText(it), vertical ? (cols === 1 ? 150 : 110) : n > 3 ? 110 : 140, colW)));
+  // um número sozinho é o herói do quadro: base maior, rótulo e traço acompanham (grades de 2+ não mudam)
+  const hero = n === 1;
+  const valueSize = Math.min(...scene.items.map((it) => statValueSize(valueText(it), statBase(n, vertical, cols), colW)));
   return (
     <AbsoluteFill>
       <SceneBg scene={scene} />
@@ -229,8 +231,8 @@ export const StatsScene: React.FC<{ scene: Of<"stats"> }> = ({ scene }) => {
                 <div style={{ fontFamily: fontStack(brand.fonts.heading.family), fontWeight: 900, fontSize: valueSize * u, whiteSpace: "nowrap", color: brand.shape.highlight === "marker" ? brand.colors.text : brand.colors.highlight, lineHeight: 1 }}>
                   <Counter value={it.value} start={at} dur={Math.round(fps * 1.3)} decimals={it.decimals} prefix={it.prefix} suffix={it.suffix} locale={job.lang} />
                 </div>
-                <div style={{ marginTop: 16 * u, height: 4 * u, width: interpolate(frame, [at, at + 30], [0, 80 * u], { ...clamp, easing: ease }), background: brand.colors.accent, marginInline: "auto" }} />
-                <div style={{ marginTop: 16 * u, fontFamily: fontStack(brand.fonts.body.family), fontWeight: 600, fontSize: (vertical ? 44 : 32) * u, color: brand.colors.text }}>{it.label}</div>
+                <div style={{ marginTop: (hero ? 24 : 16) * u, height: (hero ? 6 : 4) * u, width: interpolate(frame, [at, at + 30], [0, (hero ? 140 : 80) * u], { ...clamp, easing: ease }), background: brand.colors.accent, marginInline: "auto" }} />
+                <div style={{ marginTop: (hero ? 22 : 16) * u, fontFamily: fontStack(brand.fonts.body.family), fontWeight: 600, fontSize: (hero ? (vertical ? 56 : 46) : vertical ? 44 : 32) * u, color: brand.colors.text }}>{it.label}</div>
               </div>
             );
           })}

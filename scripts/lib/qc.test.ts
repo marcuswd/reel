@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { planTimeline } from "../../src/core/timeline.ts";
 import { props } from "../../src/core/testing.ts";
-import { ENTRANCE_TAIL, entranceWindows, parseBlack, parseFrozen, parseLufs, parseSilence, parseYmax, review, samplePoints } from "./qc.ts";
+import { ENTRANCE_TAIL, entranceWindows, parseBlack, parseFrozen, parseLufs, parseSilence, parseYmax, review, samplePoints, sceneAt, sceneSpans } from "./qc.ts";
 
 // trechos reais da saída do ffmpeg
 const black = "[blackdetect @ 0x1] black_start:0 black_end:0.2 black_duration:0.2\n[blackdetect @ 0x1] black_start:5.4 black_end:6.1 black_duration:0.7";
@@ -67,5 +67,22 @@ describe("QC: leitura do ffmpeg", () => {
     assert.ok(Math.abs(w[0].start - (s1.start / plan.fps - 0.1)) < 1e-9);
     assert.ok(Math.abs(w[0].end - (s1.land / plan.fps + ENTRANCE_TAIL)) < 1e-9);
     assert.deepEqual(entranceWindows([{ index: 1, start: 0, land: 15 }], 30), [{ start: 0, end: 0.5 + ENTRANCE_TAIL }]);
+  });
+  test("aviso de quadro escuro diz a cena (número como na folha de contato)", () => {
+    const a = { duration: 30, width: 1, height: 1, audio: false };
+    const scenes = sceneSpans([
+      { id: "abre", start: 0, frames: 300, scene: { type: "dark3d" } },
+      { id: "numero", start: 285, frames: 300, scene: { type: "stats" } },
+      { id: "fim", start: 570, frames: 330, scene: { type: "cta" } },
+    ], 30);
+    const r = review({ probe: a, expect: a, frozen: [], silent: [], scenes, black: [{ start: 12, end: 13, ymax: 230 }] });
+    assert.deepEqual(r.warnings, ["quadro escuro e quase vazio de 12.0 s a 13.0 s (cena 2 'numero', stats; se não for intencional, dê título ou fundo com mídia)"]);
+    // trecho na sobreposição de duas cenas: vale o meio do trecho; no meio da sobreposição, a que começou depois
+    assert.equal(sceneAt({ start: 9.2, end: 9.8 }, scenes, 30)?.s.id, "numero");
+    assert.equal(sceneAt({ start: 8, end: 9.4 }, scenes, 30)?.s.id, "abre");
+    // fim em aberto (Infinity) usa a duração
+    assert.equal(sceneAt({ start: 28, end: Infinity }, scenes, 30)?.n, 3);
+    // sem cenas, o texto de sempre
+    assert.deepEqual(review({ probe: a, expect: a, frozen: [], silent: [], black: [{ start: 12, end: 13, ymax: 230 }] }).warnings, ["quadro escuro e quase vazio de 12.0 s a 13.0 s"]);
   });
 });
