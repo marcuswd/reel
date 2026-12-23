@@ -96,8 +96,9 @@ export const seedOf = (id: string) => {
 /** Ambientes em rodízio quando a cena não diz qual (`vazio` só na abertura); não repete a cena 3D vizinha. */
 const AUTO_ENVS = ["corredor", "poeira", "monolitos", "planeta"] as const;
 
-const titleText = (tela: string) => {
-  const [title, ...rest] = tela.split("//");
+/** "Título // texto". O `//` de um endereço (`https://`, logo depois de ":") não separa. */
+export const titleText = (tela: string) => {
+  const [title, ...rest] = tela.split(/(?<!:)\/\//);
   const text = rest.join("//").trim();
   return { title: title.trim(), text: text || undefined };
 };
