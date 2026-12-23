@@ -102,4 +102,16 @@ describe("check", () => {
     const bad = checkJob(job([{ id: "a", type: "dark3d", env: "planeta" }]), brand, disk(), "promo");
     assert.match(bad.errors[0], /^job\.json: scenes\.0\.env: /);
   });
+  test("pausa: avisa com duration e em vídeo com áudio próprio", () => {
+    const r = checkJob(job([
+      { id: "a", type: "statement", text: "x", pause: 2, duration: 4 },
+      { id: "b", type: "media", media: { src: "clips/fala.mp4", muted: false }, pause: 1 },
+      { id: "c", type: "statement", text: "y", pause: 1 },
+    ]), brand, disk(), "promo");
+    assert.deepEqual(r.warnings.filter((w) => w.includes(".pause")), [
+      "job.json: scenes.0 (a).pause: ignorada porque a cena tem duration",
+      "job.json: scenes.1 (b).pause: a cena toca o áudio do vídeo; a pausa estende o clipe (confira se ele dura isso)",
+    ]);
+    assert.ok(checkJob(job([{ id: "a", type: "statement", text: "x", pause: 11 }]), brand, disk(), "promo").errors.some((e) => e.includes("scenes.0.pause")));
+  });
 });

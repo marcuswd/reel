@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.23 (2026-12-23)
+
+- Campo `pause` por cena (0 a 10 s): pausa dramática depois da locução ou da leitura, somada por último ao tempo da cena (depois dos pisos da fala e do vídeo com áudio) e arredondada em tempos. A locução não atrasa e legendas não mudam. Com `duration`, é ignorada e o `video check` avisa; em vídeo com áudio próprio, o check lembra que a pausa estende o clipe. Velocidade para vozes pagas segue no backlog (depende de conta). Testes em `timeline.test.ts` e `check.test.ts`.
+
 ## 0.10.22 (2026-12-23)
 
 - `PUBLICAR.md` na entrega: campo novo `publish` no job (`title`, `description`, `sources`, `hashtags`). Com ele, ou com `recipe.json`, o `render` grava um `PUBLICAR.md` por idioma (`PUBLICAR-en.md`...), com os formatos da rodada juntos: título, descrição pronta para colar (aviso de voz sintética quando há locução, fontes, crédito da trilha em arquivo, trilha e efeitos próprios), hashtags normalizadas e checklist genérico das plataformas do formato. O que falta vai num bloco "Pendências" no topo (nunca dentro da descrição) e o `video check` avisa; fontes só são exigidas em job de receita. Título, descrição e hashtags entram no i18n. As fontes vão também para o `CREDITOS.md`, que o render regrava. A skill `reel:dark` passa a preencher `publish` em vez de escrever o arquivo. Doc da `dark3d` atualizada (a poeira dá a volta desde 0.10.17). Código em `scripts/lib/publish.ts`, com teste.

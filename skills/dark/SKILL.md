@@ -53,6 +53,7 @@ Sem travessão (—) nos textos do vídeo nem nas mensagens ao usuário.
 
 Regras de montagem:
 
+- Pausa dramática depois de uma revelação: `pause` (segundos) na cena, em vez de esticar a `duration`.
 - Nunca 3 cenas de texto seguidas (`statement`, `list`, `stats`): intercale `dark3d`. O `check` avisa.
 - O texto na tela é sempre mais curto que a fala; a locução diz o que a tela não diz, não a lê.
 - Frases de 6 a 10 palavras, um fato por cena, tom seco e confiante. Prefira `stats` e `list`.

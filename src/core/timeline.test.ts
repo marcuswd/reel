@@ -4,6 +4,7 @@ import { props, words } from "./testing";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { kineticWordFrames } from "./kinetic";
 import { SFX_VARIANTS, countWords, fnv1a, musicBrief, onScreenShare, pickSfxFiles, planTimeline, readingSeconds, sfxCandidates, sfxFile, sfxSeed, stripMarks } from "./timeline";
 
 const onBeat = (frame: number, T: number, beat: number) => {
@@ -145,6 +146,55 @@ describe("variações de efeitos", () => {
     const other = planTimeline(props({ job: { ...changed, sfx: { enabled: true, pack: "_lib/sfx", volume: 1, seed } } as never })).sfx;
     const of = (l: typeof base, id: string) => l.filter((e) => e.scene === id).map((e) => `${e.name}:${e.file}`);
     for (const id of ["s3", "s6", "s9"]) assert.deepEqual(of(other, id), of(base, id), id);
+  });
+});
+
+describe("pausa por cena", () => {
+  const scenes = (pause?: number, extra: Record<string, unknown> = {}) => [
+    { id: "a", type: "statement", text: "Uma frase curta", ...(pause !== undefined ? { pause } : {}), ...extra },
+    { id: "b", type: "statement", text: "Outra frase" },
+  ];
+  const len = (j: Record<string, unknown>, voice = {}) => {
+    const p = planTimeline(props({ job: j as never, voice }));
+    return { a: p.scenes[0].frames, b: p.scenes[1].frames, fps: p.fps, beat: p.beat, total: p.total };
+  };
+  test("soma cerca de N s à cena, arredondado em tempos; a cena seguinte não muda", () => {
+    const base = len({ scenes: scenes() });
+    const longer = len({ scenes: scenes(2) });
+    const added = (longer.a - base.a) / longer.fps;
+    assert.ok(added >= 2 - longer.beat / longer.fps && added <= 2 + longer.beat / longer.fps, `somou ${added} s`);
+    assert.equal(longer.b, base.b);
+    assert.equal(longer.total - base.total, longer.a - base.a);
+  });
+  test("com locução, soma depois do piso da fala; locução continua no mesmo ponto", () => {
+    const voice = { a: { src: "v.mp3", seconds: 6, words: [] } };
+    const p0 = planTimeline(props({ job: { scenes: scenes() } as never, voice }));
+    const p1 = planTimeline(props({ job: { scenes: scenes(3) } as never, voice }));
+    const added = (p1.scenes[0].frames - p0.scenes[0].frames) / p1.fps;
+    assert.ok(added >= 3 - p1.beat / p1.fps, `somou ${added} s`);
+    assert.equal(p1.scenes[0].voiceAt, p0.scenes[0].voiceAt);
+    assert.deepEqual(p1.speech[0], p0.speech[0]);
+  });
+  test("kinetic: as palavras entram nos mesmos quadros com ou sem pausa (a pausa fica no fim)", () => {
+    for (const n of [8, 9, 15]) {
+    const text = Array.from({ length: n }, (_, i) => `p${i}`).join(" ");
+    const plan = (pause?: number) => planTimeline(props({ job: { scenes: [{ id: "k", type: "kinetic", text, ...(pause !== undefined ? { pause } : {}) }, { id: "b", type: "statement", text: "fim" }] } as never }));
+    const starts = (pause?: number) => {
+      const p = plan(pause).scenes[0];
+      return { at: kineticWordFrames(n, { landLocal: p.land - p.start, frames: p.frames - p.pause, fps: 30, beat: plan(pause).beat }), p };
+    };
+    const a = starts();
+    assert.equal(a.p.pause, 0);
+    for (const pause of [0.2, 0.5, 1, 2, 3, 7.5]) {
+      const b = starts(pause);
+      assert.equal(b.p.frames - b.p.pause, a.p.frames, `pause ${pause}: sem a pausa a cena é a de antes`);
+      assert.deepEqual(b.at, a.at, `pause ${pause}`);
+      assert.ok(b.p.frames - b.at[n - 1] >= a.p.frames - a.at[n - 1], `pause ${pause}`);
+    }
+    }
+  });
+  test("duration explícita manda: pausa ignorada", () => {
+    assert.equal(len({ scenes: scenes(4, { duration: 5 }) }).a, len({ scenes: scenes(undefined, { duration: 5 }) }).a);
   });
 });
 

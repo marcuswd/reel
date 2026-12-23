@@ -27,7 +27,12 @@ que fogem do visual de slide:
   (destaque) e `text`. Com `title`, o `text` vira subtítulo menor e mais apagado; só com `text` (sem `title`), ele
   vira o destaque grande. Em 9:16 prefira poucas palavras por cena.
 
-Campos comuns: `id`, `voice`, `duration`, `transition`, `camera`, `background`, `sfx`.
+Campos comuns: `id`, `voice`, `duration`, `pause`, `transition`, `camera`, `background`, `sfx`.
+`pause` (0 a 10 s): pausa dramática depois da locução (ou da leitura), somada à cena antes do corte e arredondada
+em tempos (cerca de N s). A locução não atrasa; trilha e efeitos seguem tocando, e a trilha volta a subir na pausa (em vídeo com fala
+transcrita, `clipCaptions`, ela segue abaixada). Na `kinetic` as palavras terminam antes da pausa; movimentos de
+câmera e o rolar da `screen` se espalham pela cena toda e ficam mais lentos.
+Com `duration`, a pausa é ignorada (o `check` avisa).
 O `check` avisa quando o roteiro tem cara de slideshow (3 ou mais cenas seguidas só de texto, ou pouco visual):
 intercale mídia, gráfico, 3D, mapa, Lottie ou tipografia cinética.
 

@@ -289,7 +289,7 @@ const stills = async (slug: string) => {
         // kinetic "pop" mostra uma palavra por vez: o still vira uma grade com um quadro real por palavra
         if (s.scene.type === "kinetic" && (s.scene.style ?? "pop") === "pop" && !str("at")) {
           const words = parseMarks(s.scene.text);
-          const starts = kineticWordFrames(words.length, { landLocal: s.land - s.start, frames: s.frames, fps: plan.fps, beat: plan.beat });
+          const starts = kineticWordFrames(words.length, { landLocal: s.land - s.start, frames: s.frames - s.pause, fps: plan.fps, beat: plan.beat });
           const picks = kineticPopStillFrames(starts, { frames: s.frames, fps: plan.fps, T: plan.T });
           if (picks.length < words.length) log(`${s.id}: ${words.length - picks.length} palavra(s) da kinetic não cabem na cena (${words.slice(picks.length).map((w) => w.word).join(" ")}); aumente duration ou encurte o texto`);
           const parts = picks.length === 1 ? [out] : picks.map((_, i) => out.replace(/\.jpg$/, `-p${i + 1}.jpg`));
