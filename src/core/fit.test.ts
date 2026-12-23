@@ -45,5 +45,7 @@ describe("statValueSize", () => {
     const s = statValueSize("R$ 1.200.000", 150, 920);
     assert.ok(s < 150 && s * (0.62 * 9 + 0.3 * 3) <= 920 * 0.95 + 1e-9);
     assert.ok(statValueSize("1.200", 140, 300) < statValueSize("1.200", 140, 600));
+    // caracteres largos pesam mais: "+100%" encolhe mais que "1000"
+    assert.ok(statValueSize("+100%", 140, 362) < statValueSize("1000", 140, 362));
   });
 });
