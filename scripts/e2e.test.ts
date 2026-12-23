@@ -45,4 +45,25 @@ describe("pasta do cliente → vídeo", { skip: process.env.REEL_E2E !== "1" && 
 
     assert.equal(repoState(), before, "nada do cliente no repositório");
   });
+
+  test("cta em 9:16: botão com texto longo fica dentro da zona segura lateral", () => {
+    const cta = join(videos, "cta");
+    mkdirSync(cta);
+    tsx(["new", cta, "--brand", "cliente", "--format", "9:16"]);
+    const job = JSON.parse(readFileSync(join(cta, "job.json"), "utf8"));
+    job.music = { mode: "none" };
+    job.overlays = {};
+    job.scenes = [{ id: "fim", type: "cta", title: "Fale", button: "Chamar no WhatsApp agora mesmo sem compromisso", background: { type: "solid", colors: ["#000000"] } }];
+    writeFileSync(join(cta, "job.json"), JSON.stringify(job));
+    tsx(["stills", cta]);
+    const [still] = readdirSync(join(cta, "out", "stills"));
+    // faixas de 6% de cada lado: nenhum pixel do azul do botão (#2563eb) sobre o fundo preto
+    for (const x of ["0", "iw*0.94"]) {
+      const r = spawnSync("ffmpeg", ["-v", "error", "-i", join(cta, "out", "stills", still), "-vf", `crop=iw*0.06:ih:${x}:0`, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], { maxBuffer: 64 << 20 });
+      assert.equal(r.status, 0, String(r.stderr));
+      let blue = 0;
+      for (let i = 0; i + 2 < r.stdout.length; i += 3) if (r.stdout[i + 2] > 120 && r.stdout[i + 2] - r.stdout[i] > 60) blue++;
+      assert.equal(blue, 0, `faixa ${x}: ${blue} pixels azuis`);
+    }
+  });
 });

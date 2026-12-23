@@ -456,8 +456,8 @@ export const CtaScene: React.FC<{ scene: Of<"cta"> }> = ({ scene }) => {
           </Body>
         ) : null}
         {scene.button ? (
-          <Pill size={(vertical ? 50 : 44) * u} style={{ marginTop: 50 * u, transform: `scale(${btn * pulse})`, opacity: Math.min(1, btn * 2) }}>
-            {scene.contact?.[0]?.kind === "whatsapp" ? <ContactIcon kind="whatsapp" size={(vertical ? 56 : 50) * u} color="currentColor" /> : null}
+          <Pill size={(vertical ? 50 : 44) * u} style={{ marginTop: 50 * u, maxWidth: `${100 / 1.04}%`, transform: `scale(${btn * pulse})`, opacity: Math.min(1, btn * 2) }}>
+            {scene.contact?.[0]?.kind === "whatsapp" ? <span style={{ display: "flex", flexShrink: 0 }}><ContactIcon kind="whatsapp" size={(vertical ? 56 : 50) * u} color="currentColor" /></span> : null}
             {scene.button}
           </Pill>
         ) : null}
