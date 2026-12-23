@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.44 (2026-12-23)
+
+- Render: o mp4, a thumb e as legendas de uma rodada saem com o mesmo nome base. Antes cada arquivo escolhia o próprio sufixo: renderizar sem legenda e depois com legenda no mesmo dia dava `x-v2.mp4` ao lado de `x.srt` (a legenda nova pareada com o mp4 antigo, e o v2 sem legenda). Agora, se qualquer arquivo da entrega já existe, todos ganham o mesmo `-vN`. A thumb de uma segunda rodada passa de `x-thumb-v2.png` para `x-v2-thumb.png`. Teste em `scripts/lib/stem.test.ts`.
+
 ## 0.10.43 (2026-12-23)
 
 - `PUBLICAR.md`: com trilha gerada e efeitos desligados (`sfx.enabled: false`), a descrição dizia "Trilha e efeitos sonoros produzidos por código". Agora diz só "Trilha produzida por código" (pt, en, es). Teste em `scripts/lib/publish.test.ts`.

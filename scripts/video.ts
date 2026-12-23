@@ -36,6 +36,7 @@ import { entranceWindows, parseBlack, sceneSpans, parseFrozen, parseLufs, parseS
 import { applyFilter, measureFilter, parseLoudnorm, TARGET, withinTarget } from "./lib/loudness.ts";
 import { buildCredits } from "./lib/credits.ts";
 import { buildPublish, creditsFile, publishFile } from "./lib/publish.ts";
+import { freeStem } from "./lib/stem.ts";
 import { applyI18n, buildFile, extractStrings, i18nFile, langsOf, loadBrand, loadJob, loadVoice, musicFile, planOf, resolveProps, writeIndex, writeResolved } from "./lib/resolve.ts";
 import { checkJob } from "./lib/check.ts";
 import { MODELOS, modelo } from "../src/template/modelos.ts";
@@ -119,13 +120,6 @@ const bundleOnce = (() => {
     return url;
   };
 })();
-
-const free = (f: string) => {
-  if (!existsSync(f)) return f;
-  const ext = extname(f);
-  const b = f.slice(0, -ext.length);
-  for (let i = 2; ; i++) if (!existsSync(`${b}-v${i}${ext}`)) return `${b}-v${i}${ext}`;
-};
 
 /** .cube do look da marca (gerado ou o arquivo próprio), ou null sem look. */
 const lutOf = (props: VideoProps): string | null => {
@@ -213,13 +207,15 @@ const renderOne = async (props: VideoProps, format: FormatKey) => {
   // exporta
   const dir = outDir(props);
   mkdirSync(dir, { recursive: true });
-  const mp4 = free(join(dir, `${name}.mp4`));
+  // mesmo sufixo -vN para mp4, thumb e legendas desta rodada
+  const stem = freeStem(dir, name, existsSync);
+  const mp4 = join(dir, `${stem}.mp4`);
   copyFileSync(tmp, mp4);
-  copyFileSync(thumb, free(join(dir, `${name}-thumb.png`)));
+  copyFileSync(thumb, join(dir, `${stem}-thumb.png`));
   const mode = props.job.captions.mode;
   if (plan.captions.length && (mode === "file" || mode === "both")) {
-    writeFileSync(free(join(dir, `${name}.srt`)), toSrt(plan.captions));
-    writeFileSync(free(join(dir, `${name}.vtt`)), toVtt(plan.captions));
+    writeFileSync(join(dir, `${stem}.srt`), toSrt(plan.captions));
+    writeFileSync(join(dir, `${stem}.vtt`), toVtt(plan.captions));
   }
   // créditos (áudio e mídia de terceiros)
   const credits = buildCredits(props.job, (rel) => (existsSync(join(ws().dir, rel)) ? readFileSync(join(ws().dir, rel), "utf8") : null), ws().slug);
