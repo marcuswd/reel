@@ -6,7 +6,7 @@
 //   <pasta>/voice, audio/       locução e trilha geradas
 //   <pasta>/_build/             props resolvidas (gerado)
 //   <pasta>/out/                stills, folhas de contato, render temporário
-//   <pasta>/entregas/<data>/    mp4, thumb, srt, vtt, créditos (ou --dest)
+//   <pasta>/entregas/<data>/    mp4, thumb, srt, vtt, créditos (ou direto em --dest)
 //
 // Marca: "brand" no job é um caminho para .json (relativo à pasta) ou um nome; com nome, procura
 // <pasta>/brand.json, <pasta>/../brand.json e <pasta>/../brands/<nome>.json. Caminhos da marca

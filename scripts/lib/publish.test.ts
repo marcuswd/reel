@@ -6,7 +6,7 @@ import { after, describe, test } from "node:test";
 import { brand as brandOf, job as jobOf } from "../../src/core/testing.ts";
 import { checkJob, type Disk } from "./check.ts";
 import { buildCredits } from "./credits.ts";
-import { buildPublish, chapterLines, normalizeHashtags, publishFile, publishPending, timestamp } from "./publish.ts";
+import { buildPublish, chapterLines, creditsFile, normalizeHashtags, publishFile, publishPending, timestamp } from "./publish.ts";
 import { applyI18n, extractStrings } from "./resolve.ts";
 import { useWorkspace } from "./workspace.ts";
 
@@ -57,6 +57,15 @@ describe("PUBLICAR.md", () => {
     assert.deepEqual(normalizeHashtags([" #A b ", "ab", "", "#"]), ["#ab"]);
     assert.equal(publishFile("pt-BR", "pt-BR", (l) => l.toLowerCase()), "PUBLICAR.md");
     assert.equal(publishFile("pt-BR", "en", (l) => l.toLowerCase()), "PUBLICAR-en.md");
+  });
+  test("entrega em --dest: slug no nome dos .md (outros jobs dividem a pasta)", () => {
+    const id = (l: string) => l.toLowerCase();
+    assert.equal(publishFile("pt-BR", "pt-BR", id, "promo"), "PUBLICAR-promo.md");
+    assert.equal(publishFile("pt-BR", "en", id, "promo"), "PUBLICAR-promo-en.md");
+    assert.equal(creditsFile(), "CREDITOS.md");
+    assert.equal(creditsFile("promo"), "CREDITOS-promo.md");
+    const md = buildPublish({ job: jobOf({ publish: full }), formats: ["9:16"], recipe: false, voiced: false, credits: "CREDITOS-promo.md", subtitles: false, chapters: [], total: 10 })!;
+    assert.match(md, /Conferir o CREDITOS-promo\.md/);
   });
   test("fontes entram no CREDITOS.md (o render regrava o arquivo)", () => {
     const c = buildCredits(jobOf({ publish: full }), () => null)!;

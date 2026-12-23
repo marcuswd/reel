@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.38 (2026-12-23)
+
+- `video render --dest <pasta>`: grava direto na pasta dada, sem a subpasta com a data (sem `--dest`, segue `<job>/entregas/<data>/`). Como a pasta pode ser de vários jobs, o slug entra no nome dos `.md`: `CREDITOS-<slug>.md`, `PUBLICAR-<slug>.md` (e `PUBLICAR-<slug>-en.md`); antes dois jobs com o mesmo `--dest` no mesmo dia sobrescreviam o CREDITOS e o PUBLICAR um do outro. O mp4, a thumb e as legendas já levavam o slug e não sobrescrevem (ganham sufixo). `video qc <job> --dest <pasta>` revisa os mp4 deste job nessa pasta (antes só olhava `entregas/`). O PUBLICAR só manda conferir o CREDITOS quando esta rodada tem crédito (um arquivo antigo que sobrou na pasta não conta). Testes em `scripts/lib/publish.test.ts` e no ponta a ponta (`scripts/e2e.test.ts`).
+
 ## 0.10.37 (2026-12-23)
 
 - `brand new` sem `--name`: em `<cliente>/videos` o nome e o slug vêm da pasta do cliente (antes a marca saía chamada "videos"). Se a pasta de cima também não diz o cliente (`clientes/videos`, `Desktop/videos`, a pasta do usuário, raiz) e não há `--from`, para e pede `--name`, sem gravar nada; com `--from`, nome e slug saem do título do site. Com só `--name`, o slug sai dele (antes vinha da pasta); com só `--slug`, o nome segue a pasta; o slug tira acentos (`Açaí do Zé` vira `acai-do-ze`). Com `--from`, o nome continua vindo do título do site e o slug, da pasta do cliente. Marcas já criadas como "videos" não mudam. Testes em `scripts/lib/brand-name.test.ts` e `scripts/brand.test.ts`.

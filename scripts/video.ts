@@ -12,10 +12,10 @@
 //   music <pasta> [--lang x] [--force]  (re)gera a trilha sincronizada aos cortes
 //   translate <pasta> --to en [--auto]  cria/completa <pasta>/i18n/<lang>.json
 //   stills <pasta> [--lang x] [--format 9:16]   um quadro por cena + folha de contato em <pasta>/out
-//   render <pasta> [--lang x|all] [--format x|all] [--draft] [--dest pasta]   entrega em <pasta>/entregas/<data>
+//   render <pasta> [--lang x|all] [--format x|all] [--draft] [--dest pasta]   entrega em <pasta>/entregas/<data> (ou direto em --dest)
 //   plan <pasta> [--lang x]             mostra a timeline (cenas, durações, transições, efeitos)
 //   check <pasta>                       valida job, marca, material, traduções e locução sem renderizar
-//   qc <pasta> [--file x.mp4]           revisa a última entrega (também roda no fim do render)
+//   qc <pasta> [--file x.mp4|--dest pasta]   revisa a última entrega (também roda no fim do render)
 //   studio <pasta>                      abre o Studio com o job
 //   doctor                              confere ffmpeg, python, chaves e rede
 import { spawnSync } from "node:child_process";
@@ -35,7 +35,7 @@ import { cube, lutFilter } from "./lib/lut.ts";
 import { entranceWindows, parseBlack, sceneSpans, parseFrozen, parseLufs, parseSilence, parseYmax, review, samplePoints } from "./lib/qc.ts";
 import { applyFilter, measureFilter, parseLoudnorm, TARGET, withinTarget } from "./lib/loudness.ts";
 import { buildCredits } from "./lib/credits.ts";
-import { buildPublish, publishFile } from "./lib/publish.ts";
+import { buildPublish, creditsFile, publishFile } from "./lib/publish.ts";
 import { applyI18n, buildFile, extractStrings, i18nFile, langsOf, loadBrand, loadJob, loadVoice, musicFile, planOf, resolveProps, writeIndex, writeResolved } from "./lib/resolve.ts";
 import { checkJob } from "./lib/check.ts";
 import { MODELOS, modelo } from "../src/template/modelos.ts";
@@ -157,8 +157,10 @@ const normalizeAudio = (file: string, work: string) => {
   log(`loudness: ${m.input_i} → ${TARGET.I} LUFS`);
 };
 
-/** Entrega: --dest <pasta> ou <pasta do job>/entregas, sempre numa subpasta com a data. */
-const outDir = (_props: VideoProps) => resolve(str("dest") ? userPath(str("dest")!) : join(ws().dir, "entregas"), today());
+/** Entrega: <pasta do job>/entregas/<data>, ou direto na pasta de --dest (quem passa --dest escolheu o lugar). */
+const outDir = (_props: VideoProps) => (str("dest") ? resolve(userPath(str("dest")!)) : resolve(join(ws().dir, "entregas"), today()));
+/** Em --dest a pasta pode ser de vários jobs: o slug entra no nome do CREDITOS/PUBLICAR. */
+const destSlug = (props: VideoProps) => (str("dest") ? props.job.slug : undefined);
 
 const renderOne = async (props: VideoProps, format: FormatKey) => {
   const { renderMedia, renderStill, selectComposition } = await import("@remotion/renderer");
@@ -221,7 +223,7 @@ const renderOne = async (props: VideoProps, format: FormatKey) => {
   }
   // créditos (áudio e mídia de terceiros)
   const credits = buildCredits(props.job, (rel) => (existsSync(join(ws().dir, rel)) ? readFileSync(join(ws().dir, rel), "utf8") : null), ws().slug);
-  if (credits) writeFileSync(join(dir, "CREDITOS.md"), credits);
+  if (credits) writeFileSync(join(dir, creditsFile(destSlug(props))), credits);
   log(`ok → ${mp4} (${(statSync(mp4).size / 1048576).toFixed(1)} MB)`);
   return mp4;
 };
@@ -503,12 +505,24 @@ const main = async () => {
       const slug = open();
       let files: string[] = [];
       if (str("file")) files = [userPath(str("file")!)];
-      else {
+      else if (str("dest")) {
+        // entrega em --dest: a pasta pode ter mp4 de outros jobs
+        const root = resolve(userPath(str("dest")!));
+        // só os deste job (`<slug>-<formato>-<idioma>[-vN].mp4`) e, de cada formato e idioma, a versão mais nova
+        const own = new RegExp(`^${loadJob().slug}-\\d+x\\d+-[a-z0-9-]+?(?:-v\\d+)?\\.mp4$`);
+        const latest = new Map<string, { f: string; t: number }>();
+        for (const x of existsSync(root) ? readdirSync(root).filter((x) => own.test(x)) : []) {
+          const key = x.replace(/(?:-v\d+)?\.mp4$/, "");
+          const t = statSync(join(root, x)).mtimeMs;
+          if (!latest.has(key) || t > latest.get(key)!.t) latest.set(key, { f: join(root, x), t });
+        }
+        files = [...latest.values()].map((v) => v.f);
+      } else {
         const root = join(ws().dir, "entregas");
         const day = existsSync(root) ? readdirSync(root).sort().at(-1) : undefined;
         if (day) files = readdirSync(join(root, day)).filter((x) => x.endsWith(".mp4")).map((x) => join(root, day, x));
       }
-      if (!files.length) die("nenhum mp4 em <pasta>/entregas; renderize antes ou passe --file");
+      if (!files.length) die(`nenhum mp4 ${str("dest") ? "deste job em --dest" : "em <pasta>/entregas"}; renderize antes ou passe --file (entrega em outra pasta: --dest <pasta>)`);
       let bad = 0;
       for (const f of files) {
         const m = basename(f).match(/-(\d+x\d+)-([a-z0-9-]+?)(?:-v\d+)?\.mp4$/);
@@ -675,12 +689,13 @@ const main = async () => {
         const chapters = long.scenes.filter((s) => s.scene.chapter).map((s) => ({ title: s.scene.chapter!, seconds: s.land / long.fps }));
         const text = buildPublish({
           job: pr.job, formats: pickFormats(slug), recipe: existsSync(join(ws().dir, "recipe.json")), voiced: Object.keys(pr.voice).length > 0,
-          credits: existsSync(join(dir, "CREDITOS.md")), subtitles: plan.captions.length > 0 && (mode === "file" || mode === "both"),
+          // só o que esta rodada gravou: um CREDITOS antigo que sobrou na pasta não conta
+          credits: !!buildCredits(pr.job, (rel) => (existsSync(join(ws().dir, rel)) ? readFileSync(join(ws().dir, rel), "utf8") : null), ws().slug) && creditsFile(destSlug(pr)), subtitles: plan.captions.length > 0 && (mode === "file" || mode === "both"),
           untranslated: applyI18n(loadJob(), lang).missing.filter((k) => k.startsWith("_publish.") || (pickFormats(slug).includes("16:9") && k.endsWith(".chapter"))),
           chapters, total: long.total / long.fps,
         });
         if (text) {
-          const f = join(dir, publishFile(loadJob().lang, lang, langId));
+          const f = join(dir, publishFile(loadJob().lang, lang, langId, destSlug(pr)));
           writeFileSync(f, text);
           log(`publicação → ${f}${text.includes("## Pendências") ? " (com pendências)" : ""}`);
         }

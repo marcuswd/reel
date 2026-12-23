@@ -11,8 +11,8 @@ export type PublishInput = {
   recipe: boolean;
   /** há locução sintética neste idioma */
   voiced: boolean;
-  /** a entrega tem CREDITOS.md */
-  credits: boolean;
+  /** a entrega tem CREDITOS.md; string = nome do arquivo (ex.: `CREDITOS-promo.md` com --dest) */
+  credits: boolean | string;
   /** a entrega tem legenda em arquivo (.srt/.vtt) */
   subtitles: boolean;
   /** chaves `_publish.*` (e `<id>.chapter` no 16:9) sem tradução neste idioma (saem no idioma original) */
@@ -124,12 +124,19 @@ export const buildPublish = (i: PublishInput): string | null => {
   const check: string[] = [];
   if (i.voiced) check.push("Marcar o rótulo de conteúdo gerado ou alterado por IA onde a plataforma pedir (a narração é sintética).");
   if (p.sources?.length || i.recipe) check.push("Conferir os fatos contra as fontes listadas.");
-  if (i.credits) check.push("Conferir o CREDITOS.md; atribuição exigida pela licença (CC BY, por exemplo) vai também na descrição.");
+  if (i.credits) check.push(`Conferir o ${typeof i.credits === "string" ? i.credits : "CREDITOS.md"}; atribuição exigida pela licença (CC BY, por exemplo) vai também na descrição.`);
   if (i.subtitles && platforms.some((x) => x.startsWith("YouTube"))) check.push("YouTube: enviar o .srt como legenda.");
   check.push("Usar o `-thumb.png` como capa onde a plataforma aceitar.");
   lines.push(...check.map((c) => `- [ ] ${c}`), "");
   return lines.join("\n");
 };
 
-/** Nome do arquivo por idioma: o idioma original do job (`mainLang`) fica com PUBLICAR.md. */
-export const publishFile = (mainLang: string, lang: string, id: (l: string) => string) => (lang === mainLang ? "PUBLICAR.md" : `PUBLICAR-${id(lang)}.md`);
+/**
+ * Nome do arquivo por idioma: o idioma original do job (`mainLang`) fica com PUBLICAR.md. Com `slug` (entrega em
+ * `--dest`, pasta que outros jobs podem dividir), o slug entra no nome: `PUBLICAR-<slug>.md`, `PUBLICAR-<slug>-en.md`.
+ */
+export const publishFile = (mainLang: string, lang: string, id: (l: string) => string, slug?: string) =>
+  ["PUBLICAR", slug, lang === mainLang ? undefined : id(lang)].filter(Boolean).join("-") + ".md";
+
+/** CREDITOS.md da entrega; com `slug` (entrega em `--dest`), `CREDITOS-<slug>.md`. */
+export const creditsFile = (slug?: string) => (slug ? `CREDITOS-${slug}.md` : "CREDITOS.md");
