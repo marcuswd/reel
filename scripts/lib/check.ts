@@ -115,7 +115,10 @@ export const checkJob = (rawJob: unknown, rawBrand: unknown, disk: Disk, slug: s
       const bgs: [string, unknown][] = [["defaults.background", job.defaults.background], ...job.scenes.map((s, i) => [`scenes.${i} (${s.id}).background`, s.background] as [string, unknown])];
       for (const [field, bg] of bgs) {
         if (!bg || typeof bg !== "object" || !("colors" in bg) || !Array.isArray(bg.colors)) continue;
-        const bad = (bg.colors as string[]).filter(low);
+        // só fundos que espalham as cores atrás do texto (partículas, grade e formas ficam nas bordas/pequenas)
+        const t = (bg as { type?: string }).type;
+        if (t !== "mesh" && t !== "aurora" && t !== "solid" && t !== "gradient") continue;
+        const bad = (bg.colors as string[]).slice(0, t === "solid" ? 1 : t === "gradient" ? 2 : undefined).filter(low);
         if (bad.length) warnings.push(`contraste: ${field}.colors ${bad.join(", ")} fica abaixo de 4,5 com o texto (${text}); escureça ou tire as cores e deixe o motor escolher`);
       }
       if (low(b.data.colors.bg2)) warnings.push(`contraste: brand.colors.bg2 (${b.data.colors.bg2}) fica abaixo de 4,5 com o texto (${text}); fundos alternam bg e bg2`);

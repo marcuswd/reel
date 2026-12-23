@@ -40,9 +40,16 @@ describe("calmFor (fundo generativo)", () => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(blue.slice(i, i + 2), 16));
     assert.ok(b > r + 40 && b > g + 20, blue);
   });
-  test("nunca pede mais do que a tinta já tem sobre o bg", () => {
-    // destaque quase da cor do bg: não dá para exigir 3:1, então a cor só não pode piorar em relação ao bg
-    const x = calmFor("#ffffff", "#333333", BG_INKS({ text: "#ffffff", highlight: "#444444" }));
-    assert.ok(contrast("#444444", x) >= contrast("#444444", "#333333") - 1e-9);
+  test("marca clara com destaque abaixo de 3:1 no bg: o destaque é ignorado e a paleta não vira o bg", () => {
+    const inks = BG_INKS({ text: "#111827", highlight: "#f97316" }); // laranja sobre branco: 2,8:1
+    for (const c of ["#0f172a", "#2563eb", "#f97316"]) {
+      const x = calmFor(c, "#ffffff", inks);
+      assert.notEqual(x, "#ffffff", c); // não achata no bg
+      assert.ok(contrast("#111827", x) >= AA, `${c} -> ${x}`); // texto escuro segue legível
+    }
+    assert.equal(calmFor("#f97316", "#ffffff", inks), "#f97316");
+  });
+  test("marcador: o destaque é fundo, só o texto conta", () => {
+    assert.equal(BG_INKS({ text: "#fff", highlight: "#f97316" }, true).length, 1);
   });
 });

@@ -2,7 +2,7 @@
 
 ## 0.10.13 (2026-12-23)
 
-- Fundos `mesh` e `aurora` sem `colors`: cor da paleta que derrubaria o contraste é aproximada do `bg` da marca até o texto ter 4,5:1 e o destaque 3:1 (título grande), nunca pedindo mais do que a tinta já tem sobre o `bg`. Cor que já contrasta não muda. `video check` avisa cores de fundo passadas no job e `bg2` da marca abaixo de 4,5 com o texto. Conta em `calmFor` (`src/core/color.ts`), com teste.
+- Fundos `mesh` e `aurora` sem `colors`: cor da paleta que derrubaria o contraste é aproximada do `bg` da marca até o texto ter 4,5:1 e o destaque 3:1 (título grande), ignorando a tinta que já fica abaixo do mínimo sobre o próprio `bg` (e o destaque no estilo `marker`), para o fundo não achatar no `bg`. Cor que já contrasta não muda. `video check` avisa cores de fundo passadas no job (mesh, aurora, solid, gradient) e `bg2` da marca abaixo de 4,5 com o texto. Conta em `calmFor` (`src/core/color.ts`), com teste.
 
 ## 0.10.12 (2026-12-23)
 

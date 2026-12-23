@@ -72,6 +72,9 @@ describe("check", () => {
     assert.deepEqual(r.errors, []);
     assert.match(r.warnings[0], /^contraste: scenes\.0 \(a\)\.background\.colors #e5e7eb fica abaixo de 4,5/);
     assert.match(r.warnings[1], /^contraste: brand\.colors\.bg2 \(#cccccc\)/);
+    // partículas com cor clara não avisam (ficam pequenas, nas bordas)
+    const p = checkJob(job([{ ...scenes[0], background: { type: "particles", colors: ["#112233", "#e5e7eb"] } }]), brand, disk(), "promo");
+    assert.deepEqual(p.warnings, []);
   });
   test("efeitos desligados: pack não é conferido", () => {
     const r = checkJob(job([{ id: "a", type: "cover", title: "x" }], { sfx: { enabled: false, pack: "nao-existe" } }), brand, disk(), "promo");

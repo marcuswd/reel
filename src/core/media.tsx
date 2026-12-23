@@ -208,7 +208,7 @@ export const Background: React.FC<{ bg?: BackgroundInput; index?: number; camera
   const pal = brand.colors.palette.filter((c) => hueDistance(c, brand.colors.highlight) > 35 || saturation(c) < 0.25);
   // mesh e aurora espalham a paleta atrás do texto: cor clara demais é aproximada do bg (texto 4,5; destaque, que é
   // título grande, 3). Cores passadas no job ficam como estão (o check avisa).
-  const calm = type === "mesh" || type === "aurora" ? pal.map((c) => calmFor(c, brand.colors.bg, BG_INKS(brand.colors))) : pal;
+  const calm = type === "mesh" || type === "aurora" ? pal.map((c) => calmFor(c, brand.colors.bg, BG_INKS(brand.colors, brand.shape.highlight === "marker"))) : pal;
   const colors = ("colors" in b && b.colors) || [index % 2 ? brand.colors.bg2 : brand.colors.bg, index % 2 ? brand.colors.bg : brand.colors.bg2, ...calm];
   const seed = `${id}`;
   if (type === "media" && "media" in b && b.media) {
