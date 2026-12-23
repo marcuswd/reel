@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.16 (2026-12-23)
+
+- CREDITOS.md da entrega com a base da receita: quando o job tem `recipe.json` (`video new --recipe`), o render abre o arquivo com as licenças da receita (fonte, motor de voz, voz), a trilha gerada pelo motor (com o mood) e o pack de efeitos do motor (licenças de voz só quando o job fala com o mesmo motor e a mesma voz da receita). Antes a skill `reel:dark` escrevia isso à mão. Sem `recipe.json`, nada muda.
+
 ## 0.10.15 (2026-12-23)
 
 - `audio:search --type sfx`: o Openverse não recebe mais `category=sound_effect`, que devolvia sempre zero resultados (conferido na API: "whoosh" com a categoria dá 0, sem ela dá efeitos CC0). Busca e consulta dos detalhes (antes do download) ganham uma nova tentativa em 429/503 com o `Retry-After`; se o limite persistir, o erro diz o que fazer (esperar ou usar Freesound com `FREESOUND_TOKEN`), sem mostrar o token. Testes em `scripts/audio.test.ts`.
