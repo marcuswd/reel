@@ -15,6 +15,13 @@ const kokoro = { provider: "kokoro" as const, voiceId: "pm_alex", volume: 1 };
 const base = { formats: ["9:16" as const], recipe: true, voiced: true, credits: true, subtitles: true };
 
 describe("PUBLICAR.md", () => {
+  test("trilha gerada sem efeitos: a descrição não cita efeitos sonoros", () => {
+    const md = buildPublish({ ...base, job: jobOf({ publish: full, sfx: { enabled: false } } as never) })!;
+    assert.match(md, /\nTrilha produzida por código\.\n/);
+    assert.ok(!md.includes("efeitos sonoros"), md);
+    const pack = buildPublish({ ...base, job: jobOf({ publish: full, sfx: { pack: "meu-pack" } } as never) })!;
+    assert.ok(!pack.includes("produzid"), "pack de terceiros: sem a frase");
+  });
   test("sem publish e sem receita: não gera", () => {
     assert.equal(buildPublish({ ...base, recipe: false, job: jobOf() }), null);
   });

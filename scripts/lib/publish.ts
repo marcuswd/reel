@@ -26,10 +26,10 @@ export type PublishInput = {
 export type Chapter = { title: string; seconds: number };
 
 /** Frases fixas da descrição, no idioma do vídeo (cai no inglês fora destes). */
-const PHRASES: Record<string, { voice: (engine: string) => string; sources: string; music: string; chapters: string; intro: string }> = {
-  pt: { voice: (e) => `Narração em voz sintética (${e}, gerada por computador).`, sources: "Fontes", music: "Trilha e efeitos sonoros produzidos por código.", chapters: "Capítulos", intro: "Abertura" },
-  en: { voice: (e) => `Narrated with a synthetic voice (${e}, computer-generated).`, sources: "Sources", music: "Music and sound effects produced by code.", chapters: "Chapters", intro: "Intro" },
-  es: { voice: (e) => `Narración con voz sintética (${e}, generada por computadora).`, sources: "Fuentes", music: "Música y efectos de sonido producidos por código.", chapters: "Capítulos", intro: "Introducción" },
+const PHRASES: Record<string, { voice: (engine: string) => string; sources: string; music: string; musicOnly: string; chapters: string; intro: string }> = {
+  pt: { voice: (e) => `Narração em voz sintética (${e}, gerada por computador).`, sources: "Fontes", music: "Trilha e efeitos sonoros produzidos por código.", musicOnly: "Trilha produzida por código.", chapters: "Capítulos", intro: "Abertura" },
+  en: { voice: (e) => `Narrated with a synthetic voice (${e}, computer-generated).`, sources: "Sources", music: "Music and sound effects produced by code.", musicOnly: "Music produced by code.", chapters: "Chapters", intro: "Intro" },
+  es: { voice: (e) => `Narración con voz sintética (${e}, generada por computadora).`, sources: "Fuentes", music: "Música y efectos de sonido producidos por código.", musicOnly: "Música producida por código.", chapters: "Capítulos", intro: "Introducción" },
 };
 
 /** 0:00, 4:05, 1:02:03 (o formato de marcação de tempo que o YouTube lê na descrição). */
@@ -109,7 +109,9 @@ export const buildPublish = (i: PublishInput): string | null => {
   if (i.voiced && job.voice.provider !== "none") desc.push(ph.voice(ENGINE[job.voice.provider] ?? job.voice.provider));
   if (p.sources?.length) desc.push(`${ph.sources}: ${p.sources.join(" · ")}`);
   if (job.music.mode === "file" && job.music.credit) desc.push(job.music.credit.trim());
-  if (job.music.mode === "generate" && (!job.sfx.enabled || job.sfx.pack === "_lib/sfx")) desc.push(ph.music);
+  // efeitos de pack próprio (de terceiros) não são "produzidos por código": aí a frase sai inteira só sem efeitos
+  if (job.music.mode === "generate" && !job.sfx.enabled) desc.push(ph.musicOnly);
+  else if (job.music.mode === "generate" && job.sfx.pack === "_lib/sfx") desc.push(ph.music);
   // capítulos (YouTube 16:9): marcações de tempo na descrição
   if (ch.lines.length) desc.push(...(desc.length ? [""] : []), `${ph.chapters}:`, ...ch.lines);
   while (desc.length && desc[desc.length - 1] === "") desc.pop();
