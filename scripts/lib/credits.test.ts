@@ -45,5 +45,7 @@ describe("créditos", () => {
   test("CREDITS.md que só cita outro arquivo com o mesmo final não conta como crédito", () => {
     assert.equal(musicCredited(withMusic({ file: "audio/a.mp3" }), read({ "audio/CREDITS.md": "- `data.mp3`: x\n" })), false);
     assert.equal(musicCredited(withMusic({ file: "audio/a.mp3" }), read({ "audio/CREDITS.md": "- a.mp3: x\n" })), true);
+    for (const md of ["Trilha a.mp3.", "- **a.mp3**; x", "a.mp3"]) assert.equal(musicCredited(withMusic({ file: "audio/a.mp3" }), read({ "audio/CREDITS.md": md })), true, md);
+    assert.match(buildCredits(withMusic({ file: "data:audio/mp3;base64,AAAA", credit: "c" }), read({}))!, /^- Trilha: c/);
   });
 });

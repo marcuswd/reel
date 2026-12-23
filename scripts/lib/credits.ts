@@ -23,7 +23,7 @@ export const musicTrack = (job: Job, slug?: string): string | null => {
 
 /** O nome do arquivo aparece como nome inteiro no texto (não como pedaço de outro nome). */
 const mentions = (text: string, name: string) =>
-  new RegExp(`(^|[\\s\`'"/(\\[])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[\\s\`'"):,\\]])`, "m").test(text);
+  new RegExp(`(^|[\\s\`'"/(\\[*])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[\\s\`'"):,;.!?*\\]])`, "m").test(text);
 
 /** A trilha em arquivo tem crédito: `music.credit` no job, ou entrada no credits.json / CREDITS.md da pasta dela. */
 export const musicCredited = (job: Job, read: ReadText, slug?: string): boolean => {
@@ -46,7 +46,10 @@ export const buildCredits = (job: Job, read: ReadText, slug?: string): string | 
   const f = musicTrack(job, slug);
   const file = job.music.mode === "file" ? job.music.file : undefined;
   // crédito vale também para trilha por URL
-  if (file && job.music.credit) parts.push(`- Trilha (\`${baseOf(norm(file).split(/[?#]/)[0])}\`): ${job.music.credit.trim()}\n`);
+  if (file && job.music.credit) {
+    const name = file.startsWith("data:") ? "" : baseOf(norm(file).split(/[?#]/)[0]);
+    parts.push(`- Trilha${name ? ` (\`${name}\`)` : ""}: ${job.music.credit.trim()}\n`);
+  }
   const dirs = ["audio", "stock", ...(f ? [dirOf(f)] : [])];
   for (const d of [...new Set(dirs)]) {
     const md = read(`${d}/CREDITS.md`);
