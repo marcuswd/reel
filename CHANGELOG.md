@@ -1,8 +1,12 @@
 # Changelog
 
-## 0.10.4 (2026-11-27)
+## 0.10.4 (2026-12-23)
 
 - CI: `actions/checkout`, `actions/setup-node` e `pnpm/action-setup` na v5, que rodam em Node 24. O GitHub avisava que as v4 (Node 20) estão obsoletas e já eram forçadas a rodar em Node 24.
+
+## 0.10.3 (2026-12-02)
+
+- Remotion 4.0.534 para 4.0.548 (todos os `@remotion/*` na mesma versão). O `zod` continua numa cópia só, em 4.6.7, e o `pnpm audit --prod` segue limpo. Conferido com typecheck, testes com o ponta a ponta de render e o still da composição padrão.
 
 ## 0.10.2 (2026-11-15)
 
