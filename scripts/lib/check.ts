@@ -1,6 +1,7 @@
 // Validação de um job e da marca sem renderizar (pnpm video check <pasta>). Puro: o acesso ao disco é injetado.
 import { brandSchema, jobSchema, propsSchema, type Brand, type Job, type MediaInput } from "../../src/core/schema.ts";
 import { planTimeline, sfxCandidates } from "../../src/core/timeline.ts";
+import { AA, contrast } from "../../src/core/color.ts";
 import { musicCredited, musicTrack, type ReadText } from "./credits.ts";
 
 export type Report = { errors: string[]; warnings: string[] };
@@ -106,6 +107,18 @@ export const checkJob = (rawJob: unknown, rawBrand: unknown, disk: Disk, slug: s
           if (missing.length) errors.push(`job.json: sfx.pack: faltam efeitos que o plano usa em ${job.sfx.pack}: ${missing.map((n) => `${n}.mp3`).join(", ")} (copie de public/_lib/sfx ou use o pack padrão)`);
         }
       }
+    }
+    // contraste: cores de fundo passadas no job (mesh/aurora não são ajustadas) e o bg2 da marca, sob o texto
+    if (b.success) {
+      const text = b.data.colors.text;
+      const low = (c: string) => contrast(text, c) < AA;
+      const bgs: [string, unknown][] = [["defaults.background", job.defaults.background], ...job.scenes.map((s, i) => [`scenes.${i} (${s.id}).background`, s.background] as [string, unknown])];
+      for (const [field, bg] of bgs) {
+        if (!bg || typeof bg !== "object" || !("colors" in bg) || !Array.isArray(bg.colors)) continue;
+        const bad = (bg.colors as string[]).filter(low);
+        if (bad.length) warnings.push(`contraste: ${field}.colors ${bad.join(", ")} fica abaixo de 4,5 com o texto (${text}); escureça ou tire as cores e deixe o motor escolher`);
+      }
+      if (low(b.data.colors.bg2)) warnings.push(`contraste: brand.colors.bg2 (${b.data.colors.bg2}) fica abaixo de 4,5 com o texto (${text}); fundos alternam bg e bg2`);
     }
     // trilha em arquivo sem crédito: CC BY e afins exigem crédito na entrega
     const track = musicTrack(job);

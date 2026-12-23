@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.13 (2026-12-23)
+
+- Fundos `mesh` e `aurora` sem `colors`: cor da paleta que derrubaria o contraste é aproximada do `bg` da marca até o texto ter 4,5:1 e o destaque 3:1 (título grande), nunca pedindo mais do que a tinta já tem sobre o `bg`. Cor que já contrasta não muda. `video check` avisa cores de fundo passadas no job e `bg2` da marca abaixo de 4,5 com o texto. Conta em `calmFor` (`src/core/color.ts`), com teste.
+
 ## 0.10.12 (2026-12-23)
 
 - Cena `list` em 9:16: bloco centralizado, título maior e centralizado, itens que crescem até a largura útil pela linha mais longa (46 a 84 px de design) e encolhem quando muitos itens não cabem na altura útil real (margens, legendas queimadas e `job.safe`; em 4:5 o título também diminui). Campo novo `scale` (0,5 a 2) multiplica título e itens, em qualquer formato. 16:9 sem `scale` fica igual. Conta em `src/core/fit.ts`, com teste.
