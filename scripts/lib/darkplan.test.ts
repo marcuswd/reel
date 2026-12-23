@@ -67,6 +67,8 @@ describe("dark-plan: leitura do roteiro", () => {
     assert.equal(findUrl("**https://a.com/x**"), "https://a.com/x");
     assert.equal(findUrl("`https://a.com/x`"), "https://a.com/x");
     assert.equal(findUrl('[a](https://a.com/x "título")'), "https://a.com/x");
+    const t = parseRoteiro("| id | cena | fala | tela | fonte |\n|-|-|-|-|-|\n| a | statement | x | y | F1 |\n\n- F1: Light in the ocean | NOAA | Ocean Service https://noaa.gov/a");
+    assert.deepEqual([t.errors, t.sources.F1], [[], "https://noaa.gov/a"]);
     const r = parseRoteiro("- **F1**: NOAA https://noaa.gov/a\n1. F2: Brit https://b.com/c\n2) [F3] x https://c.com/d");
     assert.deepEqual(r.sources, { F1: "https://noaa.gov/a", F2: "https://b.com/c", F3: "https://c.com/d" });
   });

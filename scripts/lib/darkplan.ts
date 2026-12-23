@@ -17,7 +17,8 @@ const norm = (s: string) => s.trim().toLowerCase().normalize("NFD").replace(/[\u
 const cells = (line: string) => {
   const t = line.trim();
   // linha de tabela: começa com | ou tem ao menos duas barras não escapadas (o Markdown aceita sem a barra inicial)
-  if (!t.startsWith("|") && (t.match(/(?<!\\)\|/g) ?? []).length < 2) return null;
+  // (item de lista, como uma fonte com | no título, não é tabela)
+  if (!t.startsWith("|") && (/^(?:[-*+]|\d+[.)])\s/.test(t) || (t.match(/(?<!\\)\|/g) ?? []).length < 2)) return null;
   // barra escapada (\|) fica dentro da célula
   return t.replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map((c) => c.replace(/\\\|/g, "|").trim());
 };
