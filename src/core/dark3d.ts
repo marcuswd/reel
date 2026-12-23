@@ -15,6 +15,7 @@ export const DARK_DEFAULTS = {
   corredor: { fog: 0.09, speed: 1.2, depth: 60, ribs: 24, width: 3.2, height: 2.6 },
   poeira: { fog: 0.035, speed: 0.6, count: 4000, size: 0.035, drift: 0.25, spread: [16, 10, 24] as const },
   vazio: { fog: 0.12, speed: 0.4, count: 320, size: 0.03, drift: 0.12 },
+  planeta: { fog: 0.006, speed: 0.4, radius: 2.4, atmosphere: "#6fb6d0", rim: 3, rotation: 0.06, moons: 1, stars: 1400 },
 } as const;
 
 /** PRNG mulberry32: devolve números em [0, 1). */
@@ -123,4 +124,57 @@ export const wrapParticles = (base: Float32Array, shift: readonly [number, numbe
     brightness[i] = b;
   }
   return { positions, brightness };
+};
+
+/**
+ * Superfície do planeta (RGBA, `w` x `h`, equiretangular): faixas de latitude com ruído de valor por semente,
+ * em tons escuros do `base` (cinza azulado). Puro: mesma semente, mesmos bytes.
+ */
+export const planetSurface = (seed: number, w: number, h: number): Uint8ClampedArray => {
+  const rnd = mulberry32(seed);
+  const G = 16; // grade do ruído (repete em x para a textura fechar na emenda)
+  const grid = Array.from({ length: G * G }, () => rnd());
+  const at = (x: number, y: number) => grid[(((y % G) + G) % G) * G + (((x % G) + G) % G)];
+  const noise = (u: number, v: number) => {
+    const x = u * G, y = v * (G - 1);
+    const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const a = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * sx;
+    const b = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * sx;
+    return a + (b - a) * sy;
+  };
+  const bands = 3 + Math.floor(rnd() * 4);
+  const phase = rnd() * Math.PI * 2;
+  const out = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    const v = y / (h - 1);
+    for (let x = 0; x < w; x++) {
+      const u = x / w;
+      const n = 0.55 * noise(u, v) + 0.3 * noise(u * 2 % 1, v * 2 % 1) + 0.15 * Math.sin(v * Math.PI * bands * 2 + phase + noise(u, v) * 3);
+      const k = 0.18 + 0.32 * Math.max(0, Math.min(1, n));
+      const i = (y * w + x) * 4;
+      out[i] = Math.round(255 * k * 0.82);
+      out[i + 1] = Math.round(255 * k * 0.9);
+      out[i + 2] = Math.round(255 * k);
+      out[i + 3] = 255;
+    }
+  }
+  return out;
+};
+
+export type Moon = { x: number; y: number; z: number; r: number };
+
+/** Luas em órbita inclinada em volta do centro do planeta, só em função do quadro (até 4). */
+export const moonPositions = (frame: number, fps: number, count: number, seed: number, radius: number): Moon[] => {
+  const n = Math.max(0, Math.min(4, Math.round(count)));
+  const rnd = mulberry32(seed + 7);
+  const t = frame / fps;
+  return Array.from({ length: n }, (_, i) => {
+    const orbit = radius * (1.4 + i * 0.35 + rnd() * 0.15);
+    const speed = (0.12 + rnd() * 0.08) / (1 + i * 0.5);
+    const tilt = 0.3 + rnd() * 0.3;
+    const a = rnd() * Math.PI * 2 + t * speed;
+    // círculo inclinado: a distância ao centro é sempre `orbit` (a lua nunca entra no planeta)
+    return { x: Math.cos(a) * orbit, y: Math.sin(a) * orbit * Math.sin(tilt), z: Math.sin(a) * orbit * Math.cos(tilt), r: radius * (0.08 + rnd() * 0.06) };
+  });
 };

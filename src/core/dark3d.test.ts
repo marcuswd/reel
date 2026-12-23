@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { MAX_PARTICLES, clampCount, flicker, mulberry32, particlePositions, ribBars, spreadBox, travel, wrapParticles } from "./dark3d";
+import { MAX_PARTICLES, clampCount, flicker, moonPositions, mulberry32, particlePositions, planetSurface, ribBars, spreadBox, travel, wrapParticles } from "./dark3d";
 import { jobSchema } from "./schema";
 import { props } from "./testing";
 import { planTimeline, readingSeconds, sceneWords } from "./timeline";
@@ -15,7 +15,7 @@ describe("dark3d: schema", () => {
   });
   test("env é obrigatório e fechado; cor e limites são validados", () => {
     assert.equal(jobSchema.safeParse(job({})).success, false);
-    assert.equal(jobSchema.safeParse(job({ env: "planeta" })).success, false);
+    assert.equal(jobSchema.safeParse(job({ env: "monolitos" })).success, false);
     assert.equal(jobSchema.safeParse(job({ env: "vazio", lightColor: "ciano" })).success, false);
     assert.equal(jobSchema.safeParse(job({ env: "vazio", ribs: 0 })).success, false);
     assert.equal(jobSchema.safeParse(job({ env: "vazio", count: -1 })).success, false);
@@ -125,5 +125,40 @@ describe("dark3d: poeira dá a volta", () => {
   });
   test("mesmo quadro, mesmo resultado", () => {
     assert.deepEqual(Array.from(wrapParticles(base, [1, 2, 30], box).positions), Array.from(wrapParticles(base, [1, 2, 30], box).positions));
+  });
+});
+
+describe("dark3d: planeta", () => {
+  test("schema aceita o ambiente e os campos; limites validados", () => {
+    assert.equal(jobSchema.safeParse(job({ env: "planeta", radius: 3, atmosphereColor: "#ff8844", rim: 2, rotation: -0.2, moons: 3, count: 800 })).success, true);
+    assert.equal(jobSchema.safeParse(job({ env: "planeta", moons: 5 })).success, false);
+    assert.equal(jobSchema.safeParse(job({ env: "planeta", radius: 0.1 })).success, false);
+    assert.equal(jobSchema.safeParse(job({ env: "planeta", atmosphereColor: "azul" })).success, false);
+  });
+  test("superfície: mesma semente, mesmos bytes; outra semente, outra; tons escuros e opacos", () => {
+    const a = planetSurface(3, 64, 32), b = planetSurface(3, 64, 32), c = planetSurface(4, 64, 32);
+    assert.deepEqual(a, b);
+    assert.notDeepEqual(a, c);
+    assert.equal(a.length, 64 * 32 * 4);
+    let max = 0;
+    for (let i = 0; i < a.length; i += 4) { max = Math.max(max, a[i], a[i + 1], a[i + 2]); assert.equal(a[i + 3], 255); }
+    assert.ok(max <= 130, `máximo ${max}`);
+  });
+  test("superfície fecha na emenda (coluna 0 parecida com a última)", () => {
+    const w = 128, h = 16, s = planetSurface(9, w, h);
+    let diff = 0;
+    for (let y = 0; y < h; y++) diff += Math.abs(s[(y * w) * 4 + 2] - s[(y * w + w - 1) * 4 + 2]);
+    assert.ok(diff / h < 6, `diferença média ${diff / h}`);
+  });
+  test("luas: até 4, determinísticas, andam com o quadro e ficam perto do planeta", () => {
+    assert.equal(moonPositions(0, 30, 9, 1, 2).length, 4);
+    assert.equal(moonPositions(0, 30, -1, 1, 2).length, 0);
+    assert.deepEqual(moonPositions(120, 30, 2, 5, 2), moonPositions(120, 30, 2, 5, 2));
+    assert.notDeepEqual(moonPositions(0, 30, 2, 5, 2), moonPositions(120, 30, 2, 5, 2));
+    for (let f = 0; f < 3000; f += 97)
+      for (const m of moonPositions(f, 30, 4, 5, 2)) {
+        const d = Math.hypot(m.x, m.y, m.z);
+        assert.ok(d > 2 * 1.3 && d < 2 * 3, `distância ${d}`);
+      }
   });
 });
