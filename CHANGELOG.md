@@ -2,7 +2,7 @@
 
 ## 0.10.15 (2026-12-23)
 
-- `audio:search --type sfx`: o Openverse não recebe mais `category=sound_effect`, que devolvia sempre zero resultados (conferido na API: "whoosh" com a categoria dá 0, sem ela dá efeitos CC0). Busca e download ganham uma nova tentativa em 429/503 com o `Retry-After`; se o limite persistir, o erro diz o que fazer (esperar ou usar Freesound com `FREESOUND_TOKEN`), sem mostrar o token. Testes em `scripts/audio.test.ts`.
+- `audio:search --type sfx`: o Openverse não recebe mais `category=sound_effect`, que devolvia sempre zero resultados (conferido na API: "whoosh" com a categoria dá 0, sem ela dá efeitos CC0). Busca e consulta dos detalhes (antes do download) ganham uma nova tentativa em 429/503 com o `Retry-After`; se o limite persistir, o erro diz o que fazer (esperar ou usar Freesound com `FREESOUND_TOKEN`), sem mostrar o token. Testes em `scripts/audio.test.ts`.
 
 ## 0.10.14 (2026-12-23)
 

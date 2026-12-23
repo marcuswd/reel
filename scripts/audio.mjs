@@ -6,10 +6,10 @@
 //   node scripts/audio.mjs search --type sfx|music --q "whoosh" [--source openverse|freesound|jamendo|all] [--max-dur 5] [--limit 10]
 //   node scripts/audio.mjs get --source openverse|freesound|jamendo --id <id> --out <pasta do job>/audio/<nome>.mp3 [--no-normalize]
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 // .env simples, sem dependência
 if (existsSync(".env")) {
@@ -163,7 +163,11 @@ async function get() {
 }
 
 // roda como comando; importado (testes), só exporta as funções
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// (compara caminhos reais: por symlink ou junction o argv aponta para o link)
+const isMain = () => {
+  try { return !!process.argv[1] && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1]); } catch { return false; }
+};
+if (isMain()) {
   const run = { search, get }[cmd];
   if (!run) { console.error("comandos: search | get"); process.exit(1); }
   run().catch((e) => { console.error(e.message); process.exit(1); });
