@@ -54,6 +54,8 @@ describe("QC: leitura do ffmpeg", () => {
     assert.deepEqual(review({ ...base, black: [{ start: 10.0, end: 10.9, ymax: 220 }] }).warnings, []);
     assert.deepEqual(review({ ...base, black: [{ start: 10.0, end: 13.0, ymax: 220 }] }).warnings, ["quadro escuro e quase vazio de 10.0 s a 13.0 s"]);
     assert.deepEqual(review({ ...base, black: [{ start: 20, end: 21, ymax: 220 }] }).warnings, ["quadro escuro e quase vazio de 20.0 s a 21.0 s"]);
+    // começa antes da janela: avisa
+    assert.equal(review({ ...base, black: [{ start: 9.5, end: 10.5, ymax: 220 }] }).warnings.length, 1);
     // tela preta de verdade continua problema mesmo na entrada
     assert.deepEqual(review({ ...base, black: [{ start: 10.0, end: 10.9, ymax: 16 }] }).problems, ["tela preta de 10.0 s a 10.9 s"]);
   });
@@ -64,5 +66,6 @@ describe("QC: leitura do ffmpeg", () => {
     const s1 = plan.scenes[1];
     assert.ok(Math.abs(w[0].start - (s1.start / plan.fps - 0.1)) < 1e-9);
     assert.ok(Math.abs(w[0].end - (s1.land / plan.fps + ENTRANCE_TAIL)) < 1e-9);
+    assert.deepEqual(entranceWindows([{ index: 1, start: 0, land: 15 }], 30), [{ start: 0, end: 0.5 + ENTRANCE_TAIL }]);
   });
 });
