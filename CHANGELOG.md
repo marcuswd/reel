@@ -2,7 +2,7 @@
 
 ## 0.10.24 (2026-12-23)
 
-- Cena `dark3d`, ambiente novo `planeta`: esfera com superfície gerada por semente (faixas e ruído, escura), luz de lado, halo de atmosfera (fresnel aditivo, mais forte do lado da luz), até 4 luas em órbita inclinada e estrelas paradas. Campos `radius`, `atmosphereColor`, `rim`, `rotation`, `moons` (e `count` para as estrelas). Duas luzes só (ambiente e direcional). Em 9:16 o planeta fica 20% menor. Tudo pelo quadro e pela semente, sem relógio. Conta em `planetSurface` e `moonPositions` (`src/core/dark3d.ts`), com teste.
+- Cena `dark3d`, ambiente novo `planeta`: esfera com superfície gerada por semente (faixas e ruído, escura), luz de lado, halo de atmosfera (fresnel aditivo pela direção de vista, colado no limbo e mais forte do lado da luz), até 4 luas em órbita inclinada e estrelas paradas. Campos `radius` (até 4; raio maior afasta o planeta para o halo e as órbitas não chegarem na câmera), `atmosphereColor`, `rim`, `rotation`, `moons` (e `count` para as estrelas). Duas luzes só (ambiente e direcional). Em 9:16 o planeta fica 20% menor. Tudo pelo quadro e pela semente, sem relógio. Conta em `planetSurface` e `moonPositions` (`src/core/dark3d.ts`), com teste.
 
 ## 0.10.23 (2026-12-23)
 

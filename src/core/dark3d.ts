@@ -135,8 +135,9 @@ export const planetSurface = (seed: number, w: number, h: number): Uint8ClampedA
   const G = 16; // grade do ruído (repete em x para a textura fechar na emenda)
   const grid = Array.from({ length: G * G }, () => rnd());
   const at = (x: number, y: number) => grid[(((y % G) + G) % G) * G + (((x % G) + G) % G)];
-  const noise = (u: number, v: number) => {
-    const x = u * G, y = v * (G - 1);
+  // ruído de valor: periódico em x (a grade repete a cada G), contínuo em y (sem `% 1`, que criaria emenda)
+  const noise = (u: number, v: number, scale = 1) => {
+    const x = u * G * scale, y = v * (G - 1) * scale;
     const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
     const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
     const a = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * sx;
@@ -148,9 +149,12 @@ export const planetSurface = (seed: number, w: number, h: number): Uint8ClampedA
   const out = new Uint8ClampedArray(w * h * 4);
   for (let y = 0; y < h; y++) {
     const v = y / (h - 1);
+    // nos polos todo u cai no mesmo ponto: o ruído some para não beliscar
+    const pole = Math.sin(Math.PI * v);
     for (let x = 0; x < w; x++) {
       const u = x / w;
-      const n = 0.55 * noise(u, v) + 0.3 * noise(u * 2 % 1, v * 2 % 1) + 0.15 * Math.sin(v * Math.PI * bands * 2 + phase + noise(u, v) * 3);
+      const raw = 0.55 * noise(u, v) + 0.3 * noise(u, v, 2) + 0.15 * Math.sin(v * Math.PI * bands * 2 + phase + noise(u, v) * 3);
+      const n = 0.45 + (raw - 0.45) * pole;
       const k = 0.18 + 0.32 * Math.max(0, Math.min(1, n));
       const i = (y * w + x) * 4;
       out[i] = Math.round(255 * k * 0.82);
@@ -161,6 +165,9 @@ export const planetSurface = (seed: number, w: number, h: number): Uint8ClampedA
   }
   return out;
 };
+
+/** Distância do planeta à câmera: longe o bastante para o halo (1,14 do raio) e a órbita mais larga (2,6 do raio) não chegarem nela. */
+export const planetDistance = (radius: number) => Math.max(9, 2.6 * radius + 2.5);
 
 export type Moon = { x: number; y: number; z: number; r: number };
 

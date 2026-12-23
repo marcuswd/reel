@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { MAX_PARTICLES, clampCount, flicker, moonPositions, mulberry32, particlePositions, planetSurface, ribBars, spreadBox, travel, wrapParticles } from "./dark3d";
+import { MAX_PARTICLES, clampCount, flicker, moonPositions, mulberry32, particlePositions, planetDistance, planetSurface, ribBars, spreadBox, travel, wrapParticles } from "./dark3d";
 import { jobSchema } from "./schema";
 import { props } from "./testing";
 import { planTimeline, readingSeconds, sceneWords } from "./timeline";
@@ -133,6 +133,7 @@ describe("dark3d: planeta", () => {
     assert.equal(jobSchema.safeParse(job({ env: "planeta", radius: 3, atmosphereColor: "#ff8844", rim: 2, rotation: -0.2, moons: 3, count: 800 })).success, true);
     assert.equal(jobSchema.safeParse(job({ env: "planeta", moons: 5 })).success, false);
     assert.equal(jobSchema.safeParse(job({ env: "planeta", radius: 0.1 })).success, false);
+    assert.equal(jobSchema.safeParse(job({ env: "planeta", radius: 4.5 })).success, false);
     assert.equal(jobSchema.safeParse(job({ env: "planeta", atmosphereColor: "azul" })).success, false);
   });
   test("superfície: mesma semente, mesmos bytes; outra semente, outra; tons escuros e opacos", () => {
@@ -149,6 +150,24 @@ describe("dark3d: planeta", () => {
     let diff = 0;
     for (let y = 0; y < h; y++) diff += Math.abs(s[(y * w) * 4 + 2] - s[(y * w + w - 1) * 4 + 2]);
     assert.ok(diff / h < 6, `diferença média ${diff / h}`);
+  });
+  test("sem emenda horizontal: linhas vizinhas variam pouco em toda a altura", () => {
+    const w = 256, h = 128, s = planetSurface(11, w, h);
+    let worst = 0;
+    for (let y = 1; y < h; y++) {
+      let d = 0;
+      for (let x = 0; x < w; x++) d += Math.abs(s[(y * w + x) * 4 + 2] - s[((y - 1) * w + x) * 4 + 2]);
+      worst = Math.max(worst, d / w);
+    }
+    // com a emenda antiga o equador dava 6 a 8 de média; sem ela, a variação é suave (pico de uns 4)
+    assert.ok(worst < 5.5, `pior média entre linhas vizinhas: ${worst}`);
+  });
+  test("distância: câmera fora do halo e das órbitas em qualquer raio", () => {
+    for (const r of [0.5, 1, 2.4, 3, 4]) {
+      const dist = planetDistance(r);
+      assert.ok(dist > 1.14 * r + 1, `halo r=${r}`);
+      for (let f = 0; f < 2000; f += 50) for (const m of moonPositions(f, 30, 4, 3, r)) assert.ok(m.z + m.r < dist - 1.5, `lua r=${r} z=${m.z}`);
+    }
   });
   test("luas: até 4, determinísticas, andam com o quadro e ficam perto do planeta", () => {
     assert.equal(moonPositions(0, 30, 9, 1, 2).length, 4);

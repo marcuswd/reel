@@ -5902,7 +5902,7 @@
               "radius": {
                 "type": "number",
                 "minimum": 0.5,
-                "maximum": 10
+                "maximum": 4
               },
               "atmosphereColor": {
                 "type": "string",
