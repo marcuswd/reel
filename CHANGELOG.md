@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.18 (2026-12-23)
+
+- QC: trecho escuro com conteúdo (texto, logo) que cabe na entrada de uma cena (da transição até 1,2 s depois do pouso) não vira mais o aviso "quadro escuro e quase vazio". Era o falso positivo de texto entrando depois de um fade pelo fundo escuro; reproduzido num job da receita `dark/noir-frio` (dois avisos em 10,0 s e 17,5 s, que somem). Tela preta de verdade (sem conteúdo) continua problema em qualquer ponto. Janelas em `entranceWindows` (`scripts/lib/qc.ts`), com teste.
+
 ## 0.10.17 (2026-12-23)
 
 - Cena `dark3d`: a poeira dá a volta. Antes o grupo de partículas andava inteiro e saía da tela (corredor em uns 17 s, poeira em uns 30 s), deixando a cena vazia. Agora cada ponto é deslocado dentro da caixa de origem e volta pelo outro lado, com alfa por vértice que apaga o ponto perto das faces dos eixos que andam, para a volta não aparecer como salto. A oscilação lateral segue sem volta. No começo da cena as posições são as mesmas; o brilho médio cai menos de 10% (pontos perto das faces). Conta em `wrapParticles` (`src/core/dark3d.ts`), com teste.

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { parseBlack, parseFrozen, parseLufs, parseSilence, parseYmax, review, samplePoints } from "./qc.ts";
+import { planTimeline } from "../../src/core/timeline.ts";
+import { props } from "../../src/core/testing.ts";
+import { ENTRANCE_TAIL, entranceWindows, parseBlack, parseFrozen, parseLufs, parseSilence, parseYmax, review, samplePoints } from "./qc.ts";
 
 // trechos reais da saída do ffmpeg
 const black = "[blackdetect @ 0x1] black_start:0 black_end:0.2 black_duration:0.2\n[blackdetect @ 0x1] black_start:5.4 black_end:6.1 black_duration:0.7";
@@ -44,5 +46,23 @@ describe("QC: leitura do ffmpeg", () => {
   test("lê o YMAX do signalstats", () => {
     assert.equal(parseYmax("[Parsed_metadata_1] frame:0 pts:0\nlavfi.signalstats.YMIN=16\nlavfi.signalstats.YMAX=235\n"), 235);
     assert.equal(parseYmax("nada"), undefined);
+  });
+  test("escuro com conteúdo na entrada de uma cena não é aviso; fora dela, é", () => {
+    const a = { duration: 30, width: 1, height: 1, audio: false };
+    const entrances = [{ start: 9.9, end: 11.7 }];
+    const base = { probe: a, expect: a, frozen: [], silent: [], entrances };
+    assert.deepEqual(review({ ...base, black: [{ start: 10.0, end: 10.9, ymax: 220 }] }).warnings, []);
+    assert.deepEqual(review({ ...base, black: [{ start: 10.0, end: 13.0, ymax: 220 }] }).warnings, ["quadro escuro e quase vazio de 10.0 s a 13.0 s"]);
+    assert.deepEqual(review({ ...base, black: [{ start: 20, end: 21, ymax: 220 }] }).warnings, ["quadro escuro e quase vazio de 20.0 s a 21.0 s"]);
+    // tela preta de verdade continua problema mesmo na entrada
+    assert.deepEqual(review({ ...base, black: [{ start: 10.0, end: 10.9, ymax: 16 }] }).problems, ["tela preta de 10.0 s a 10.9 s"]);
+  });
+  test("janelas de entrada vêm do plano: uma por cena depois da primeira", () => {
+    const plan = planTimeline(props());
+    const w = entranceWindows(plan.scenes, plan.fps);
+    assert.equal(w.length, plan.scenes.length - 1);
+    const s1 = plan.scenes[1];
+    assert.ok(Math.abs(w[0].start - (s1.start / plan.fps - 0.1)) < 1e-9);
+    assert.ok(Math.abs(w[0].end - (s1.land / plan.fps + ENTRANCE_TAIL)) < 1e-9);
   });
 });
