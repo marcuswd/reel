@@ -506,10 +506,17 @@ const main = async () => {
       let files: string[] = [];
       if (str("file")) files = [userPath(str("file")!)];
       else if (str("dest")) {
-        // entrega em --dest: os mp4 deste job (o nome começa pelo slug) na pasta dada
+        // entrega em --dest: a pasta pode ter mp4 de outros jobs
         const root = resolve(userPath(str("dest")!));
-        const pre = `${loadJob().slug}-`;
-        if (existsSync(root)) files = readdirSync(root).filter((x) => x.startsWith(pre) && x.endsWith(".mp4")).map((x) => join(root, x));
+        // só os deste job (`<slug>-<formato>-<idioma>[-vN].mp4`) e, de cada formato e idioma, a versão mais nova
+        const own = new RegExp(`^${loadJob().slug}-\\d+x\\d+-[a-z0-9-]+?(?:-v\\d+)?\\.mp4$`);
+        const latest = new Map<string, { f: string; t: number }>();
+        for (const x of existsSync(root) ? readdirSync(root).filter((x) => own.test(x)) : []) {
+          const key = x.replace(/(?:-v\d+)?\.mp4$/, "");
+          const t = statSync(join(root, x)).mtimeMs;
+          if (!latest.has(key) || t > latest.get(key)!.t) latest.set(key, { f: join(root, x), t });
+        }
+        files = [...latest.values()].map((v) => v.f);
       } else {
         const root = join(ws().dir, "entregas");
         const day = existsSync(root) ? readdirSync(root).sort().at(-1) : undefined;
