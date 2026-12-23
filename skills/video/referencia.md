@@ -35,7 +35,11 @@ que fogem do visual de slide:
   `lightColor`, `fogDensity` 0 a 1, `speed` 0 a 10. `count` vai até 19000 (acima é cortado); a poeira
   dá a volta, então serve para cena longa. **Texto:** `eyebrow` (linha pequena), `title`
   (destaque) e `text`. Com `title`, o `text` vira subtítulo menor e mais apagado; só com `text` (sem `title`), ele
-  vira o destaque grande. Em 9:16 prefira poucas palavras por cena.
+  vira o destaque grande. Em 9:16 prefira poucas palavras por cena. `text3d: true` troca o `title` por letras 3D
+  extrudadas na fonte do heading da marca (entram vindo de trás e balançam pouco; `[colchetes]` na cor de destaque);
+  sobretítulo e texto seguem 2D acima e abaixo. Precisa de `fonts.heading.outlines` (.woff do peso mais forte, gravado
+  por `pnpm brand font <pasta> heading "Família"`); sem ele, com glifo fora da fonte (também na tradução) ou sem
+  `title`, o título sai 2D e o `video check` avisa. Use em uma ou duas cenas (abertura, capítulo), não em todas.
 
 Campos comuns: `id`, `voice`, `duration`, `pause`, `transition`, `camera`, `background`, `sfx`.
 `pause` (0 a 10 s): pausa dramática depois da locução (ou da leitura), somada à cena antes do corte e arredondada

@@ -10,6 +10,7 @@ import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import { brandSchema } from "../src/core/schema.ts";
 import { fetchRetry, HttpError, isTransient } from "./lib/http.ts";
 import { die, log, p, parseArgs, readJson, run, untarPlan, userPath, writeJson } from "./lib/env.ts";
+import { outlinesFile } from "./lib/fonts.ts";
 
 const { pos, opt } = parseArgs(process.argv.slice(2));
 const s = (k: string) => (typeof opt[k] === "string" ? (opt[k] as string) : undefined);
@@ -183,7 +184,10 @@ const cmdFont = async () => {
     map[w] = `fonts/${name}`;
   }
   if (!Object.keys(map).length) die("nenhum peso copiado");
-  brand.fonts[role] = { family, files: map };
+  // título 3D: o contorno sai do .woff (o opentype.js não lê woff2) do peso mais forte do heading
+  const out = outlinesFile(id, role, Object.keys(map), (n) => existsSync(join(files, n)));
+  if (out) copyFileSync(join(files, out), join(dir, out));
+  brand.fonts[role] = { family, files: map, ...(out && { outlines: `fonts/${out}` }) };
   writeJson(f, brand);
   log(`${role}: ${family} ${Object.keys(map).join(", ")} → ${dir}`);
 };

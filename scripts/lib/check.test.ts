@@ -126,4 +126,21 @@ describe("check", () => {
     ]);
     assert.ok(checkJob(job([{ id: "a", type: "statement", text: "x", pause: 11 }]), brand, disk(), "promo").errors.some((e) => e.includes("scenes.0.pause")));
   });
+  test("título 3D: sem título, marca sem contorno, woff2, arquivo ilegível e glifo ausente (também na tradução)", () => {
+    const sc = (title?: string) => ({ id: "t", type: "dark3d", env: "vazio", text3d: true, ...(title && { title }) });
+    const font = { unitsPerEm: 1000, ascender: 800, descender: -200, charToGlyph: (c: string) => ({ index: c === "Ω" ? 0 : 1 }), getAdvanceWidth: () => 0, getPath: () => ({ commands: [] }) };
+    const withOut = (outlines: string) => ({ ...brand, fonts: { ...brand.fonts, heading: { ...brand.fonts.heading, outlines } } });
+    const w = (scenes: unknown[], b: unknown, d: Partial<Disk> = {}, extra = {}) => checkJob(job(scenes, extra), b, disk({ brand: () => true, ...d }), "promo").warnings.filter((x) => x.includes("text3d"));
+    assert.match(w([sc()], withOut("fonts/h.woff"), { outlineFont: () => font })[0], /cena sem title/);
+    assert.match(w([sc("Mar")], brand)[0], /não tem fonts\.heading\.outlines/);
+    assert.match(w([sc("Mar")], withOut("fonts/h.woff2"))[0], /woff2 não lê/);
+    assert.match(w([sc("Mar")], withOut("fonts/h.woff"), { outlineFont: () => null })[0], /não deu para ler/);
+    assert.deepEqual(w([sc("Mar")], withOut("fonts/h.woff"), { outlineFont: () => font }), []);
+    const tr = w([sc("Mar")], withOut("fonts/h.woff"), { outlineFont: () => font, i18n: () => ({ "t.title": "Ωcean" }) }, { langs: ["pt-BR", "en"] });
+    assert.equal(tr.length, 1);
+    assert.match(tr[0], /não tem Ω \("Ωcean"\)/);
+    // arquivo do contorno entra na conferência de material da marca
+    const missing = checkJob(job([sc("Mar")]), withOut("fonts/h.woff"), disk({ outlineFont: () => font }), "promo").errors;
+    assert.ok(missing.some((e) => e.includes("fonts.heading.outlines")));
+  });
 });

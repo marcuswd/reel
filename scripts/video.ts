@@ -26,6 +26,7 @@ import { applyToJob, buildBrand, deepMerge, fontPlan, insideDir, mergeRecipes, p
 import { musicBrief } from "../src/core/timeline.ts";
 import { kineticPopStillFrames, kineticWordFrames, parseMarks } from "../src/core/kinetic.ts";
 import { toSrt, toVtt } from "../src/core/srt.ts";
+import { parseFont } from "../src/core/text3d.ts";
 import { browserExecutable, die, fmtId, has, hash, langId, log, p, parseArgs, python, readJson, run, spawnPlan, today, userPath, writeJson } from "./lib/env.ts";
 import { sheetArgs } from "./lib/sheet.ts";
 import { exampleScenes, isSkeleton, parseRoteiro, planFromRoteiro } from "./lib/darkplan.ts";
@@ -349,6 +350,9 @@ const check = (print: boolean) => {
     i18n: (lang) => (existsSync(i18nFile(lang)) ? readJson(i18nFile(lang)) : null),
     voiced: (lang) => Object.keys(loadVoice(applyI18n(jobSchema.parse(rawJob), lang).job, lang)),
     read: (rel) => (existsSync(join(w.dir, rel)) ? readFileSync(join(w.dir, rel), "utf8") : null),
+    outlineFont: (rel) => {
+      try { const b = readFileSync(join(w.brandDir, rel)); return parseFont(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer); } catch { return null; }
+    },
   }, w.slug);
   if (print) {
     for (const e of r.errors) console.log(`  ✗ ${e}`);

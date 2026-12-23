@@ -6033,6 +6033,9 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 23
+              },
+              "text3d": {
+                "type": "boolean"
               }
             },
             "required": [

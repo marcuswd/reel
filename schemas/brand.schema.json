@@ -95,6 +95,9 @@
             "uppercase": {
               "default": false,
               "type": "boolean"
+            },
+            "outlines": {
+              "type": "string"
             }
           },
           "required": [
@@ -124,6 +127,9 @@
             "uppercase": {
               "default": false,
               "type": "boolean"
+            },
+            "outlines": {
+              "type": "string"
             }
           },
           "required": [

@@ -12,6 +12,8 @@ export const fontSchema = z.object({
   /** multiplica o tamanho (fontes condensadas pedem ~1.3) */
   scale: z.number().default(1),
   uppercase: z.boolean().default(false),
+  /** arquivo .woff (não woff2) do peso mais forte, para o contorno do título 3D (`dark3d` com `text3d`). Gerado por `pnpm brand font` no heading. */
+  outlines: z.string().optional(),
 });
 
 export const brandSchema = z.object({
@@ -139,7 +141,7 @@ export const sceneSchema = z.discriminatedUnion("type", [
   // objeto 3D (Three.js) com a imagem como textura; "logo" extruda o SVG da marca
   z.object({ ...base, type: z.literal("object3d"), object: z.enum(["card", "phone", "box", "logo"]).optional(), media: z.string().optional(), eyebrow: z.string().optional(), title: z.string().optional(), text: z.string().optional() }),
   // fundo 3D escuro (canal dark): corredor, poeira, vazio, planeta, monolitos ou linha-do-tempo, tudo pelo quadro e com semente
-  z.object({ ...base, type: z.literal("dark3d"), env: z.enum(DARK_ENVS), seed: z.number().int().optional(), eyebrow: z.string().optional(), title: z.string().optional(), text: z.string().optional(), lightColor: color.optional(), fogDensity: z.number().min(0).max(1).optional(), speed: z.number().min(0).max(10).optional(), depth: z.number().min(5).max(300).optional(), ribs: z.number().int().min(1).max(200).optional(), count: z.number().int().min(0).max(19000).optional(), size: z.number().min(0.005).max(1).optional(), drift: z.number().min(0).max(5).optional(), radius: z.number().min(0.5).max(4).optional(), atmosphereColor: color.optional(), rim: z.number().min(0.5).max(10).optional(), rotation: z.number().min(-2).max(2).optional(), moons: z.number().int().min(0).max(4).optional(), heightRange: z.tuple([z.number().min(0.2).max(30), z.number().min(0.2).max(30)]).optional(), spacing: z.number().min(1).max(20).optional(), emissiveEdge: color.optional(), marks: z.array(z.object({ label: z.string().optional() })).min(1).max(24).optional(), focusIndex: z.number().int().min(0).max(23).optional() }),
+  z.object({ ...base, type: z.literal("dark3d"), env: z.enum(DARK_ENVS), seed: z.number().int().optional(), eyebrow: z.string().optional(), title: z.string().optional(), text: z.string().optional(), lightColor: color.optional(), fogDensity: z.number().min(0).max(1).optional(), speed: z.number().min(0).max(10).optional(), depth: z.number().min(5).max(300).optional(), ribs: z.number().int().min(1).max(200).optional(), count: z.number().int().min(0).max(19000).optional(), size: z.number().min(0.005).max(1).optional(), drift: z.number().min(0).max(5).optional(), radius: z.number().min(0.5).max(4).optional(), atmosphereColor: color.optional(), rim: z.number().min(0.5).max(10).optional(), rotation: z.number().min(-2).max(2).optional(), moons: z.number().int().min(0).max(4).optional(), heightRange: z.tuple([z.number().min(0.2).max(30), z.number().min(0.2).max(30)]).optional(), spacing: z.number().min(1).max(20).optional(), emissiveEdge: color.optional(), marks: z.array(z.object({ label: z.string().optional() })).min(1).max(24).optional(), focusIndex: z.number().int().min(0).max(23).optional(), text3d: z.boolean().optional() }),
   // mapa (MapLibre + OpenFreeMap, sem chave) com marcadores e rota animada
   z.object({ ...base, type: z.literal("map"), points: z.array(z.object({ lat: z.number(), lng: z.number(), label: z.string().optional() })).min(1), route: z.boolean().optional(), zoom: z.number().optional(), eyebrow: z.string().optional(), title: z.string().optional() }),
 ]);

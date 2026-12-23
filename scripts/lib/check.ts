@@ -2,6 +2,7 @@
 import { brandSchema, jobSchema, propsSchema, type Brand, type Job, type MediaInput } from "../../src/core/schema.ts";
 import { planTimeline, sfxCandidates } from "../../src/core/timeline.ts";
 import { AA, contrast } from "../../src/core/color.ts";
+import { missingGlyphs, type OutlineFont } from "../../src/core/text3d.ts";
 import { musicCredited, musicTrack, type ReadText } from "./credits.ts";
 import { publishPending } from "./publish.ts";
 
@@ -19,6 +20,8 @@ export type Disk = {
   voiced: (lang: string) => string[];
   /** texto de um arquivo relativo à pasta do job (créditos); null se não existe */
   read?: ReadText;
+  /** fonte de contorno (relativa à pasta da marca) lida, para conferir os glifos do título 3D; null se não lê */
+  outlineFont?: (rel: string) => OutlineFont | null;
 };
 
 const isUrl = (s: string) => /^(https?:|data:|blob:)/.test(s);
@@ -57,6 +60,7 @@ export const jobMedia = (job: Job): { field: string; path: string }[] => {
 /** Caminhos de arquivo citados pela marca (fontes e logos). */
 export const brandMedia = (b: Brand) => [
   ...(["heading", "body"] as const).flatMap((r) => Object.entries(b.fonts[r].files).map(([w, path]) => ({ field: `fonts.${r}.files.${w}`, path }))),
+  ...(b.fonts.heading.outlines ? [{ field: "fonts.heading.outlines", path: b.fonts.heading.outlines }] : []),
   ...(["light", "dark", "mark"] as const).flatMap((k) => (b.logo[k] ? [{ field: `logo.${k}`, path: b.logo[k]! }] : [])),
   ...(typeof b.grade === "object" ? [{ field: "grade.lut", path: b.grade.lut }] : []),
 ];
@@ -143,6 +147,27 @@ export const checkJob = (rawJob: unknown, rawBrand: unknown, disk: Disk, slug: s
       if (!n) warnings.push(`job.json: scenes.${i} (${sc.id}).marks: linha do tempo sem marcos; saem 5 marcos sem rótulo`);
       else if (sc.focusIndex !== undefined && sc.focusIndex >= n) warnings.push(`job.json: scenes.${i} (${sc.id}).focusIndex: ${sc.focusIndex} passa do último marco (${n - 1}); vai o último`);
     });
+    // título 3D: precisa de título, da fonte de contorno (.woff) da marca e de todos os glifos nela (senão sai 2D)
+    const text3d = job.scenes.map((sc, i) => ({ sc, i })).filter(({ sc }) => sc.type === "dark3d" && sc.text3d);
+    if (text3d.length && b.success) {
+      const out = b.data.fonts.heading.outlines;
+      const font = out && /\.(woff|ttf|otf)$/i.test(out) ? disk.outlineFont?.(out) : undefined;
+      for (const { sc, i } of text3d) {
+        const at = `job.json: scenes.${i} (${sc.id}).text3d`;
+        if (sc.type !== "dark3d") continue;
+        if (!sc.title) warnings.push(`${at}: cena sem title; o 3D vale só para o título`);
+        else if (!out) warnings.push(`${at}: a marca não tem fonts.heading.outlines (.woff do heading); o título sai 2D. Rode de novo: pnpm brand font <pasta da marca> heading "${b.data.fonts.heading.family}"`);
+        else if (!/\.(woff|ttf|otf)$/i.test(out)) warnings.push(`${at}: fonts.heading.outlines precisa ser .woff, .ttf ou .otf (woff2 não lê); o título sai 2D`);
+        else if (font === null) warnings.push(`${at}: não deu para ler ${out}; o título sai 2D`);
+        else if (font) {
+          const dicts = langs.filter((l) => l !== job.lang).map((l) => disk.i18n(l)?.[`${sc.id}.title`]).filter((x): x is string => !!x);
+          for (const t of [sc.title, ...dicts]) {
+            const miss = missingGlyphs(font, b.data.fonts.heading.uppercase ? t.toUpperCase() : t);
+            if (miss.length) warnings.push(`${at}: a fonte de contorno não tem ${miss.join(" ")} ("${t}"); esse título sai 2D`);
+          }
+        }
+      }
+    }
     // PUBLICAR.md (job com publish ou de receita): o que falta preencher
     const recipe = disk.job("recipe.json");
     if (job.publish || recipe) {
