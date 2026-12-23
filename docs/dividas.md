@@ -25,6 +25,3 @@ máquina específica ou decisão de negócio. Cada item diz o que falta e quem r
 
 ## Decisões (Marcus)
 
-- `render --dest <pasta>` grava em `<dest>/<data>/`. O código documenta isso como intencional ("sempre numa subpasta
-  com a data"), e o backlog registrou como problema. Falta decidir: manter, ou gravar direto em `<dest>`. Se gravar direto, `CREDITOS.md` e `PUBLICAR.md` (sem o slug no nome) de
-  jobs diferentes com o mesmo `--dest` passam a se sobrescrever: aí convém pôr o slug no nome.

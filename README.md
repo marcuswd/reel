@@ -57,7 +57,7 @@ pnpm video stills "C:\Users\marcu\MARCUSWD\clientes\cliente\videos\promo"    # f
 pnpm video render "C:\Users\marcu\MARCUSWD\clientes\cliente\videos\promo" --format all --lang all
 ```
 
-A entrega vai para `promo\entregas\<AAAA-MM-DD>\` (ou `--dest <pasta>`): mp4, thumb, `.srt`, `.vtt` e créditos.
+A entrega vai para `promo\entregas\<AAAA-MM-DD>\` (ou direto em `--dest <pasta>`, com o slug do job no nome do `CREDITOS`/`PUBLICAR`): mp4, thumb, `.srt`, `.vtt` e créditos.
 Nada é sobrescrito (cria `-v2`). `pnpm video studio <pasta>` abre o job no Studio.
 
 ```

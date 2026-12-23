@@ -49,7 +49,7 @@ pnpm video plan <job>             # timeline: durações, transições, câmera,
 pnpm video voice <job> [--lang all]   # locução TTS por cena (gera tempos por palavra)
 pnpm video build <job>            # valida, aplica idiomas/voz e gera a trilha
 pnpm video stills <job> [--format all] [--lang all]   # 1 quadro por cena + folha de contato em <job>/out/
-pnpm video render <job> [--format all] [--lang all] [--draft] [--dest pasta]   # entrega em <job>/entregas/<data>/
+pnpm video render <job> [--format all] [--lang all] [--draft] [--dest pasta]   # entrega em <job>/entregas/<data>/ (ou direto em --dest)
 pnpm video qc <job>               # revisa a última entrega (o render já roda no fim): preto, parado, silêncio, loudness
 pnpm video studio <job>           # Studio com o job (material servido direto da pasta do cliente)
 pnpm video translate <job> --to en [--auto]
