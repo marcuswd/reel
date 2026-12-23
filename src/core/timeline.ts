@@ -6,7 +6,8 @@ import type { CaptionItem, Job, Scene, VideoProps } from "./schema";
 export type Transition = Exclude<Job["defaults"]["transition"], undefined>;
 export type Camera = Exclude<Job["defaults"]["camera"], undefined>;
 
-export type SfxEvent = { frame: number; name: string; volume: number };
+/** `scene`: cena que pediu o efeito; `own`: é o `scene.sfx` (toca literal); `file`: arquivo no pack, sem .mp3 (variação). */
+export type SfxEvent = { frame: number; name: string; volume: number; scene?: string; own?: boolean; file?: string };
 export type PlannedScene = {
   id: string;
   index: number;
@@ -46,14 +47,56 @@ export const sfxCandidates = (scenes: PlannedScene[], T: number): SfxEvent[] => 
   const out: SfxEvent[] = [];
   for (const p of scenes) {
     const t = TRANSITION_SFX[p.transition];
-    if (t && p.index > 0) out.push({ frame: p.start + Math.round(T / 2) - (SFX_PEAK[t] ?? 0), name: t, volume: t.includes("soft") ? 0.35 : 0.42 });
-    for (const e of p.events) out.push({ frame: p.start + e.at, name: e.kind, volume: EVENT_VOL[e.kind] ?? 0.4 });
-    if (p.scene.sfx) out.push({ frame: p.land, name: p.scene.sfx, volume: 0.5 });
+    if (t && p.index > 0) out.push({ frame: p.start + Math.round(T / 2) - (SFX_PEAK[t] ?? 0), name: t, volume: t.includes("soft") ? 0.35 : 0.42, scene: p.id });
+    for (const e of p.events) out.push({ frame: p.start + e.at, name: e.kind, volume: EVENT_VOL[e.kind] ?? 0.4, scene: p.id });
+    if (p.scene.sfx) out.push({ frame: p.land, name: p.scene.sfx, volume: 0.5, scene: p.id, own: true });
     if ((p.scene.type === "cta" || p.scene.type === "logo") && p.index > 0 && p.index === scenes.length - 1) {
-      out.push({ frame: p.start + Math.round(T / 2) - SFX_PEAK.riser, name: "riser", volume: 0.3 });
+      out.push({ frame: p.start + Math.round(T / 2) - SFX_PEAK.riser, name: "riser", volume: 0.3, scene: p.id });
     }
   }
   return out;
+};
+
+// ── Variações do pack padrão ──
+/** Pack que tem variações (`<nome>.2.mp3`, `<nome>.3.mp3`, geradas por scripts/sfx.py). */
+export const DEFAULT_SFX_PACK = "_lib/sfx";
+/** Nomes do pack padrão e quantas variações cada um tem (o teste confere os arquivos). */
+export const SFX_VARIANTS: Record<string, number> = Object.fromEntries(
+  ["whoosh", "whoosh-2", "whoosh-soft", "swoosh", "glitch", "riser", "impact", "hit-soft", "pop", "pop-soft", "tick", "click", "chime"].map((n) => [n, 3]),
+);
+
+/** FNV-1a 32 bits: hash determinístico de texto. */
+export const fnv1a = (s: string) => {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h >>> 0;
+};
+
+/** Semente dos efeitos: `sfx.seed` do job ou, sem ela, o hash do slug (nunca 0, que quer dizer "só os arquivos base"). */
+export const sfxSeed = (job: { slug: string; sfx: { seed?: number } }) => job.sfx.seed ?? (fnv1a(job.slug) || 1);
+
+/** Arquivo (sem .mp3) da variação de um efeito: n-ésima vez que o nome toca na cena, com a semente. */
+export const sfxFile = (name: string, seed: number, scene: string, nth: number) => {
+  const n = SFX_VARIANTS[name] ?? 1;
+  if (seed === 0 || n <= 1) return name;
+  const v = fnv1a(`${seed}|${scene}|${name}|${nth}`) % n;
+  return v === 0 ? name : `${name}.${v + 1}`;
+};
+
+/** Escolhe a variação de cada efeito (só no pack padrão, só nos nomes dele e nunca no `scene.sfx` avulso). */
+export const pickSfxFiles = (sfx: SfxEvent[], job: { slug: string; sfx: { pack: string; seed?: number } }) => {
+  const seed = sfxSeed(job);
+  const count = new Map<string, number>();
+  return sfx.map((e) => {
+    if (job.sfx.pack !== DEFAULT_SFX_PACK || e.own || !(e.name in SFX_VARIANTS)) return e;
+    const key = `${e.scene ?? ""}|${e.name}`;
+    const nth = count.get(key) ?? 0;
+    count.set(key, nth + 1);
+    return { ...e, file: sfxFile(e.name, seed, e.scene ?? "", nth) };
+  });
 };
 
 // ── Texto ──
@@ -221,6 +264,7 @@ export const planTimeline = (props: VideoProps): Plan => {
         else sfx.splice(i, 1);
       }
     }
+    sfx.splice(0, sfx.length, ...pickSfxFiles(sfx, job));
   }
 
   // Fala e legendas

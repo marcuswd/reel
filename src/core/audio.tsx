@@ -40,7 +40,7 @@ export const Soundtrack: React.FC = () => {
       })}
       {plan.sfx.map((e, i) => (
         <Sequence key={`s-${i}`} from={Math.max(0, e.frame)} durationInFrames={Math.round(fps * 2.5)} name={`sfx ${e.name}`} layout="none">
-          <Audio src={src(`${job.sfx.pack}/${e.name}.mp3`)} volume={e.volume * job.sfx.volume} />
+          <Audio src={src(`${job.sfx.pack}/${e.file ?? e.name}.mp3`)} volume={e.volume * job.sfx.volume} />
         </Sequence>
       ))}
     </>
