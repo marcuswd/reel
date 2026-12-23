@@ -199,6 +199,7 @@ describe("dark-plan: título // texto", () => {
     assert.deepEqual(titleText("Saiba mais // em https://marca.com.br/x"), { title: "Saiba mais", text: "em https://marca.com.br/x" });
     assert.deepEqual(titleText("Descer é entrar no escuro // Zona batial"), { title: "Descer é entrar no escuro", text: "Zona batial" });
     assert.deepEqual(titleText("a//b // c"), { title: "a", text: "b // c" });
+    assert.deepEqual(titleText("Capítulo 1: // O início"), { title: "Capítulo 1:", text: "O início" });
   });
 });
 
