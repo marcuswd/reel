@@ -164,6 +164,8 @@ export const jobSchema = z.object({
       volume: z.number().default(0.9),
       /** crédito da trilha em arquivo (autor, título, licença, link): vai para o CREDITOS.md da entrega */
       credit: z.string().optional(),
+      /** trilha gerada: escolhe o padrão do clima (3 por clima) e a melodia; sem valor, sai do slug; 0 = padrão de antes */
+      seed: z.number().int().min(0).optional(),
     })
     .default({ mode: "generate", volume: 0.9 }),
   sfx: z

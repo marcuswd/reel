@@ -310,5 +310,7 @@ export const musicBrief = (props: VideoProps, plan: Plan) => ({
   mood: props.job.music.mood ?? props.brand.audio.mood,
   energy: props.brand.motion.energy,
   hasVoice: plan.speech.length > 0,
+  /** padrão e melodia da trilha: music.seed do job ou o hash do slug (0 = padrão de antes) */
+  seed: props.job.music.seed ?? (fnv1a(props.job.slug) || 1),
   scenes: plan.scenes.map((s) => ({ id: s.id, type: s.scene.type, land: s.land, end: s.start + s.frames })),
 });

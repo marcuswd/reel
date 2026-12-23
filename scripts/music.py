@@ -10,6 +10,9 @@ uma "assenta". Cada corte cai num tempo da música; a intensidade muda por tipo 
 Climas: upbeat (ukulele, palmas, marimba), corporate (piano, pad, batida leve),
 tech (arpejo synth, sub, hats), calm (pad e piano, sem bateria), epic (cordas, tímpanos),
 drone (pad grave com batimento, sub e ruído suave; sem bateria nem melodia; cama para voz).
+Cada clima tem 3 padrões (progressão, tom, ritmo e instrumento da melodia); o `seed` do brief
+(music.seed do job, ou o hash do slug) escolhe o padrão e a melodia. Mesmo brief, mesma trilha.
+seed 0 = padrão 0 (a trilha de antes desta opção).
 Sem licença de terceiros. Requer numpy, scipy e ffmpeg.
 """
 import json
@@ -35,8 +38,10 @@ MOOD = str(brief.get("mood", "corporate")).lower()
 if MOOD not in ("upbeat", "corporate", "tech", "calm", "epic", "drone"):
     MOOD = {"divertida": "upbeat", "fun": "upbeat", "energetic": "upbeat", "inspiring": "corporate", "electronic": "tech", "ambient": "calm", "cinematic": "epic"}.get(MOOD, "corporate")
 VOICE = bool(brief.get("hasVoice"))
-# drone: semente estável (hash() de str muda a cada processo); mesmo brief, mesma trilha
-SEED = zlib.crc32(f"{MOOD}|{BPM}|{brief['totalFrames']}".encode()) if MOOD == "drone" else abs(hash((MOOD, BPM, brief["totalFrames"]))) % 2**32
+USER_SEED = int(brief.get("seed") or 0)
+PATTERN = USER_SEED % 3
+# semente estável (hash() de str muda a cada processo): mesmo brief, mesma trilha
+SEED = zlib.crc32(f"{MOOD}|{BPM}|{brief['totalFrames']}".encode() + (f"|{USER_SEED}".encode() if USER_SEED else b""))
 rng = np.random.default_rng(SEED)
 
 L = int((TOTAL + 0.05) * SR)
@@ -185,7 +190,7 @@ def write_out(mix, lufs=-16):
         wav = os.path.join(d, "a.wav")
         wavfile.write(wav, SR, (mix * 0.89 * 32767).astype(np.int16))
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-af", f"loudnorm=I={lufs}:TP=-1.5:LRA=11", "-ar", "48000", "-b:a", "192k", OUT], check=True)
-    print(f"trilha {MOOD} {BPM:.0f} BPM {TOTAL:.1f}s -> {OUT}")
+    print(f"trilha {MOOD} padrão {PATTERN} {BPM:.0f} BPM {TOTAL:.1f}s -> {OUT}")
 
 
 # ── drone: cama grave para voz ──
@@ -194,10 +199,10 @@ def render_drone():
     Tudo abaixo de ~700 Hz (sem energia em 1 a 4 kHz), sem bateria nem melodia."""
     n = L
     t = np.arange(n) / SR
-    f0 = midi(38)  # D1 (~37 Hz): sub
+    f0 = midi((38, 36, 40)[PATTERN])  # D1, C1 ou E1: sub
     out = np.zeros((n, 2))
     # sub constante com pulso muito sutil (profundidade ~10%, um pulso a cada 2 tempos)
-    pulse = 1 - 0.10 * (0.5 + 0.5 * np.sin(2 * np.pi * t / (2 * BEAT)))
+    pulse = 1 - 0.10 * (0.5 + 0.5 * np.sin(2 * np.pi * t / ((2, 4, 3)[PATTERN] * BEAT)))
     sub = np.sin(2 * np.pi * f0 * t) * pulse * 0.9 + 0.25 * np.sin(2 * np.pi * 2 * f0 * t)
     out += sub[:, None]
     # pad: duas notas próximas (batimento 0,4 a 0,6 Hz) em tônica, quinta e oitava
@@ -226,14 +231,27 @@ if MOOD == "drone":
 
 # ── harmonia ──
 KEYS = {"upbeat": 60, "corporate": 62, "tech": 57, "calm": 64, "epic": 50}  # C, D, A, E, D (MIDI da tônica)
-PROGS = {
-    "upbeat": [(0, "M"), (7, "M"), (9, "m"), (5, "M")],  # I V vi IV
-    "corporate": [(0, "M"), (9, "m"), (5, "M"), (7, "M")],  # I vi IV V
-    "tech": [(0, "m"), (8, "M"), (3, "M"), (10, "M")],  # i VI III VII
-    "calm": [(0, "M"), (5, "M"), (9, "m"), (5, "M")],
-    "epic": [(0, "m"), (8, "M"), (3, "M"), (10, "M")],
+KEY_SHIFT = (0, -2, 3)  # padrão 1 um tom abaixo, padrão 2 uma terça menor acima
+# três progressões por clima; a primeira é a de antes
+PROGS_BY = {
+    "upbeat": ([(0, "M"), (7, "M"), (9, "m"), (5, "M")], [(0, "M"), (5, "M"), (9, "m"), (7, "M")], [(9, "m"), (5, "M"), (0, "M"), (7, "M")]),  # I V vi IV | I IV vi V | vi IV I V
+    "corporate": ([(0, "M"), (9, "m"), (5, "M"), (7, "M")], [(0, "M"), (7, "M"), (9, "m"), (5, "M")], [(5, "M"), (0, "M"), (7, "M"), (9, "m")]),  # I vi IV V | I V vi IV | IV I V vi
+    "tech": ([(0, "m"), (8, "M"), (3, "M"), (10, "M")], [(0, "m"), (10, "M"), (8, "M"), (10, "M")], [(0, "m"), (5, "m"), (8, "M"), (7, "M")]),  # i VI III VII | i VII VI VII | i iv VI V
+    "calm": ([(0, "M"), (5, "M"), (9, "m"), (5, "M")], [(0, "M"), (4, "m"), (5, "M"), (7, "M")], [(5, "M"), (0, "M"), (7, "M"), (9, "m")]),  # I IV vi IV | I iii IV V | IV I V vi
+    "epic": ([(0, "m"), (8, "M"), (3, "M"), (10, "M")], [(0, "m"), (5, "m"), (10, "M"), (3, "M")], [(0, "m"), (10, "M"), (8, "M"), (7, "M")]),  # i VI III VII | i iv VII III | i VII VI V
 }
-root = KEYS[MOOD]
+PROGS = {m: p[PATTERN] for m, p in PROGS_BY.items()}
+root = KEYS[MOOD] + KEY_SHIFT[PATTERN]
+# ritmo do ukulele (upbeat), ordem do arpejo (tech) e instrumento da melodia, por padrão
+STRUM = ([(0, 1.0), (1, 0.7), (1.5, 0.55), (2.5, 0.6), (3, 0.75), (3.5, 0.55)], [(0, 1.0), (0.5, 0.5), (1.5, 0.7), (2, 0.8), (3, 0.7)], [(0, 1.0), (0.75, 0.55), (1.5, 0.65), (2.5, 0.7), (3.25, 0.5)])[PATTERN]
+ARP = ((0, 1, 2, 3), (3, 2, 1, 0), (0, 2, 1, 3))[PATTERN]
+LEAD = {
+    "upbeat": (marimba, bell, lambda f: pluck(f, 0.6, 1.4))[PATTERN],
+    "corporate": (bell, marimba, lambda f: piano(f, 1.2, 0.9))[PATTERN],
+    "tech": (lambda f: saw(f, 0.3, 3000, 12), bell, marimba)[PATTERN],
+    "calm": (bell, lambda f: piano(f, 1.6, 0.8), marimba)[PATTERN],
+    "epic": (bell, lambda f: pad(f, 0.9, 0.9) * 2, marimba)[PATTERN],
+}[MOOD]
 
 
 def chord(i):
@@ -285,10 +303,12 @@ for b in range(n_beats):
             if beat in (1, 3) and lv >= 2:
                 add(clap() if MOOD == "upbeat" else snare(), t, 0.5)
             for k in range(2 if lv < 3 else 4):
+                if PATTERN == 2 and k % 2 == 0:
+                    continue  # padrão 2: chimbal só no contratempo
                 add(hat(amp=0.07 + 0.04 * (k % 2)), t + k * BEAT / (2 if lv < 3 else 4), pan=0.4)
         elif MOOD == "corporate":
-            if beat in (0, 2) and lv >= 2:
-                add(kick(soft=True), t, 0.8)
+            if (beat in (0, 2) or (PATTERN == 1 and beat == 3)) and lv >= 2:
+                add(kick(soft=True), t + (BEAT / 2 if PATTERN == 1 and beat == 3 else 0), 0.8)
             if beat in (1, 3) and lv >= 3:
                 add(clap(), t, 0.25)
             if lv >= 2:
@@ -311,7 +331,7 @@ for b in range(n_beats):
         if MOOD == "tech" or MOOD == "epic":
             add(bass(midi(r - 24), ch_dur, drive=1.2), t, 0.8)
     if MOOD == "upbeat":
-        for off, g in [(0, 1.0), (1, 0.7), (1.5, 0.55), (2.5, 0.6), (3, 0.75), (3.5, 0.55)]:
+        for off, g in STRUM:
             if beat == int(off):
                 tt = t + (off - int(off)) * BEAT
                 if tt < outro_at:
@@ -326,7 +346,7 @@ for b in range(n_beats):
         arp = [notes[0], notes[1], notes[2], notes[0] + 12]
         steps = 4 if lv >= 2 else 2
         for k in range(steps):
-            add(saw(midi(arp[(b * steps + k) % 4] + 12), BEAT / steps * 0.9, cutoff=1500 + 900 * lv, decay=9), t + k * BEAT / steps, 0.35, pan=0.3 if k % 2 else -0.3)
+            add(saw(midi(arp[ARP[(b * steps + k) % 4]] + 12), BEAT / steps * 0.9, cutoff=1500 + 900 * lv, decay=9), t + k * BEAT / steps, 0.35, pan=0.3 if k % 2 else -0.3)
         if beat == 0:
             for n in notes:
                 add(pad(midi(n), ch_dur, warm=1.2), t, 0.7)
@@ -336,8 +356,7 @@ for b in range(n_beats):
         scale = [0, 2, 4, 7, 9, 12]
         if rng.random() < (0.35 if VOICE else 0.75):
             n = root + 12 + scale[int(rng.integers(0, len(scale)))] + (PROGS[MOOD][bar % 4][0] if beat == 0 else 0)
-            inst = {"upbeat": marimba, "corporate": bell, "tech": lambda f: saw(f, 0.3, 3000, 12), "calm": bell, "epic": bell}[MOOD]
-            add(inst(midi(n)), t + (0.5 * BEAT if beat % 2 else 0), 0.3 if VOICE else 0.42, pan=0.35)
+            add(LEAD(midi(n)), t + (0.5 * BEAT if beat % 2 else 0), 0.3 if VOICE else 0.42, pan=0.35)
 
 # transições: swell antes e prato no "assentar" de cada cena (intensidade alta)
 for s in scenes[1:]:
