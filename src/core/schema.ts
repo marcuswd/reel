@@ -105,6 +105,8 @@ const base = {
   voice: z.string().optional(),
   /** Força a duração em segundos. */
   duration: z.number().optional(),
+  /** Pausa dramática: segundos a mais depois da locução (ou da leitura) antes do corte, arredondados em tempos. Ignorada com `duration`. */
+  pause: z.number().min(0).max(10).optional(),
   transition: z.enum(TRANSITIONS).optional(), // transição de ENTRADA
   camera: z.enum(CAMERA_MOVES).optional(),
   background: backgroundSchema.optional(),

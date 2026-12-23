@@ -148,6 +148,37 @@ describe("variações de efeitos", () => {
   });
 });
 
+describe("pausa por cena", () => {
+  const scenes = (pause?: number, extra: Record<string, unknown> = {}) => [
+    { id: "a", type: "statement", text: "Uma frase curta", ...(pause !== undefined ? { pause } : {}), ...extra },
+    { id: "b", type: "statement", text: "Outra frase" },
+  ];
+  const len = (j: Record<string, unknown>, voice = {}) => {
+    const p = planTimeline(props({ job: j as never, voice }));
+    return { a: p.scenes[0].frames, b: p.scenes[1].frames, fps: p.fps, beat: p.beat, total: p.total };
+  };
+  test("soma cerca de N s à cena, arredondado em tempos; a cena seguinte não muda", () => {
+    const base = len({ scenes: scenes() });
+    const longer = len({ scenes: scenes(2) });
+    const added = (longer.a - base.a) / longer.fps;
+    assert.ok(added >= 2 - longer.beat / longer.fps && added <= 2 + longer.beat / longer.fps, `somou ${added} s`);
+    assert.equal(longer.b, base.b);
+    assert.equal(longer.total - base.total, longer.a - base.a);
+  });
+  test("com locução, soma depois do piso da fala; locução continua no mesmo ponto", () => {
+    const voice = { a: { src: "v.mp3", seconds: 6, words: [] } };
+    const p0 = planTimeline(props({ job: { scenes: scenes() } as never, voice }));
+    const p1 = planTimeline(props({ job: { scenes: scenes(3) } as never, voice }));
+    const added = (p1.scenes[0].frames - p0.scenes[0].frames) / p1.fps;
+    assert.ok(added >= 3 - p1.beat / p1.fps, `somou ${added} s`);
+    assert.equal(p1.scenes[0].voiceAt, p0.scenes[0].voiceAt);
+    assert.deepEqual(p1.speech[0], p0.speech[0]);
+  });
+  test("duration explícita manda: pausa ignorada", () => {
+    assert.equal(len({ scenes: scenes(4, { duration: 5 }) }).a, len({ scenes: scenes(undefined, { duration: 5 }) }).a);
+  });
+});
+
 describe("brief da trilha", () => {
   test("semente: music.seed do job ou o hash do slug", () => {
     const a = props({ job: { slug: "abc" } });

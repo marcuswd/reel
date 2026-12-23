@@ -127,6 +127,12 @@ export const checkJob = (rawJob: unknown, rawBrand: unknown, disk: Disk, slug: s
     // trilha em arquivo sem crédito: CC BY e afins exigem crédito na entrega
     const track = musicTrack(job);
     if (track && disk.read && !musicCredited(job, disk.read)) warnings.push(`trilha sem crédito: ${track} (preencha music.credit com autor, título, licença e link, ou baixe com audio:get, que grava o credits.json)`);
+    // pausa: ignorada com duration; em vídeo com áudio próprio, estende o clipe
+    job.scenes.forEach((sc, i) => {
+      if (!sc.pause) return;
+      if (sc.duration !== undefined) warnings.push(`job.json: scenes.${i} (${sc.id}).pause: ignorada porque a cena tem duration`);
+      else if (sc.type === "media" && typeof sc.media !== "string" && sc.media.muted === false) warnings.push(`job.json: scenes.${i} (${sc.id}).pause: a cena toca o áudio do vídeo; a pausa estende o clipe (confira se ele dura isso)`);
+    });
     // PUBLICAR.md (job com publish ou de receita): o que falta preencher
     const recipe = disk.job("recipe.json");
     if (job.publish || recipe) {

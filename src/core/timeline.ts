@@ -230,6 +230,8 @@ export const planTimeline = (props: VideoProps): Plan => {
     let sec = s.duration ?? (v ? Math.max(MIN_SECONDS[s.type], read * 0.7, VOICE_LEAD / fps + v.seconds + 0.55) : read);
     // vídeo com áudio próprio: a cena dura o clipe (até 60 s)
     if (s.type === "media" && typeof s.media !== "string" && s.media.muted === false && !s.duration) sec = Math.max(sec, 3);
+    // pausa depois da fala: soma por último (senão os pisos acima a engolem); `duration` explícita manda
+    if (s.pause && s.duration === undefined) sec += s.pause;
     return Math.max(1, Math.ceil((sec * fps) / beat - 0.2)); // em tempos
   });
 
