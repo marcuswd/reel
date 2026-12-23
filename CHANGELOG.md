@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.8 (2026-12-23)
+
+- `brand font` no Windows: o `.tgz` do @fontsource é extraído com o `tar` rodando dentro da pasta temporária e só com o nome do arquivo. O tar do Git Bash lia `C:\...` como host remoto ("Cannot connect to C"); assim funciona com ele e com o do Windows, sem depender de qual vem primeiro no PATH.
+
 ## 0.10.7 (2026-12-23)
 
 - Trilha em arquivo (`music.mode: file`) com crédito na entrega: campo novo `music.credit`, que abre o CREDITOS.md, e o CREDITS.md da pasta da trilha entra mesmo fora de `audio/` e `stock/`. O `video check` avisa quando a trilha em arquivo não tem crédito em lugar nenhum (CC BY exige). Montagem do CREDITOS.md extraída para `scripts/lib/credits.ts`, com testes.

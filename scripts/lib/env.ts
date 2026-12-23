@@ -1,7 +1,7 @@
 // Utilidades comuns dos scripts (sem dependências externas).
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import path, { dirname, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 
 export const ROOT = resolve(import.meta.dirname, "..", "..");
@@ -64,12 +64,18 @@ export const spawnPlan = (cmd: string, args: string[], platform: NodeJS.Platform
   return { cmd: q(cmd), args: args.map(q), shell: true };
 };
 
-export const run = (cmd: string, args: string[], opts: { quiet?: boolean } = {}) => {
+export const run = (cmd: string, args: string[], opts: { quiet?: boolean; cwd?: string } = {}) => {
   const s = spawnPlan(cmd, args);
-  const r = spawnSync(s.cmd, s.args, { windowsHide: true, cwd: ROOT, stdio: opts.quiet ? "pipe" : "inherit", encoding: "utf8", shell: s.shell });
+  const r = spawnSync(s.cmd, s.args, { windowsHide: true, cwd: opts.cwd ?? ROOT, stdio: opts.quiet ? "pipe" : "inherit", encoding: "utf8", shell: s.shell });
   if (r.status !== 0) throw new Error(`${cmd} ${args.join(" ")} falhou (${r.status ?? r.error?.message})\n${r.stderr ?? ""}`);
   return r.stdout ?? "";
 };
+/**
+ * Extrair um .tgz com o `tar` do PATH. Roda dentro da pasta do arquivo, só com nomes relativos: o tar do Git Bash
+ * (GNU) lê `C:\\…` como host remoto ("Cannot connect to C"), e o do Windows (bsdtar) não aceita `--force-local`.
+ */
+export const untarPlan = (tgz: string, p: typeof path = path) => ({ cmd: "tar", args: ["-xzf", p.basename(tgz)], cwd: p.dirname(tgz) });
+
 export const has = (cmd: string, args = ["-version"]) => {
   const s = spawnPlan(cmd, args);
   return spawnSync(s.cmd, s.args, { windowsHide: true, stdio: "ignore", shell: s.shell }).status === 0;

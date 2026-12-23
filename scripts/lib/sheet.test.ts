@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { after, describe, test } from "node:test";
-import { has, run, spawnPlan } from "./env.ts";
+import path from "node:path";
+import { has, run, spawnPlan, untarPlan } from "./env.ts";
 import { sheetArgs } from "./sheet.ts";
 
 describe("spawnPlan", () => {
@@ -19,6 +20,25 @@ describe("spawnPlan", () => {
   });
   test("fora do Windows nunca usa shell", () => {
     assert.equal(spawnPlan("npm.cmd", [], "linux").shell, false);
+  });
+});
+
+describe("untarPlan", () => {
+  test("Windows: o tar recebe só o nome do arquivo, sem C:\\ (o tar do Git Bash lê como host remoto)", () => {
+    const x = untarPlan("C:\\Users\\m\\AppData\\Local\\Temp\\font-abc\\fontsource-inter-5.2.8.tgz", path.win32);
+    assert.deepEqual(x, { cmd: "tar", args: ["-xzf", "fontsource-inter-5.2.8.tgz"], cwd: "C:\\Users\\m\\AppData\\Local\\Temp\\font-abc" });
+    assert.ok(x.args.every((a) => !a.includes(":") && !a.includes("\\")));
+  });
+  test("extrai de verdade com o tar do sistema, na pasta do arquivo", { skip: !has("tar", ["--version"]) }, () => {
+    const dir = mkdtempSync(join(tmpdir(), "untar-"));
+    mkdirSync(join(dir, "src", "package"), { recursive: true });
+    writeFileSync(join(dir, "src", "package", "a.txt"), "ok");
+    // nomes relativos também aqui: o teste precisa rodar com o tar do Git Bash
+    run("tar", ["-czf", "p.tgz", "-C", "src", "package"], { quiet: true, cwd: dir });
+    const x = untarPlan(join(dir, "p.tgz"));
+    run(x.cmd, x.args, { quiet: true, cwd: x.cwd });
+    assert.equal(readFileSync(join(dir, "package", "a.txt"), "utf8"), "ok");
+    rmSync(dir, { recursive: true, force: true });
   });
 });
 
