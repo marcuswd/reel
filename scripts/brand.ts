@@ -1,7 +1,8 @@
 // Marca do cliente: <pasta>/brand.json, com fontes e logo na mesma pasta (caminhos relativos a ela).
 // Fica na pasta do cliente, fora deste repositório. Um job usa com "brand": "<nome>" (procura brand.json
 // na pasta do job ou na de cima) ou "brand": "caminho/brand.json".
-//   pnpm brand new <pasta> --name "Nome" [--from https://site.com.br]   rascunho (cores, fontes e logo tirados do site)
+//   pnpm brand new <pasta> [--name "Nome"] [--from https://site.com.br]   rascunho (cores, fontes e logo tirados do site);
+//     sem --name, o nome vem do site ou da pasta (em <cliente>/videos, da pasta do cliente)
 //   pnpm brand font <pasta> heading|body "Montserrat" [700,800,900]     baixa a fonte do @fontsource (npm) para <pasta>/fonts
 //   pnpm brand show <pasta>                                             valida e mostra a marca
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
@@ -11,6 +12,7 @@ import { brandSchema } from "../src/core/schema.ts";
 import { fetchRetry, HttpError, isTransient } from "./lib/http.ts";
 import { die, log, p, parseArgs, readJson, run, untarPlan, userPath, writeJson } from "./lib/env.ts";
 import { outlinesFile } from "./lib/fonts.ts";
+import { brandIdentity } from "./lib/brand-name.ts";
 
 const { pos, opt } = parseArgs(process.argv.slice(2));
 const s = (k: string) => (typeof opt[k] === "string" ? (opt[k] as string) : undefined);
@@ -88,13 +90,17 @@ const extract = async (url: string) => {
 const cmdNew = async () => {
   const f = brandPath(pos[1]);
   const dir = dirname(f);
-  const slug = (s("slug") ?? basename(dir)).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  if (existsSync(f) && !opt.force) die(`${f} já existe (--force para sobrescrever)`);
   const from = s("from");
+  const identity = (siteName?: string) => {
+    const r = brandIdentity(dir, { name: s("name"), slug: s("slug"), siteName });
+    return typeof r === "string" ? die(r) : r;
+  };
+  // sem site, o nome tem de sair das opções ou da pasta: falha antes de qualquer coisa
+  let id = from ? undefined : identity();
+  if (existsSync(f) && !opt.force) die(`${f} já existe (--force para sobrescrever)`);
   let colors: string[] = [];
   let fonts: string[] = [];
   let logoFile: string | undefined;
-  let name = s("name") ?? slug;
   if (from) {
     let url: URL | null = null;
     try { url = new URL(from); } catch { /* abaixo */ }
@@ -111,7 +117,7 @@ const cmdNew = async () => {
     });
     colors = x.colors;
     fonts = x.fonts;
-    if (!s("name") && x.title) name = x.title.split(/[|\-–]/)[0].trim();
+    id = identity(x.title?.split(/[|\-–]/)[0]);
     log(`cores: ${colors.slice(0, 8).join(" ")}`);
     log(`fontes: ${fonts.slice(0, 5).join(", ") || "(nenhuma)"}`);
     if (x.logo) {
@@ -128,6 +134,8 @@ const cmdNew = async () => {
       }
     }
   }
+  const who = id ?? identity();
+  const { name, slug } = who;
   const primary = colors[0] ?? "#3b5bff";
   const accent = colors[1] ?? "#ffb020";
   const dark = colors.find((c) => hsl(c).l < 0.3) ?? shade(primary, 0.25);
@@ -155,6 +163,7 @@ const cmdNew = async () => {
     contact: from ? { site: new URL(from).hostname.replace(/^www\./, "") } : {},
   };
   writeJson(f, brand);
+  if (who.from === "pasta de cima") log(`${s("slug") ? `nome "${name}" tirado` : `nome "${name}" e slug "${slug}" tirados`} da pasta do cliente; confira acentos e maiúsculas no brand.json (ou use --name).`);
   log(`${f} criado. Próximo: pnpm brand font "${dir}" heading "${brand.fonts.heading.family}" e pnpm brand font "${dir}" body "${brand.fonts.body.family}"`);
 };
 

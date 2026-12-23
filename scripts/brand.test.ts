@@ -81,3 +81,32 @@ describe("brand new --from", () => {
     assert.equal(existsSync(join(dir, "d", "brand.json")), false);
   });
 });
+
+describe("brand new sem --name", () => {
+  const dir = mkdtempSync(join(tmpdir(), "reel brand nome "));
+  after(() => rmSync(dir, { recursive: true, force: true }));
+  test("em <cliente>/videos o nome vem da pasta do cliente, não de \"videos\"", async () => {
+    const r = await brand(["new", join(dir, "Loja Azul", "videos")]);
+    assert.equal(r.code, 0, r.out);
+    const b = JSON.parse(readFileSync(join(dir, "Loja Azul", "videos", "brand.json"), "utf8"));
+    assert.equal(b.name, "Loja Azul");
+    assert.equal(b.slug, "loja-azul");
+    assert.match(r.out, /pasta do cliente/);
+  });
+  test("pasta de cima genérica: pede --name e não grava nada", async () => {
+    const r = await brand(["new", join(dir, "clientes", "videos")]);
+    assert.notEqual(r.code, 0);
+    assert.match(r.out, /--name/);
+    assert.equal(existsSync(join(dir, "clientes", "videos", "brand.json")), false);
+  });
+  test("pasta de cima genérica com --from: o nome vem do título do site", async () => {
+    const s = await serve(() => ({ status: 200, body: "<html><head><title>Loja Verde | Início</title></head></html>" }));
+    try {
+      const r = await brand(["new", join(dir, "clientes2", "clientes", "videos"), "--from", s.url]);
+      assert.equal(r.code, 0, r.out);
+      const b = JSON.parse(readFileSync(join(dir, "clientes2", "clientes", "videos", "brand.json"), "utf8"));
+      assert.equal(b.name, "Loja Verde");
+      assert.equal(b.slug, "loja-verde");
+    } finally { s.server.close(); }
+  });
+});

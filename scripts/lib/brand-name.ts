@@ -1,0 +1,50 @@
+// Nome e slug de uma marca nova (`brand new`). A convenção guarda a marca em `<cliente>/videos/brand.json`:
+// sem --name, o nome da pasta "videos" não diz nada, então vale a pasta de cima (o cliente).
+import { homedir } from "node:os";
+import { basename, dirname, resolve } from "node:path";
+
+/** Pastas que não dizem o nome do cliente: a marca mora dentro delas. */
+const GENERIC = new Set(["videos", "video", "vídeos", "vídeo"]);
+/** Pastas de cima que também não servem de nome (ex.: `Desktop/videos`, `clientes/videos`). */
+const NOT_A_CLIENT = new Set([...GENERIC, "clientes", "cliente", "desktop", "documents", "documentos", "downloads", "home", "users", "sites", "marcuswd"]);
+
+/** "Açaí do Zé" → "acai-do-ze" (vazio se não sobrar letra nem número). */
+export const slugify = (s: string) =>
+  s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+/** No Windows o caminho não diferencia maiúsculas. */
+const samePath = (a: string, b: string) =>
+  process.platform === "win32" ? resolve(a).toLowerCase() === resolve(b).toLowerCase() : resolve(a) === resolve(b);
+
+/** Nome que a pasta da marca sugere, ou undefined quando ela não diz o cliente. */
+export const folderName = (brandDir: string, home = homedir()): { base: string; up: boolean } | undefined => {
+  const dir = resolve(brandDir);
+  const own = basename(dir);
+  if (!GENERIC.has(own.toLowerCase())) return own ? { base: own, up: false } : undefined;
+  const up = dirname(dir);
+  const base = basename(up);
+  if (up === dir || !base || samePath(up, home) || NOT_A_CLIENT.has(base.toLowerCase())) return undefined;
+  return { base, up: true };
+};
+
+export type BrandIdentity = { name: string; slug: string; from: "opção" | "site" | "pasta" | "pasta de cima" };
+
+/**
+ * Nome e slug para `brand new`. Nome: --name > título do site > pasta (a de cima, quando a da marca é genérica
+ * como "videos") > --slug. Slug: --slug > --name > pasta > nome. Devolve string com o erro quando não dá.
+ */
+export const brandIdentity = (
+  brandDir: string,
+  o: { name?: string; slug?: string; siteName?: string; home?: string },
+): BrandIdentity | string => {
+  const optName = o.name?.trim() || undefined;
+  const optSlug = o.slug?.trim() || undefined;
+  const siteName = o.siteName?.trim() || undefined;
+  const folder = folderName(brandDir, o.home);
+  const name = optName ?? siteName ?? folder?.base ?? optSlug;
+  if (!name) return `a pasta "${basename(resolve(brandDir))}" não diz o nome do cliente; informe --name "Nome do cliente"`;
+  const slug = slugify(optSlug ?? optName ?? folder?.base ?? name);
+  if (!slug) return `não deu para tirar um slug de "${optSlug ?? name}"; informe --slug (letras e números)`;
+  const from = optName ? "opção" : siteName ? "site" : folder ? (folder.up ? "pasta de cima" : "pasta") : "opção";
+  return { name, slug, from };
+};
