@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.26 (2026-12-23)
+
+- Transição `glitch`: fora da transição a cena aparece uma vez só. O `TransitionSeries` mantém a apresentação montada a cena inteira (progresso 1 depois da entrada, 0 antes da saída), e o glitch desenhava as 7 fatias o tempo todo: sete cópias da cena em cada quadro (49 numa cena com glitch na entrada e na saída). Numa cena 3D (`dark3d`, `object3d`) isso esgotava os contextos WebGL e o quadro saía branco. Agora as fatias só existem enquanto a transição corre, como já faziam `rgb` e `zoomblur`. Teste em `src/core/transitions.test.ts` cobre todas as apresentações próprias do motor.
+
 ## 0.10.25 (2026-12-23)
 
 - Cena `dark3d`, ambiente novo `monolitos`: duas fileiras de blocos escuros (um corredor no meio) sobre piso refletivo, com um filete de luz na aresta que dá para o corredor e um brilho no fundo. Os blocos andam para a câmera (`speed`) e dão a volta um a um, longe (o caminho tem no mínimo 36 de profundidade: com poucos blocos ou `spacing` curto as fileiras se espalham), e sobem do chão logo depois da volta, para ela não aparecer mesmo com névoa fraca. Campos `count` (1 a 200), `heightRange`, `spacing` e `emissiveEdge`. Usa as luzes de sempre (ambiente e 2 pontuais). Conta em `monolithLayout` e `monolithZ` (`src/core/dark3d.ts`), com teste.

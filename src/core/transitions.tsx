@@ -145,6 +145,9 @@ const Glitch: Comp = ({ children, presentationDirection, presentationProgress, p
   const k = Math.sin(Math.PI * p);
   const step = Math.floor(p * 12);
   const slices = 7;
+  // fora da transição (o TransitionSeries mantém a apresentação montada a cena inteira, com progresso 0 ou 1):
+  // a cena uma vez só. Sete cópias o tempo todo pesam no render e esgotam os contextos WebGL de cenas 3D (quadro branco).
+  if (k < 0.03) return <AbsoluteFill style={{ opacity: show ? 1 : 0 }}>{children}</AbsoluteFill>;
   return (
     <AbsoluteFill style={{ opacity: show ? 1 : 0 }}>
       {new Array(slices).fill(0).map((_, i) => {
