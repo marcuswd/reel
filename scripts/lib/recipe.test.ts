@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, test } from "node:test";
 import { contrast } from "../../src/core/color.ts";
-import { brandSchema, jobSchema } from "../../src/core/schema.ts";
+import { CAMERA_MOVES, TRANSITIONS, brandSchema, jobSchema } from "../../src/core/schema.ts";
 import { p } from "./env.ts";
 import { applyToJob, buildBrand, deepMerge, fontPlan, insideDir, mergeRecipes, parseRecipeSpec, stripWeights, type Recipe } from "./recipe.ts";
 
@@ -89,7 +89,11 @@ describe("receitas dark em disco", () => {
   });
 });
 
+// climas que o scripts/music.py gera (fora deles cai em corporate sem avisar)
+const MOODS = (readFileSync(p("scripts", "music.py"), "utf8").match(/if MOOD not in \(([^)]*)\)/)?.[1] ?? "").match(/"[a-z]+"/g)?.map((x) => x.slice(1, -1)) ?? [];
+
 describe("receitas dark: todas as combinações de estilo e narração", () => {
+  test("lista de climas lida do music.py", () => assert.ok(MOODS.includes("drone") && MOODS.length >= 5, MOODS.join(",")));
   const all = readdirSync(p("recipes", "dark")).filter((f) => f.endsWith(".json")).map((f) => load(`dark/${f.replace(/\.json$/, "")}`));
   const styles = all.filter((r) => r.kind === "style");
   const narrations = all.filter((r) => r.kind === "narration");
@@ -106,7 +110,10 @@ describe("receitas dark: todas as combinações de estilo e narração", () => {
         if (j.success) {
           assert.equal(j.data.voice.provider, "kokoro");
           assert.ok(j.data.voice.voiceId);
-          assert.ok(j.data.music.mood);
+          // o schema aceita qualquer texto em mood e em motion.transitions; o motor não
+          assert.ok(MOODS.includes(String(j.data.music.mood)), `mood ${j.data.music.mood}`);
+          if (j.data.defaults.camera) assert.ok(CAMERA_MOVES.includes(j.data.defaults.camera));
+          if (j.data.defaults.transition) assert.ok(TRANSITIONS.includes(j.data.defaults.transition));
         }
         const b = brandSchema.safeParse(stripWeights(buildBrand(m.brand, undefined, { slug: "x", name: "X" })));
         assert.ok(b.success, b.success ? "" : JSON.stringify(b.error.issues));
@@ -117,6 +124,10 @@ describe("receitas dark: todas as combinações de estilo e narração", () => {
             assert.ok(contrast(cor, c.bg2) >= 4.5, `${nome} sobre bg2: ${contrast(cor, c.bg2).toFixed(2)}`);
           }
           assert.ok(contrast(c.textOnSurface, c.surface) >= 4.5);
+          assert.ok(MOODS.includes(b.data.audio.mood), `audio.mood ${b.data.audio.mood}`);
+          for (const t of b.data.motion.transitions) assert.ok((TRANSITIONS as readonly string[]).includes(t), `transição ${t}`);
+          // com defaults.transition fixo, a lista da marca nunca é usada: só faz sentido se for igual
+          if (j.success && j.data.defaults.transition) assert.deepEqual(b.data.motion.transitions, [j.data.defaults.transition], "defaults.transition anula motion.transitions");
         }
         const fams = fontPlan(m.brand).map((f) => f.family);
         assert.equal(fams.length, 2);

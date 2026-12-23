@@ -1,7 +1,7 @@
 {
   "name": "dark/brasa",
   "kind": "style",
-  "description": "Preto quente, âmbar e vermelho queimado, gradiente escuro, push-in lento, fade longo, serifa seca, trilha calma com pulso. Poeira quente: dark3d env poeira com lightColor âmbar.",
+  "description": "Preto quente, âmbar e vermelho queimado, gradiente escuro, aproximação lenta, fade alternando com leak, serifa seca, trilha calma (pad e piano). Poeira quente: dark3d env poeira com lightColor âmbar.",
   "job": {
     "pace": "calm",
     "music": {
@@ -20,8 +20,7 @@
       "vignette": true
     },
     "defaults": {
-      "camera": "push",
-      "transition": "fade",
+      "camera": "in",
       "background": {
         "type": "gradient",
         "colors": [

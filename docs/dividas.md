@@ -12,6 +12,10 @@ máquina específica ou decisão de negócio. Cada item diz o que falta e quem r
   teste com symlink em `audio.test.ts`, pulado onde não dá para criar symlink): conferidos no Linux, sem execução real
   no Windows (junction na pasta do plugin).
 
+- Vozes das receitas `dark/misterio` (`pm_santa`) e `dark/explicacao` (`pf_dora`), 0.10.27: escolhidas pela descrição
+  do Kokoro, sem ouvir (a nuvem do mutirão não roda o Kokoro). Falta ouvir uma amostra de cada (`pnpm video voice`
+  num job de teste) e confirmar que `pm_santa` soa grave o bastante para mistério; se não, trocar o `voiceId` na receita.
+
 ## Credenciais e contas externas (Marcus)
 
 - `FREESOUND_TOKEN`: sem ele o `audio:search --type sfx` depende só do Openverse anônimo, que tem limite baixo

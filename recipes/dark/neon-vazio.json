@@ -1,7 +1,7 @@
 {
   "name": "dark/neon-vazio",
   "kind": "style",
-  "description": "Quase preto violeta, magenta e violeta em contraluz, grade no chão, órbita lenta, glitch curto nas transições, grotesca com mono, trilha synth lenta.",
+  "description": "Quase preto violeta, magenta e violeta em contraluz, grade no chão, órbita lenta, glitch curto nas transições, grotesca com mono, trilha synth (tech) lenta.",
   "job": {
     "pace": "normal",
     "music": {
@@ -71,8 +71,7 @@
     "motion": {
       "energy": "normal",
       "transitions": [
-        "glitch",
-        "fade"
+        "glitch"
       ]
     },
     "audio": {
