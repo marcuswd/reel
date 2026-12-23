@@ -105,7 +105,13 @@ export const Pill: React.FC<{ children: React.ReactNode; bg?: string; color?: st
         fontWeight: 800,
         fontSize: size,
         boxShadow: `0 ${size * 0.3}px ${size * 0.8}px ${hexA("#000000", 0.25)}`,
-        whiteSpace: "nowrap",
+        // texto longo quebra em linhas (equilibradas) em vez de passar da zona segura
+        whiteSpace: "normal",
+        textAlign: "center",
+        textWrap: "balance",
+        lineHeight: 1.15,
+        maxWidth: "100%",
+        boxSizing: "border-box",
         ...style,
       }}
     >
