@@ -111,7 +111,7 @@ Regras de montagem:
   30 a 60 s cada), pare e espere a aprovação; depois o texto completo na mesma tabela.
 - Estrutura: gancho (0 a 3 s), promessa e contexto (10 a 25 s), capítulos com mini gancho no início de cada um, a
   virada no penúltimo, fecho de 15 a 25 s (resumo em uma frase, pergunta, `cta`). Cerca de 2,6 palavras por segundo
-  (5 min dão uns 780 palavras) e 5 a 8 cenas por minuto.
+  (5 min dão umas 780 palavras) e 5 a 8 cenas por minuto.
 - Na tabela, cada capítulo abre com uma linha `capitulo` (`tela`: `Título // subtítulo opcional`): o `dark-plan` faz
   uma cena `dark3d` `vazio` com "Capítulo N" e marca `chapter`. No `PUBLICAR.md` do 16:9 saem as marcações de tempo
   para a descrição do YouTube (0:00 na abertura); a pendência avisa se faltar o mínimo do YouTube (3 capítulos, 10 s

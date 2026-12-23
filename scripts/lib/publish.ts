@@ -1,6 +1,7 @@
 // PUBLICAR.md da entrega: título, descrição pronta para colar, hashtags e checklist por plataforma. Puro.
 // Texto de plataforma muda com o tempo: o checklist é genérico, sem nomes de botão nem limites, numa tabela só.
 import type { FormatKey, Job } from "../../src/core/schema.ts";
+import { stripMarks } from "../../src/core/timeline.ts";
 
 export type PublishInput = {
   job: Job;
@@ -14,7 +15,7 @@ export type PublishInput = {
   credits: boolean;
   /** a entrega tem legenda em arquivo (.srt/.vtt) */
   subtitles: boolean;
-  /** chaves `_publish.*` sem tradução neste idioma (saem no idioma original) */
+  /** chaves `_publish.*` (e `<id>.chapter` no 16:9) sem tradução neste idioma (saem no idioma original) */
   untranslated?: string[];
   /** capítulos (cenas com `chapter`) e onde começam no 16:9, em segundos */
   chapters?: Chapter[];
@@ -46,7 +47,7 @@ export const CHAPTER_MIN = { count: 3, seconds: 10 } as const;
  * `intro`), em ordem, e o que falta para o YouTube aceitar (`problems`).
  */
 export const chapterLines = (chapters: Chapter[], intro: string, total?: number) => {
-  const list = [...chapters].sort((a, b) => a.seconds - b.seconds).map((c) => ({ title: c.title.trim(), seconds: Math.floor(c.seconds) }));
+  const list = [...chapters].sort((a, b) => a.seconds - b.seconds).map((c) => ({ title: stripMarks(c.title).trim(), seconds: Math.floor(c.seconds) }));
   if (!list.length) return { lines: [] as string[], problems: [] as string[] };
   if (list[0].seconds >= 1) list.unshift({ title: intro, seconds: 0 });
   list[0].seconds = 0;

@@ -626,7 +626,7 @@ const main = async () => {
         const text = buildPublish({
           job: pr.job, formats: pickFormats(slug), recipe: existsSync(join(ws().dir, "recipe.json")), voiced: Object.keys(pr.voice).length > 0,
           credits: existsSync(join(dir, "CREDITOS.md")), subtitles: plan.captions.length > 0 && (mode === "file" || mode === "both"),
-          untranslated: applyI18n(loadJob(), lang).missing.filter((k) => k.startsWith("_publish.")),
+          untranslated: applyI18n(loadJob(), lang).missing.filter((k) => k.startsWith("_publish.") || (pickFormats(slug).includes("16:9") && k.endsWith(".chapter"))),
           chapters, total: long.total / long.fps,
         });
         if (text) {

@@ -126,6 +126,8 @@ describe("capítulos do vídeo longo (16:9)", () => {
     const short = chapterLines([{ title: "A", seconds: 0 }, { title: "B", seconds: 5 }, { title: "C", seconds: 30 }, { title: "D", seconds: 55 }], "Abertura", 60);
     assert.match(short.problems[0], /menos de 10 s.*"A".*"D"/);
     assert.deepEqual(chapterLines([], "Abertura"), { lines: [], problems: [] });
+    // destaque [colchetes] da tela não vai para a descrição
+    assert.deepEqual(chapterLines([{ title: "A [luz] acaba", seconds: 0 }, { title: "B", seconds: 20 }, { title: "C", seconds: 40 }], "Abertura", 60).lines[0], "0:00 A luz acaba");
   });
   test("PUBLICAR.md: capítulos na descrição só com 16:9; pendência quando o YouTube não aceitaria", () => {
     const chapters = [{ title: "Luz", seconds: 12 }, { title: "Fundo", seconds: 40 }, { title: "Vida", seconds: 70 }];
