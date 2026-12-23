@@ -280,13 +280,20 @@ const fetchOutlineFont = (url: string) => {
  */
 const useOutlineFont = (url: string | undefined) => {
   const [state, setState] = useState<{ url: string; font: OutlineFont | null } | null>(null);
-  useEffect(() => {
+  const held = useRef<number | null>(null);
+  // layout effect: o pedido de espera sai antes da primeira pintura
+  useLayoutEffect(() => {
     if (!url) return;
     let live = true;
     const handle = delayRender(`contorno da fonte ${url}`);
-    fetchOutlineFont(url).then((f) => { if (live) setState({ url, font: f }); continueRender(handle); });
-    return () => { live = false; continueRender(handle); };
+    held.current = handle;
+    fetchOutlineFont(url).then((f) => { if (live) setState({ url, font: f }); });
+    return () => { live = false; if (held.current === handle) { held.current = null; continueRender(handle); } };
   }, [url]);
+  // libera só depois de a fonte entrar na árvore (o canvas 3D já montou com o título)
+  useLayoutEffect(() => {
+    if (state && state.url === url && held.current !== null) { continueRender(held.current); held.current = null; }
+  }, [state, url]);
   if (!url) return null;
   return state?.url === url ? state.font : undefined;
 };
