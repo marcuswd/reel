@@ -2,7 +2,7 @@
 
 ## 0.10.17 (2026-12-23)
 
-- Cena `dark3d`: a poeira dá a volta. Antes o grupo de partículas andava inteiro e saía da tela (corredor em uns 17 s, poeira em uns 30 s), deixando a cena vazia. Agora cada ponto é deslocado dentro da caixa de origem e volta pelo outro lado, com cor RGBA por vértice que apaga o ponto (cor e alfa) perto das faces dos eixos que andam, para a volta não aparecer como salto. A oscilação lateral segue sem volta. No começo da cena as posições são as mesmas; o brilho médio cai menos de 10% (pontos perto das faces). Conta em `wrapParticles` (`src/core/dark3d.ts`), com teste.
+- Cena `dark3d`: a poeira dá a volta. Antes o grupo de partículas andava inteiro e saía da tela (corredor em uns 17 s, poeira em uns 30 s), deixando a cena vazia. Agora cada ponto é deslocado dentro da caixa de origem e volta pelo outro lado, com alfa por vértice que apaga o ponto perto das faces dos eixos que andam, para a volta não aparecer como salto. A oscilação lateral segue sem volta. No começo da cena as posições são as mesmas; o brilho médio cai menos de 10% (pontos perto das faces). Conta em `wrapParticles` (`src/core/dark3d.ts`), com teste.
 
 ## 0.10.15 (2026-12-23)
 

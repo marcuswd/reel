@@ -63,8 +63,8 @@ const Ribs: React.FC<{ bars: ReturnType<typeof ribBars>; offset: number }> = ({ 
 /**
  * Pontos de poeira (uma chamada de desenho só), brilho por sprite redondo aditivo. O deslocamento `shift` é
  * aplicado ponto a ponto dentro da caixa `box` nos eixos `axes` (dá a volta), então a poeira não acaba em cena
- * longa; a cor RGBA por vértice apaga cor e alfa do ponto perto das faces (só o RGB não bastaria: o alfa ainda
- * escureceria um `background` atrás do canvas transparente).
+ * longa; o alfa por vértice (cor RGBA, RGB = 1) apaga o ponto perto das faces: com SRC_ALPHA na mistura aditiva
+ * a cor cai junto, e o ponto apagado não escurece um `background` atrás do canvas transparente.
  */
 const Dust: React.FC<{ positions: Float32Array; box: WrapBox; axes: readonly [boolean, boolean, boolean]; shift: readonly [number, number, number]; size: number; color: string; tex: THREE.Texture; opacity: number }> = ({ positions, box, axes, shift, size, color, tex, opacity }) => {
   const geo = useMemo(() => {
@@ -80,7 +80,7 @@ const Dust: React.FC<{ positions: Float32Array; box: WrapBox; axes: readonly [bo
   const ca = geo.getAttribute("color") as THREE.BufferAttribute;
   (pa.array as Float32Array).set(w.positions);
   const col = ca.array as Float32Array;
-  for (let i = 0; i < w.brightness.length; i++) col[i * 4] = col[i * 4 + 1] = col[i * 4 + 2] = col[i * 4 + 3] = w.brightness[i];
+  for (let i = 0; i < w.brightness.length; i++) { col[i * 4] = col[i * 4 + 1] = col[i * 4 + 2] = 1; col[i * 4 + 3] = w.brightness[i]; }
   pa.needsUpdate = true;
   ca.needsUpdate = true;
   return (
