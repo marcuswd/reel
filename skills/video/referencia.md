@@ -26,7 +26,12 @@ que fogem do visual de slide:
   `rotation` -2 a 2 rad/s, `moons` 0 a 4, `count` = estrelas; ignora `speed`, `size` e `drift`) | `monolitos` (duas fileiras de blocos escuros com
   aresta de luz voltada para o corredor, andando para a câmera e dando a volta; `count` 1 a 200 blocos (padrão 24),
   `heightRange` [mín, máx] (padrão [2, 6]), `spacing` 1 a 20 (padrão 3,2), `emissiveEdge` (cor da aresta, padrão
-  `lightColor`), `speed`; ignora `size` e `drift`). Comuns: `seed` (inteiro, mesmo valor dá o mesmo quadro),
+  `lightColor`), `speed`; ignora `size` e `drift`) | `linha-do-tempo` (trilho de luz em diagonal com um marco por item,
+  abaixo do texto; a câmera sai do marco anterior e para no marco em foco, que acende; `marks` [{ `label` }] 1 a 24
+  (sem `marks`, 5 marcos sem rótulo), `focusIndex` (padrão o último), `spacing` 1 a 20 (padrão 3), `speed` (chega no foco
+  em 1/(0,8 x speed) s, 2,5 s no padrão; 0 já começa no foco); rótulos curtos (datas, até uns 14 caracteres em 9:16, senão
+  encostam no vizinho), em 2D na fonte do corpo, somem perto da borda, traduzíveis em
+  `<id>.marks.N.label`). Comuns: `seed` (inteiro, mesmo valor dá o mesmo quadro),
   `lightColor`, `fogDensity` 0 a 1, `speed` 0 a 10. `count` vai até 19000 (acima é cortado); a poeira
   dá a volta, então serve para cena longa. **Texto:** `eyebrow` (linha pequena), `title`
   (destaque) e `text`. Com `title`, o `text` vira subtítulo menor e mais apagado; só com `text` (sem `title`), ele

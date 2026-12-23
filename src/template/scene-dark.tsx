@@ -5,8 +5,8 @@ import { ThreeCanvas } from "@remotion/three";
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
-import { clamp, useLayout } from "../core/context";
-import { DARK_DEFAULTS as D, clampCount, flicker, monolithDepth, monolithLayout, monolithRise, monolithZ, moonPositions, particlePositions, planetDistance, planetSurface, ribBars, spreadBox, travel, wrapParticles, type WrapBox } from "../core/dark3d";
+import { clamp, fontStack, useBrand, useLayout } from "../core/context";
+import { DARK_DEFAULTS as D, clampCount, flicker, monolithDepth, edgeFade, projectPoint, timelineCursor, timelineFocus, timelineMarks, timelinePoint, TIMELINE_ANGLE, monolithLayout, monolithRise, monolithZ, moonPositions, particlePositions, planetDistance, planetSurface, ribBars, spreadBox, travel, wrapParticles, type WrapBox } from "../core/dark3d";
 import { Eyebrow, Words, autoSize } from "../core/text";
 import { SceneBg, useIn, type Of } from "./scenes-extra";
 import { Safe } from "./ui";
@@ -221,10 +221,54 @@ const Monoliths: React.FC<{ seed: number; count: number; heightRange: readonly [
   );
 };
 
+/** Linha do tempo: trilho de luz em diagonal, um marco por item; o marco em foco acende, os outros ficam apagados. */
+const FOV = 62;
+const TimelineRail: React.FC<{ count: number; focus: number; cursor: number; spacing: number; vertical: boolean; color: string; tex: THREE.Texture; fadeIn: number; pulse: number }> = ({ count, focus, cursor, spacing, vertical, color, tex, fadeIn, pulse }) => {
+  const a = timelinePoint(-1.5, cursor, spacing, vertical);
+  const b = timelinePoint(count + 1.5, cursor, spacing, vertical);
+  const mid: [number, number, number] = [(a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2];
+  const len = Math.hypot(b[0] - a[0], b[2] - a[2]);
+  return (
+    <>
+      {/* trilho: filete de luz e um halo largo e fraco por baixo */}
+      <mesh position={mid} rotation={[0, TIMELINE_ANGLE, 0]}>
+        <boxGeometry args={[len, 0.03, 0.03]} />
+        <meshBasicMaterial color={color} transparent opacity={0.7 * fadeIn} toneMapped={false} />
+      </mesh>
+      <group position={[mid[0], mid[1] - 0.01, mid[2]]} rotation={[0, TIMELINE_ANGLE, 0]}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[len, 0.5]} />
+          <meshBasicMaterial color={color} transparent opacity={0.08 * fadeIn} toneMapped={false} depthWrite={false} blending={THREE.AdditiveBlending} />
+        </mesh>
+      </group>
+      {Array.from({ length: count }, (_, i) => {
+        const p = timelinePoint(i, cursor, spacing, vertical);
+        const on = i === focus ? Math.max(0, 1 - Math.abs(cursor - focus)) : 0;
+        const past = i < focus;
+        return (
+          <group key={i} position={p}>
+            {/* marco: coluna fina que sobe do trilho e um nó */}
+            <mesh position={[0, 0.35, 0]}>
+              <boxGeometry args={[0.025, 0.7, 0.025]} />
+              <meshBasicMaterial color={color} transparent opacity={(past ? 0.45 : 0.25 + 0.6 * on) * fadeIn} toneMapped={false} />
+            </mesh>
+            <mesh>
+              <octahedronGeometry args={[0.12 + 0.08 * on, 0]} />
+              <meshStandardMaterial color="#1a222b" emissive={color} emissiveIntensity={past ? 0.6 : 0.3 + 1.7 * on} metalness={0.2} roughness={0.5} />
+            </mesh>
+            {on > 0.01 ? <Glow tex={tex} color={color} position={[0, 0, 0]} scale={(2.2 + 0.3 * pulse) * on} opacity={0.8 * on * fadeIn} /> : null}
+          </group>
+        );
+      })}
+    </>
+  );
+};
+
 export const Dark3DScene: React.FC<{ scene: Of<"dark3d"> }> = ({ scene }) => {
   const { width, height, fps } = useVideoConfig();
   const { u, vertical } = useLayout();
   const frame = useCurrentFrame();
+  const brand = useBrand();
   const t0 = useIn();
   const env = scene.env;
   const d = D[env];
@@ -257,6 +301,11 @@ export const Dark3DScene: React.FC<{ scene: Of<"dark3d"> }> = ({ scene }) => {
   const box = spreadBox(spread);
   const box2 = spreadBox(spread, -6);
   const t = frame / fps;
+  const TL = D["linha-do-tempo"];
+  const tlMarks = env === "linha-do-tempo" ? timelineMarks(scene.marks, TL.marks) : [];
+  const tlFocus = timelineFocus(Math.max(1, tlMarks.length), scene.focusIndex);
+  const tlCursor = timelineCursor(frame, fps, speed, tlFocus);
+  const tlSpacing = scene.spacing ?? TL.spacing;
 
   let world: React.ReactNode;
   if (env === "corredor") {
@@ -282,6 +331,13 @@ export const Dark3DScene: React.FC<{ scene: Of<"dark3d"> }> = ({ scene }) => {
         <Monoliths seed={seed} count={scene.count ?? M.count} heightRange={scene.heightRange ?? M.heightRange} spacing={scene.spacing ?? M.spacing}
           edge={scene.emissiveEdge ?? light} travel={travel(frame, fps, speed)} fadeIn={fadeIn} />
         <Glow tex={tex} color={light} position={[0, 0.5, -Math.min(60, monolithDepth(scene.count ?? M.count, scene.spacing ?? M.spacing) * 0.7)]} scale={10 + 1.5 * fl} opacity={0.55 * fadeIn} />
+      </>
+    );
+  } else if (env === "linha-do-tempo") {
+    world = (
+      <>
+        <TimelineRail count={tlMarks.length} focus={tlFocus} cursor={tlCursor} spacing={tlSpacing} vertical={vertical} color={light} tex={tex} fadeIn={fadeIn} pulse={fl} />
+        <Glow tex={tex} color={light} position={[0, 0.5, -30]} scale={16 + 2 * fl} opacity={0.35 * fadeIn} />
       </>
     );
   } else if (env === "planeta") {
@@ -312,7 +368,7 @@ export const Dark3DScene: React.FC<{ scene: Of<"dark3d"> }> = ({ scene }) => {
   return (
     <AbsoluteFill style={{ backgroundColor: D.bg }}>
       {scene.background ? <SceneBg scene={scene} /> : null}
-      <ThreeCanvas width={width} height={height} camera={{ fov: 62, position: [0, 0, 0], near: 0.1, far: 400 }} gl={{ antialias: true, preserveDrawingBuffer: true, alpha: true }}>
+      <ThreeCanvas width={width} height={height} camera={{ fov: FOV, position: [0, 0, 0], near: 0.1, far: 400 }} gl={{ antialias: true, preserveDrawingBuffer: true, alpha: true }}>
         <fogExp2 attach="fog" args={[D.bg, fog]} />
         {env === "planeta" ? (
           <>
@@ -331,6 +387,23 @@ export const Dark3DScene: React.FC<{ scene: Of<"dark3d"> }> = ({ scene }) => {
       </ThreeCanvas>
       {/* vinheta: escurece as bordas para o texto e o brilho respirarem */}
       <AbsoluteFill style={{ background: "radial-gradient(ellipse at center, rgba(7,9,13,0) 45%, rgba(7,9,13,0.75) 100%)" }} />
+      {env === "linha-do-tempo"
+        ? tlMarks.map((m, i) => {
+            if (!m.label) return null;
+            const pt = timelinePoint(i, tlCursor, tlSpacing, vertical);
+            const s = projectPoint(pt, FOV, width, height);
+            const edge = edgeFade(s.x, width);
+            if (!s.visible || edge <= 0) return null;
+            const on = i === tlFocus ? Math.max(0, 1 - Math.abs(tlCursor - tlFocus)) : 0;
+            const near = Math.max(0, 1 - Math.abs(i - tlCursor) / 2.5);
+            const size = (vertical ? 40 : 34) * u * Math.max(0.75, 8 / s.depth) * (1 + 0.35 * on);
+            return (
+              <div key={i} style={{ position: "absolute", left: s.x, top: s.y + 22 * u, transform: "translateX(-50%)", whiteSpace: "nowrap", fontFamily: fontStack(brand.fonts.body.family), fontWeight: on > 0.5 ? 700 : 500, fontSize: size, color: on > 0.5 ? light : D.text, opacity: (0.35 + 0.65 * Math.max(on, near * 0.6)) * fadeIn * edge, textShadow: "0 2px 16px rgba(0,0,0,0.9)" }}>
+                {m.label}
+              </div>
+            );
+          })
+        : null}
       {hasHead ? (
         <Safe justify="center" align="center">
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", width: vertical ? "100%" : big ? "80%" : "62%" }}>

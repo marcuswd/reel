@@ -133,6 +133,13 @@ export const checkJob = (rawJob: unknown, rawBrand: unknown, disk: Disk, slug: s
       if (sc.duration !== undefined) warnings.push(`job.json: scenes.${i} (${sc.id}).pause: ignorada porque a cena tem duration`);
       else if (sc.type === "media" && typeof sc.media !== "string" && sc.media.muted === false) warnings.push(`job.json: scenes.${i} (${sc.id}).pause: a cena toca o áudio do vídeo; a pausa estende o clipe (confira se ele dura isso)`);
     });
+    // linha do tempo: marco em foco fora da lista cai no último
+    job.scenes.forEach((sc, i) => {
+      if (sc.type !== "dark3d" || sc.env !== "linha-do-tempo") return;
+      const n = sc.marks?.length ?? 0;
+      if (!n) warnings.push(`job.json: scenes.${i} (${sc.id}).marks: linha do tempo sem marcos; saem 5 marcos sem rótulo`);
+      else if (sc.focusIndex !== undefined && sc.focusIndex >= n) warnings.push(`job.json: scenes.${i} (${sc.id}).focusIndex: ${sc.focusIndex} passa do último marco (${n - 1}); vai o último`);
+    });
     // PUBLICAR.md (job com publish ou de receita): o que falta preencher
     const recipe = disk.job("recipe.json");
     if (job.publish || recipe) {

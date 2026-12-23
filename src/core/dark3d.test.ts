@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { MAX_PARTICLES, MONOLITH_MIN_DEPTH, clampCount, flicker, monolithDepth, monolithLayout, monolithRise, monolithZ, moonPositions, mulberry32, particlePositions, planetDistance, planetSurface, ribBars, spreadBox, travel, wrapParticles } from "./dark3d";
+import { edgeFade, MAX_MARKS, MAX_PARTICLES, MONOLITH_MIN_DEPTH, projectPoint, timelineCursor, timelineFocus, timelineMarks, timelinePoint, clampCount, flicker, monolithDepth, monolithLayout, monolithRise, monolithZ, moonPositions, mulberry32, particlePositions, planetDistance, planetSurface, ribBars, spreadBox, travel, wrapParticles } from "./dark3d";
+import * as THREE from "three";
 import { jobSchema } from "./schema";
 import { props } from "./testing";
-import { planTimeline, readingSeconds, sceneWords } from "./timeline";
+import { planTimeline, readingSeconds, sceneTexts, sceneWords } from "./timeline";
 
 const job = (scene: Record<string, unknown>) => ({ slug: "t", brand: "t", scenes: [{ id: "d", type: "dark3d", ...scene }] });
 
@@ -15,7 +16,7 @@ describe("dark3d: schema", () => {
   });
   test("env é obrigatório e fechado; cor e limites são validados", () => {
     assert.equal(jobSchema.safeParse(job({})).success, false);
-    assert.equal(jobSchema.safeParse(job({ env: "linha-do-tempo" })).success, false);
+    assert.equal(jobSchema.safeParse(job({ env: "oceano" })).success, false);
     assert.equal(jobSchema.safeParse(job({ env: "vazio", lightColor: "ciano" })).success, false);
     assert.equal(jobSchema.safeParse(job({ env: "vazio", ribs: 0 })).success, false);
     assert.equal(jobSchema.safeParse(job({ env: "vazio", count: -1 })).success, false);
@@ -225,5 +226,77 @@ describe("dark3d: monolitos", () => {
     }
     assert.ok(Math.abs(monolithZ(-10, 0, depth) - monolithZ(-10, depth, depth)) < 1e-9);
     assert.ok(Math.abs(monolithZ(-10, 0, depth) - -10) < 1e-9);
+  });
+});
+
+describe("dark3d: linha-do-tempo", () => {
+  test("schema aceita marcos e foco; limites validados", () => {
+    const marks = [{ label: "1969" }, { label: "1991" }, {}];
+    assert.equal(jobSchema.safeParse(job({ env: "linha-do-tempo", marks, focusIndex: 1, spacing: 4 })).success, true);
+    assert.equal(jobSchema.safeParse(job({ env: "linha-do-tempo" })).success, true);
+    assert.equal(jobSchema.safeParse(job({ env: "linha-do-tempo", marks: [] })).success, false);
+    assert.equal(jobSchema.safeParse(job({ env: "linha-do-tempo", marks: Array.from({ length: 25 }, () => ({})) })).success, false);
+    assert.equal(jobSchema.safeParse(job({ env: "linha-do-tempo", focusIndex: -1 })).success, false);
+  });
+  test("marcos: os do job (até 24) ou o padrão sem rótulo; foco padrão é o último, fora da lista cai nas pontas", () => {
+    assert.equal(timelineMarks(undefined, 5).length, 5);
+    assert.equal(timelineMarks([{ label: "a" }], 5).length, 1);
+    assert.equal(timelineMarks(Array.from({ length: 40 }, () => ({})), 5).length, MAX_MARKS);
+    assert.equal(timelineFocus(5, undefined), 4);
+    assert.equal(timelineFocus(5, 2), 2);
+    assert.equal(timelineFocus(5, 9), 4);
+    assert.equal(timelineFocus(1, undefined), 0);
+  });
+  test("cursor sai do marco anterior e chega no foco em 1/(0,8*speed) s, sem voltar", () => {
+    const fps = 30;
+    assert.equal(timelineCursor(0, fps, 0.5, 3), 2);
+    assert.equal(timelineCursor(fps * 2.5, fps, 0.5, 3), 3);
+    assert.equal(timelineCursor(fps * 10, fps, 0.5, 3), 3);
+    assert.equal(timelineCursor(10, fps, 0, 3), 3);
+    let prev = -Infinity;
+    for (let f = 0; f <= 90; f++) {
+      const c = timelineCursor(f, fps, 0.5, 3);
+      assert.ok(c >= prev - 1e-12, `quadro ${f}`);
+      prev = c;
+    }
+  });
+  test("marco no cursor fica no centro horizontal da tela; os seguintes vão para a direita e para o fundo", () => {
+    for (const [w, h, vertical] of [[1920, 1080, false], [1080, 1920, true]] as const) {
+      const on = projectPoint(timelinePoint(3, 3, 3, vertical), 62, w, h);
+      assert.ok(on.visible);
+      assert.ok(Math.abs(on.x - w / 2) < 1e-6, `${w}x${h}: ${on.x}`);
+      assert.ok(on.y > h / 2, "abaixo do centro (o texto fica no meio)");
+      const next = timelinePoint(4, 3, 3, vertical);
+      const here = timelinePoint(3, 3, 3, vertical);
+      assert.ok(next[0] > here[0] && next[2] < here[2]);
+      assert.ok(projectPoint(next, 62, w, h).x > on.x);
+    }
+  });
+  test("projeção: atrás da câmera não aparece; ponto no eixo cai no centro", () => {
+    assert.equal(projectPoint([0, 0, 1], 62, 1920, 1080).visible, false);
+    const c = projectPoint([0, 0, -5], 62, 1920, 1080);
+    assert.deepEqual([c.x, c.y, c.visible], [960, 540, true]);
+  });
+  test("projeção bate com a PerspectiveCamera do three em ponto fora do eixo", () => {
+    for (const [w, h] of [[1920, 1080], [1080, 1920]]) {
+      const cam = new THREE.PerspectiveCamera(62, w / h, 0.1, 400);
+      cam.updateMatrixWorld();
+      for (const p of [[2.3, -1.9, -8], [-4, 1.2, -12.5]] as const) {
+        const v = new THREE.Vector3(...p).project(cam);
+        const r = projectPoint(p, 62, w, h);
+        assert.ok(Math.abs(r.x - (v.x + 1) * w / 2) < 1e-6 && Math.abs(r.y - (1 - v.y) * h / 2) < 1e-6, `${w}x${h} ${p}`);
+      }
+    }
+  });
+  test("rótulo some perto da borda em vez de aparecer cortado", () => {
+    assert.equal(edgeFade(960, 1920), 1);
+    assert.equal(edgeFade(0, 1920), 0);
+    assert.equal(edgeFade(-50, 1920), 0);
+    assert.equal(edgeFade(1920, 1920), 0);
+    assert.ok(edgeFade(100, 1920) > 0 && edgeFade(100, 1920) < 1);
+  });
+  test("rótulos contam no tempo de leitura", () => {
+    const s = jobSchema.parse(job({ env: "linha-do-tempo", title: "x", marks: [{ label: "Ideia" }, { label: "Protótipo" }] })).scenes[0];
+    assert.deepEqual(sceneTexts(s).filter(Boolean), ["x", "Ideia", "Protótipo"]);
   });
 });

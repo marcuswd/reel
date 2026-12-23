@@ -44,6 +44,7 @@ export const extractStrings = (job: Job) => {
     if (s.type === "list") s.items.forEach((t, i) => (out[`${s.id}.items.${i}`] = t));
     if (s.type === "split") (s.bullets ?? []).forEach((t, i) => (out[`${s.id}.bullets.${i}`] = t));
     if (s.type === "chart") s.items.forEach((it, i) => (out[`${s.id}.items.${i}.label`] = it.label));
+    if (s.type === "dark3d") (s.marks ?? []).forEach((m, i) => m.label && (out[`${s.id}.marks.${i}.label`] = m.label));
     if (s.type === "map") s.points.forEach((pt, i) => pt.label && (out[`${s.id}.points.${i}.label`] = pt.label));
     if (s.type === "stats")
       s.items.forEach((it, i) => {

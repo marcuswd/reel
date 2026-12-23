@@ -99,8 +99,20 @@ describe("check", () => {
   test("dark3d: cena válida passa; env inválido aponta o campo", () => {
     const ok = checkJob(job([{ id: "a", type: "dark3d", env: "corredor", title: "x" }]), brand, disk(), "promo");
     assert.deepEqual(ok.errors, []);
-    const bad = checkJob(job([{ id: "a", type: "dark3d", env: "linha-do-tempo" }]), brand, disk(), "promo");
+    const bad = checkJob(job([{ id: "a", type: "dark3d", env: "oceano" }]), brand, disk(), "promo");
     assert.match(bad.errors[0], /^job\.json: scenes\.0\.env: /);
+  });
+  test("linha do tempo: avisa sem marcos e com foco fora da lista", () => {
+    const r = checkJob(job([
+      { id: "a", type: "dark3d", env: "linha-do-tempo" },
+      { id: "b", type: "dark3d", env: "linha-do-tempo", marks: [{ label: "x" }, { label: "y" }], focusIndex: 5 },
+      { id: "c", type: "dark3d", env: "linha-do-tempo", marks: [{ label: "x" }], focusIndex: 0 },
+    ]), brand, disk(), "promo");
+    assert.deepEqual(r.errors, []);
+    const tl = r.warnings.filter((w) => /marks|focusIndex/.test(w));
+    assert.equal(tl.length, 2);
+    assert.match(tl[0], /scenes\.0 \(a\)\.marks/);
+    assert.match(tl[1], /scenes\.1 \(b\)\.focusIndex: 5 passa do último marco \(1\)/);
   });
   test("pausa: avisa com duration e em vídeo com áudio próprio", () => {
     const r = checkJob(job([
