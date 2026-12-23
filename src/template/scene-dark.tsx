@@ -273,17 +273,22 @@ const fetchOutlineFont = (url: string) => {
     outlineFonts.set(url, fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`HTTP ${r.status}`)))).then(parseFont).catch((e) => { console.warn("contorno da fonte", url, e); return null; }));
   return outlineFonts.get(url)!;
 };
-/** Fonte do contorno do heading; segura o render até ler (falha: null, e a cena fica no texto 2D). */
+/**
+ * Fonte do contorno do heading: undefined enquanto lê, null se falhou (a cena fica no texto 2D). Segura o render até ler;
+ * a cena só monta o canvas 3D depois disso (o canvas só redesenha quando o quadro muda: título que chegasse depois
+ * do primeiro desenho sumiria). Muda a url (Studio): lê de novo.
+ */
 const useOutlineFont = (url: string | undefined) => {
-  const [font, setFont] = useState<OutlineFont | null>(null);
-  const [handle] = useState(() => (url ? delayRender(`contorno da fonte ${url}`) : null));
+  const [state, setState] = useState<{ url: string; font: OutlineFont | null } | null>(null);
   useEffect(() => {
-    if (!url || handle === null) return;
+    if (!url) return;
     let live = true;
-    fetchOutlineFont(url).then((f) => { if (live) setFont(f); continueRender(handle); });
-    return () => { live = false; };
-  }, [url, handle]);
-  return font;
+    const handle = delayRender(`contorno da fonte ${url}`);
+    fetchOutlineFont(url).then((f) => { if (live) setState({ url, font: f }); continueRender(handle); });
+    return () => { live = false; continueRender(handle); };
+  }, [url]);
+  if (!url) return null;
+  return state?.url === url ? state.font : undefined;
 };
 
 /** Extrusão em px (o grupo escala para o mundo). Frente sem luz, sem névoa e sem tone mapping (cor exata, legível); lateral escura que pega a luz da cena. */
@@ -424,7 +429,7 @@ export const Dark3DScene: React.FC<{ scene: Of<"dark3d"> }> = ({ scene }) => {
   const outline = useOutlineFont(scene.text3d && scene.title && head.outlines ? src(head.outlines) : undefined);
   const size3d = titleSize * (head.scale ?? 1);
   const title3d = useMemo(
-    () => (outline && scene.title && !missingGlyphs(outline, scene.title).length ? layoutTitle(outline, scene.title, { size: size3d, maxWidth: (width - 2 * pad.x) * boxRatio, uppercase: head.uppercase }) : null),
+    () => (outline && scene.title && !missingGlyphs(outline, head.uppercase ? scene.title.toUpperCase() : scene.title).length ? layoutTitle(outline, scene.title, { size: size3d, maxWidth: (width - 2 * pad.x) * boxRatio, uppercase: head.uppercase }) : null),
     [outline, scene.title, size3d, width, pad.x, boxRatio, head.uppercase],
   );
   const centerY = pad.top + (height - pad.top - pad.bottom) / 2;
@@ -432,6 +437,7 @@ export const Dark3DScene: React.FC<{ scene: Of<"dark3d"> }> = ({ scene }) => {
   return (
     <AbsoluteFill style={{ backgroundColor: D.bg }}>
       {scene.background ? <SceneBg scene={scene} /> : null}
+      {outline === undefined ? null : (
       <ThreeCanvas width={width} height={height} camera={{ fov: FOV, position: [0, 0, 0], near: 0.1, far: 400 }} gl={{ antialias: true, preserveDrawingBuffer: true, alpha: true }}>
         <fogExp2 attach="fog" args={[D.bg, fog]} />
         {env === "planeta" ? (
@@ -450,6 +456,7 @@ export const Dark3DScene: React.FC<{ scene: Of<"dark3d"> }> = ({ scene }) => {
         {world}
         {title3d ? <Title3D title={title3d} size={size3d} perPx={place.perPx} dist={place.dist} y={place.y} frame={frame} fps={fps} start={t0 + 4} front={D.text} hl={brand.colors.highlight} light={light} /> : null}
       </ThreeCanvas>
+      )}
       {/* vinheta: escurece as bordas para o texto e o brilho respirarem */}
       <AbsoluteFill style={{ background: "radial-gradient(ellipse at center, rgba(7,9,13,0) 45%, rgba(7,9,13,0.75) 100%)" }} />
       {env === "linha-do-tempo"
@@ -469,7 +476,7 @@ export const Dark3DScene: React.FC<{ scene: Of<"dark3d"> }> = ({ scene }) => {
             );
           })
         : null}
-      {hasHead && title3d ? (
+      {outline === undefined ? null : hasHead && title3d ? (
         <>
           {/* com o título 3D no centro, sobretítulo acima e texto abaixo, pela altura do bloco 3D */}
           {scene.eyebrow ? (

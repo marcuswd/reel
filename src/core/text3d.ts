@@ -31,13 +31,16 @@ export const missingGlyphs = (font: OutlineFont, text: string): string[] =>
   [...new Set([...text.replace(/[[\]\s]/g, "")])].filter((c) => font.charToGlyph(c).index === 0);
 
 type Word = { word: string; hl: boolean };
+/** Vão entre palavras, em em: o mesmo `columnGap` do texto 2D (`Words`), para a quebra sair igual. */
+export const WORD_GAP = 0.25;
+const lineWidth = (font: OutlineFont, words: Word[], size: number) =>
+  words.reduce((a, w) => a + font.getAdvanceWidth(w.word, size), 0) + Math.max(0, words.length - 1) * WORD_GAP * size;
 /** Quebra gulosa por palavra na largura dada (px); palavra maior que a largura fica sozinha na linha. */
 export const wrapWords = (font: OutlineFont, words: Word[], size: number, maxWidth: number): Word[][] => {
   const lines: Word[][] = [];
   let cur: Word[] = [];
   for (const w of words) {
-    const tryLine = [...cur, w].map((x) => x.word).join(" ");
-    if (cur.length && font.getAdvanceWidth(tryLine, size) > maxWidth) { lines.push(cur); cur = [w]; }
+    if (cur.length && lineWidth(font, [...cur, w], size) > maxWidth) { lines.push(cur); cur = [w]; }
     else cur.push(w);
   }
   if (cur.length) lines.push(cur);
@@ -63,10 +66,10 @@ export const layoutTitle = (font: OutlineFont, text: string, o: { size: number; 
   const asc = font.ascender / (font.ascender - font.descender);
   const base: PathCmd[] = [];
   const hl: PathCmd[] = [];
-  const space = font.getAdvanceWidth(" ", o.size);
+  const space = WORD_GAP * o.size;
   let width = 0;
   lines.forEach((line, i) => {
-    const lineW = font.getAdvanceWidth(line.map((w) => w.word).join(" "), o.size);
+    const lineW = lineWidth(font, line, o.size);
     width = Math.max(width, lineW);
     let x = -lineW / 2;
     const yDown = -height / 2 + i * lh + lh * asc;

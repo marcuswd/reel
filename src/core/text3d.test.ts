@@ -37,7 +37,11 @@ describe("título 3D: contorno pela fonte", () => {
   test("quebra na largura, colchetes viram destaque", () => {
     const t = layoutTitle(font, "O fundo do [mar profundo] guarda segredos", { size: 100, maxWidth: 900 });
     assert.ok(t.lines.length >= 2);
-    for (const l of t.lines) assert.ok(font.getAdvanceWidth(l, 100) <= 900 || !l.includes(" "));
+    // largura da linha com o vão do 2D (0,25 em entre palavras)
+    for (const l of t.lines) {
+      const ws = l.split(" ");
+      assert.ok(ws.reduce((a, w) => a + font.getAdvanceWidth(w, 100), 0) + (ws.length - 1) * 25 <= 900 || ws.length === 1);
+    }
     assert.ok(t.hl.length > 0 && t.base.length > 0);
     assert.ok(!t.lines.join(" ").includes("["));
     assert.ok(Math.abs(t.height - t.lines.length * 108) < 1e-6);
