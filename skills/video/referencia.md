@@ -60,7 +60,7 @@ o job a partir de um deles; troque os textos pelos do cliente e mantenha o ritmo
 
 - Duração por cena = tempo de leitura (ritmo `pace`) ou locução + respiro, arredondada aos tempos da música
   (`music.bpm` ou `brand.audio.bpm`). Todo corte cai no tempo. `src/core/timeline.ts` é a fonte única.
-- `music.mode`: `generate` (trilha original por código, sincronizada, climas upbeat/corporate/tech/calm/epic/drone (drone: cama grave sem bateria nem melodia, para voz)); cada clima tem 3 padrões, escolhidos com a melodia por `music.seed` (sem ela, sai do `slug`; `0` = padrão de antes): troque a semente se a trilha ficou parecida com a de outro vídeo),
+- `music.mode`: `generate` (trilha original por código, sincronizada, climas upbeat/corporate/tech/calm/epic/drone (drone: cama grave sem bateria nem melodia, para voz); cada clima tem 3 padrões, escolhidos com a melodia por `music.seed` (sem ela, sai do `slug`; `0` = padrão de antes): troque a semente se a trilha ficou parecida com a de outro vídeo),
   `file` (arquivo na pasta do job, ex.: baixado com `pnpm audio:get`) ou `none`. Com `file`, o crédito vai para o
   CREDITOS.md da entrega: `music.credit` ("Título" por Autor, licença, link) ou o credits.json/CREDITS.md da pasta da
   trilha (o `audio:get` grava); sem nenhum dos dois o `video check` avisa.

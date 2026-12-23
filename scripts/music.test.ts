@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync, readFileSync, statSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -52,20 +52,21 @@ const compare = (a: string, b: string) => {
   return { corr, chroma };
 };
 
-test("cada clima tem 3 padrões escolhidos pela semente; padrões diferentes soam diferentes; mesma semente, mesma trilha", { skip: !ready }, () => {
+test("cada clima tem 3 padrões escolhidos pela semente; padrões diferentes soam diferentes; mesma semente, mesma trilha", { skip: !ready }, (t) => {
   const dir = mkdtempSync(join(tmpdir(), "music-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
   for (const mood of ["upbeat", "corporate", "tech", "calm", "epic", "drone"]) {
-    const t = [0, 4, 5].map((s) => gen(dir, mood, s));
-    assert.deepEqual(t.map((x) => x.pattern), [0, 1, 2], mood);
+    const tr = [0, 4, 5].map((s) => gen(dir, mood, s));
+    assert.deepEqual(tr.map((x) => x.pattern), [0, 1, 2], mood);
     for (const [i, j] of [[0, 1], [1, 2], [0, 2]]) {
-      const c = compare(t[i].file, t[j].file);
+      const c = compare(tr[i].file, tr[j].file);
       // mesmo padrão com outra melodia fica acima de 0,89 de correlação e 0 de distância nas notas (medido)
       assert.ok(c.corr < 0.95 && c.chroma > 0.004, `${mood} ${i}x${j}: corr ${c.corr}, notas ${c.chroma}`);
     }
     if (mood === "corporate") {
       // antes desta mudança só o drone era determinístico (os outros usavam hash() do Python, que muda por processo)
-      const again = gen(mkdtempSync(join(tmpdir(), "music-")), mood, 4);
-      assert.deepEqual(readFileSync(again.file), readFileSync(t[1].file), `${mood}: não determinística`);
+      const again = gen(mkdirSync(join(dir, "de-novo"), { recursive: true }) ?? join(dir, "de-novo"), mood, 4);
+      assert.deepEqual(readFileSync(again.file), readFileSync(tr[1].file), `${mood}: não determinística`);
     }
   }
 });
