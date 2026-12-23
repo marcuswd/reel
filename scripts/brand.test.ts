@@ -1,0 +1,61 @@
+// brand new --from: site que responde 429 ganha uma nova tentativa; se persistir, sai o brand.json padrão com aviso.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createServer, type Server } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, describe, test } from "node:test";
+import { p } from "./lib/env.ts";
+
+const brand = (args: string[]) =>
+  new Promise<{ code: number | null; out: string }>((done) => {
+    const c = spawn(process.execPath, ["--import", "tsx", p("scripts", "brand.ts"), ...args], { cwd: p() });
+    let out = "";
+    c.stdout.on("data", (d) => (out += d));
+    c.stderr.on("data", (d) => (out += d));
+    c.on("close", (code) => done({ code, out }));
+  });
+
+const serve = (handler: (n: number) => { status: number; body?: string; headers?: Record<string, string> }) =>
+  new Promise<{ url: string; server: Server; hits: () => number }>((ok) => {
+    let n = 0;
+    const server = createServer((_req, res) => {
+      const r = handler(++n);
+      res.writeHead(r.status, { "content-type": "text/html", ...r.headers });
+      res.end(r.body ?? "");
+    }).listen(0, "127.0.0.1", () => {
+      const a = server.address() as { port: number };
+      ok({ url: `http://127.0.0.1:${a.port}/`, server, hits: () => n });
+    });
+  });
+
+describe("brand new --from", () => {
+  const dir = mkdtempSync(join(tmpdir(), "reel brand "));
+  after(() => rmSync(dir, { recursive: true, force: true }));
+  const site = `<html><head><title>Loja Azul | Início</title><style>.a{color:#1d4ed8}.b{color:#1d4ed8}.c{color:#f97316}</style></head><body></body></html>`;
+
+  test("429 com Retry-After e depois 200: usa o site", async () => {
+    const s = await serve((n) => (n === 1 ? { status: 429, headers: { "retry-after": "0" } } : { status: 200, body: site }));
+    try {
+      const r = await brand(["new", join(dir, "a"), "--from", s.url]);
+      assert.equal(r.code, 0, r.out);
+      assert.match(r.out, /429 em .*nova tentativa/);
+      const b = JSON.parse(readFileSync(join(dir, "a", "brand.json"), "utf8"));
+      assert.equal(b.name, "Loja Azul");
+      assert.equal(b.colors.primary, "#1d4ed8");
+    } finally { s.server.close(); }
+  });
+  test("429 persistente: brand.json padrão e aviso que diz o que fazer", async () => {
+    const s = await serve(() => ({ status: 429, headers: { "retry-after": "0" } }));
+    try {
+      const r = await brand(["new", join(dir, "b"), "--from", s.url, "--name", "Cliente B"]);
+      assert.equal(r.code, 0, r.out);
+      assert.match(r.out, /não deu para ler .*429.*marca padrão.*--force/s);
+      assert.equal(s.hits(), 2);
+      const b = JSON.parse(readFileSync(join(dir, "b", "brand.json"), "utf8"));
+      assert.equal(b.name, "Cliente B");
+      assert.equal(b.colors.primary, "#3b5bff");
+    } finally { s.server.close(); }
+  });
+});

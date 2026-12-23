@@ -8,6 +8,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, writeFil
 import { tmpdir } from "node:os";
 import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import { brandSchema } from "../src/core/schema.ts";
+import { fetchRetry } from "./lib/http.ts";
 import { die, log, p, parseArgs, readJson, run, untarPlan, userPath, writeJson } from "./lib/env.ts";
 
 const { pos, opt } = parseArgs(process.argv.slice(2));
@@ -41,8 +42,8 @@ const norm = (hex: string) => {
 const rgbToHex = (r: number, g: number, b: number) => `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
 const shade = (hex: string, k: number) => rgbToHex(...(toRgb(hex).map((v) => v * k) as [number, number, number]));
 
-const fetchText = async (url: string) => {
-  const r = await fetch(url, { headers: UA, redirect: "follow", signal: AbortSignal.timeout(15000) });
+const fetchText = async (url: string, tries = 2) => {
+  const r = await fetchRetry(url, { headers: UA, redirect: "follow" }, { tries, timeoutMs: 15000, onRetry: (ms, st) => log(`${st} em ${url}: nova tentativa em ${Math.round(ms / 1000)} s`) });
   if (!r.ok) throw new Error(`${r.status} ${url}`);
   return r.text();
 };
@@ -54,7 +55,7 @@ const extract = async (url: string) => {
   const cssLinks = [...html.matchAll(/<link[^>]+rel=["']?stylesheet["']?[^>]*>/gi)].map((m) => m[0].match(/href=["']([^"']+)["']/i)?.[1]).filter(Boolean) as string[];
   let css = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join("\n") + [...html.matchAll(/style=["']([^"']+)["']/gi)].map((m) => m[1]).join(";");
   for (const l of cssLinks.slice(0, 12)) {
-    try { css += "\n" + (await fetchText(abs(l))); } catch { /* ignora */ }
+    try { css += "\n" + (await fetchText(abs(l), 1)); } catch { /* ignora: CSS é opcional, sem esperar por 429 */ }
   }
   // cores mais frequentes (ignora cinzas)
   const count = new Map<string, number>();
@@ -95,7 +96,10 @@ const cmdNew = async () => {
   let name = s("name") ?? slug;
   if (from) {
     log(`lendo ${from}…`);
-    const x = await extract(from);
+    const x = await extract(from).catch((e: unknown) => {
+      log(`não deu para ler ${from} (${e instanceof Error ? e.message : e}). Segui com a marca padrão: preencha cores, fontes e logo à mão no brand.json, ou rode de novo mais tarde com --force.`);
+      return { colors: [], fonts: [], logo: undefined, title: undefined };
+    });
     colors = x.colors;
     fonts = x.fonts;
     if (!s("name") && x.title) name = x.title.split(/[|\-–]/)[0].trim();
@@ -103,7 +107,8 @@ const cmdNew = async () => {
     log(`fontes: ${fonts.slice(0, 5).join(", ") || "(nenhuma)"}`);
     if (x.logo) {
       try {
-        const r = await fetch(x.logo, { headers: UA });
+        const r = await fetchRetry(x.logo, { headers: UA }, { timeoutMs: 15000 });
+        if (!r.ok) throw new Error(`${r.status}`);
         const ext = (extname(new URL(x.logo).pathname) || ".png").slice(0, 5);
         mkdirSync(dir, { recursive: true });
         logoFile = `logo${ext}`;
