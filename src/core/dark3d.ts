@@ -82,3 +82,38 @@ export const flicker = (frame: number, fps: number, seed: number, amp = 0.18) =>
 
 /** Avanço da câmera em unidades de mundo no quadro, linear no tempo. */
 export const travel = (frame: number, fps: number, speed: number) => (frame / fps) * speed * 4;
+
+/** Caixa onde as partículas dão a volta: canto mínimo e tamanho por eixo. */
+export type WrapBox = { lo: readonly [number, number, number]; size: readonly [number, number, number] };
+
+/** Caixa que `particlePositions` usa para `spread` (z em [-spread[2] + zShift, zShift]). */
+export const spreadBox = (spread: readonly [number, number, number], zShift = 0): WrapBox => ({
+  lo: [-spread[0] / 2, -spread[1] / 2, -spread[2] + zShift],
+  size: [spread[0], spread[1], spread[2]],
+});
+
+const wrap1 = (v: number, lo: number, size: number) => (size > 0 ? lo + ((((v - lo) % size) + size) % size) : v);
+const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+
+/**
+ * Posições deslocadas por `shift` e devolvidas para dentro da caixa (dão a volta), mais um brilho por ponto
+ * (0 a 1) que apaga o ponto perto das faces da caixa, para a volta não aparecer como um salto.
+ * `fade` é a fração do tamanho de cada eixo usada para apagar. Puro: mesmo quadro, mesmo resultado.
+ */
+export const wrapParticles = (base: Float32Array, shift: readonly [number, number, number], box: WrapBox, fade = 0.08) => {
+  const n = Math.floor(base.length / 3);
+  const positions = new Float32Array(n * 3);
+  const brightness = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let b = 1;
+    for (let k = 0; k < 3; k++) {
+      const lo = box.lo[k];
+      const size = box.size[k];
+      const v = wrap1(base[i * 3 + k] + shift[k], lo, size);
+      positions[i * 3 + k] = v;
+      if (fade > 0 && size > 0) b *= smooth(Math.min(v - lo, lo + size - v) / (size * fade));
+    }
+    brightness[i] = b;
+  }
+  return { positions, brightness };
+};

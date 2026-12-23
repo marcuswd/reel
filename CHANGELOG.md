@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.17 (2026-12-23)
+
+- Cena `dark3d`: a poeira dá a volta. Antes o grupo de partículas andava inteiro e saía da tela (corredor em uns 17 s, poeira em uns 30 s), deixando a cena vazia. Agora cada ponto é deslocado dentro da caixa de origem e volta pelo outro lado, com brilho por vértice que apaga o ponto perto das faces para a volta não aparecer como salto. O começo da cena fica igual. Conta em `wrapParticles` (`src/core/dark3d.ts`), com teste.
+
 ## 0.10.15 (2026-12-23)
 
 - `audio:search --type sfx`: o Openverse não recebe mais `category=sound_effect`, que devolvia sempre zero resultados (conferido na API: "whoosh" com a categoria dá 0, sem ela dá efeitos CC0). Busca e consulta dos detalhes (antes do download) ganham uma nova tentativa em 429/503 com o `Retry-After`; se o limite persistir, o erro diz o que fazer (esperar ou usar Freesound com `FREESOUND_TOKEN`), sem mostrar o token. Testes em `scripts/audio.test.ts`.

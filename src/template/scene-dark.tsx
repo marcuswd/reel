@@ -6,7 +6,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
 import { clamp, useLayout } from "../core/context";
-import { DARK_DEFAULTS as D, clampCount, flicker, particlePositions, ribBars, travel } from "../core/dark3d";
+import { DARK_DEFAULTS as D, clampCount, flicker, particlePositions, ribBars, spreadBox, travel, wrapParticles, type WrapBox } from "../core/dark3d";
 import { Eyebrow, Words, autoSize } from "../core/text";
 import { SceneBg, useIn, type Of } from "./scenes-extra";
 import { Safe } from "./ui";
@@ -60,17 +60,31 @@ const Ribs: React.FC<{ bars: ReturnType<typeof ribBars>; offset: number }> = ({ 
   );
 };
 
-/** Pontos de poeira (uma chamada de desenho só), brilho por sprite redondo aditivo. */
-const Dust: React.FC<{ positions: Float32Array; size: number; color: string; tex: THREE.Texture; opacity: number }> = ({ positions, size, color, tex, opacity }) => {
+/**
+ * Pontos de poeira (uma chamada de desenho só), brilho por sprite redondo aditivo. O deslocamento `shift` é
+ * aplicado ponto a ponto dentro da caixa `box` (dá a volta), então a poeira não acaba em cena longa; o brilho
+ * por vértice apaga o ponto perto das faces (com mistura aditiva, preto é transparente).
+ */
+const Dust: React.FC<{ positions: Float32Array; box: WrapBox; shift: readonly [number, number, number]; size: number; color: string; tex: THREE.Texture; opacity: number }> = ({ positions, box, shift, size, color, tex, opacity }) => {
   const geo = useMemo(() => {
     const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(positions.length), 3));
+    g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(positions.length), 3));
     return g;
   }, [positions]);
   useEffect(() => () => geo.dispose(), [geo]);
+  // escreve no render (não em efeito) para o quadro sair já com as posições deste quadro
+  const w = wrapParticles(positions, shift, box);
+  const pa = geo.getAttribute("position") as THREE.BufferAttribute;
+  const ca = geo.getAttribute("color") as THREE.BufferAttribute;
+  (pa.array as Float32Array).set(w.positions);
+  const col = ca.array as Float32Array;
+  for (let i = 0; i < w.brightness.length; i++) col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = w.brightness[i];
+  pa.needsUpdate = true;
+  ca.needsUpdate = true;
   return (
     <points geometry={geo} frustumCulled={false}>
-      <pointsMaterial map={tex} color={color} size={size * 4} sizeAttenuation transparent opacity={opacity} blending={THREE.AdditiveBlending} depthWrite={false} />
+      <pointsMaterial map={tex} color={color} vertexColors size={size * 4} sizeAttenuation transparent opacity={opacity} blending={THREE.AdditiveBlending} depthWrite={false} />
     </points>
   );
 };
@@ -108,6 +122,8 @@ export const Dark3DScene: React.FC<{ scene: Of<"dark3d"> }> = ({ scene }) => {
   const layer1 = env === "poeira" ? Math.ceil(dustCount / 2) : dustCount;
   const pos1 = useMemo(() => (env === "poeira" ? pos.slice(0, layer1 * 3) : pos), [env, pos, layer1]);
   const pos2 = useMemo(() => (env === "poeira" ? pos.slice(layer1 * 3).map((v, i) => (i % 3 === 2 ? v - 6 : v)) : pos), [env, pos, layer1]);
+  const box = spreadBox(spread);
+  const box2 = spreadBox(spread, -6);
   const t = frame / fps;
 
   let world: React.ReactNode;
@@ -117,16 +133,14 @@ export const Dark3DScene: React.FC<{ scene: Of<"dark3d"> }> = ({ scene }) => {
         <Ribs bars={bars} offset={offset} />
         <Glow tex={tex} color={light} position={[0, 0, -depth * 0.55]} scale={14 + 2 * fl} opacity={0.9 * fadeIn} />
         <Glow tex={tex} color={light} position={[0, 0, -depth * 0.2]} scale={5} opacity={0.18 * fl * fadeIn} />
-        <group position={[0, 0, t * speed * 1.5]}>
-          <Dust positions={pos} size={dustSize * 1.5} color="#b8d4dc" tex={tex} opacity={0.55} />
-        </group>
+        <Dust positions={pos} box={box} shift={[0, 0, t * speed * 1.5]} size={dustSize * 1.5} color="#b8d4dc" tex={tex} opacity={0.55} />
       </>
     );
   } else if (env === "poeira") {
     world = (
-      <group position={[Math.sin(t * 0.3) * drift * 2, t * drift * 0.6, t * speed * 0.8]} rotation={[0, Math.sin(t * 0.2) * 0.12, t * drift * 0.02]}>
-        <Dust positions={pos1} size={dustSize * 1.3} color={light} tex={tex} opacity={(0.8 + 0.15 * Math.sin(t * 1.3)) * fadeIn} />
-        <Dust positions={pos2} size={dustSize * 0.6} color="#d6e6ec" tex={tex} opacity={0.35 * fadeIn} />
+      <group rotation={[0, Math.sin(t * 0.2) * 0.12, t * drift * 0.02]}>
+        <Dust positions={pos1} box={box} shift={[Math.sin(t * 0.3) * drift * 2, t * drift * 0.6, t * speed * 0.8]} size={dustSize * 1.3} color={light} tex={tex} opacity={(0.8 + 0.15 * Math.sin(t * 1.3)) * fadeIn} />
+        <Dust positions={pos2} box={box2} shift={[Math.sin(t * 0.3) * drift * 2, t * drift * 0.6, t * speed * 0.8]} size={dustSize * 0.6} color="#d6e6ec" tex={tex} opacity={0.35 * fadeIn} />
       </group>
     );
   } else {
@@ -139,9 +153,7 @@ export const Dark3DScene: React.FC<{ scene: Of<"dark3d"> }> = ({ scene }) => {
       <>
         {blobs.map((b, i) => <Glow key={i} tex={tex} color={light} position={b.p} scale={b.s} opacity={b.o * fadeIn} />)}
         <Glow tex={tex} color={light} position={[0, 0.2, -4]} scale={7 * fl} opacity={0.26 * fadeIn} />
-        <group position={[Math.sin(t * 0.25) * drift, t * drift * 0.4, 0]}>
-          <Dust positions={pos} size={dustSize} color="#d6e6ec" tex={tex} opacity={0.5 * fadeIn} />
-        </group>
+        <Dust positions={pos} box={box} shift={[Math.sin(t * 0.25) * drift, t * drift * 0.4, 0]} size={dustSize} color="#d6e6ec" tex={tex} opacity={0.5 * fadeIn} />
       </>
     );
   }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { MAX_PARTICLES, clampCount, flicker, mulberry32, particlePositions, ribBars, travel } from "./dark3d";
+import { MAX_PARTICLES, clampCount, flicker, mulberry32, particlePositions, ribBars, spreadBox, travel, wrapParticles } from "./dark3d";
 import { jobSchema } from "./schema";
 import { props } from "./testing";
 import { planTimeline, readingSeconds, sceneWords } from "./timeline";
@@ -67,5 +67,50 @@ describe("dark3d: limites e tempo", () => {
     const plan = planTimeline(p);
     assert.equal(plan.scenes[0].camera, "static");
     assert.ok(plan.scenes[0].frames >= 4 * 30 - 1);
+  });
+});
+
+describe("dark3d: poeira dá a volta", () => {
+  const spread = [16, 10, 24] as const;
+  const box = spreadBox(spread);
+  const base = particlePositions(9, 2000, spread);
+  const inside = (p: Float32Array, b = box) => {
+    for (let i = 0; i < p.length; i += 3)
+      for (let k = 0; k < 3; k++) assert.ok(p[i + k] >= b.lo[k] - 1e-4 && p[i + k] <= b.lo[k] + b.size[k] + 1e-4, `eixo ${k}: ${p[i + k]}`);
+  };
+  test("sem deslocamento, as posições não mudam", () => {
+    const w = wrapParticles(base, [0, 0, 0], box);
+    assert.deepEqual(Array.from(w.positions), Array.from(base));
+  });
+  test("deslocamento grande (cena de 2 min) mantém todos os pontos na caixa", () => {
+    // poeira padrão: z sobe 0,48/s e y 0,15/s; em 120 s a caixa inteira já teria saído da tela sem a volta
+    for (const s of [20, 60, 120]) inside(wrapParticles(base, [Math.sin(s * 0.3) * 0.5, s * 0.15, s * 0.48], box).positions);
+    // camada de trás (z deslocado em -6)
+    const box2 = spreadBox(spread, -6);
+    const back = base.map((v, i) => (i % 3 === 2 ? v - 6 : v));
+    inside(wrapParticles(back, [0, 30, 200], box2).positions, box2);
+  });
+  test("a densidade se mantém: metade de frente da caixa tem cerca de metade dos pontos", () => {
+    for (const s of [0, 45, 90]) {
+      const p = wrapParticles(base, [0, s * 0.15, s * 1.8], box).positions;
+      let front = 0;
+      for (let i = 2; i < p.length; i += 3) if (p[i] > -12) front++;
+      assert.ok(front > 850 && front < 1150, `t=${s}: ${front}`);
+    }
+  });
+  test("deslocar pelo tamanho da caixa volta ao começo (laço contínuo)", () => {
+    const a = wrapParticles(base, [0, 0, 0], box).positions;
+    const b = wrapParticles(base, [16, 10, 24], box).positions;
+    for (let i = 0; i < a.length; i++) assert.ok(Math.abs(a[i] - b[i]) < 1e-3);
+  });
+  test("brilho apaga perto das faces e é 1 no miolo", () => {
+    const pts = new Float32Array([0, 0, -12, 0, 4.99, -12, 0, 0, -0.01, 7.99, 0, -12]);
+    const { brightness } = wrapParticles(pts, [0, 0, 0], box);
+    assert.equal(brightness[0], 1);
+    for (const i of [1, 2, 3]) assert.ok(brightness[i] < 0.05, `${i}: ${brightness[i]}`);
+    for (const v of wrapParticles(base, [1, 2, 3], box).brightness) assert.ok(v >= 0 && v <= 1);
+  });
+  test("mesmo quadro, mesmo resultado", () => {
+    assert.deepEqual(Array.from(wrapParticles(base, [1, 2, 30], box).positions), Array.from(wrapParticles(base, [1, 2, 30], box).positions));
   });
 });
