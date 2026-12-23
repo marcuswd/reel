@@ -1,6 +1,7 @@
 // PUBLICAR.md da entrega: título, descrição pronta para colar, hashtags e checklist por plataforma. Puro.
 // Texto de plataforma muda com o tempo: o checklist é genérico, sem nomes de botão nem limites, numa tabela só.
 import type { FormatKey, Job } from "../../src/core/schema.ts";
+import { stripMarks } from "../../src/core/timeline.ts";
 
 export type PublishInput = {
   job: Job;
@@ -14,15 +15,47 @@ export type PublishInput = {
   credits: boolean;
   /** a entrega tem legenda em arquivo (.srt/.vtt) */
   subtitles: boolean;
-  /** chaves `_publish.*` sem tradução neste idioma (saem no idioma original) */
+  /** chaves `_publish.*` (e `<id>.chapter` no 16:9) sem tradução neste idioma (saem no idioma original) */
   untranslated?: string[];
+  /** capítulos (cenas com `chapter`) e onde começam no 16:9, em segundos */
+  chapters?: Chapter[];
+  /** duração do 16:9 em segundos (confere o último capítulo) */
+  total?: number;
 };
 
+export type Chapter = { title: string; seconds: number };
+
 /** Frases fixas da descrição, no idioma do vídeo (cai no inglês fora destes). */
-const PHRASES: Record<string, { voice: (engine: string) => string; sources: string; music: string }> = {
-  pt: { voice: (e) => `Narração em voz sintética (${e}, gerada por computador).`, sources: "Fontes", music: "Trilha e efeitos sonoros produzidos por código." },
-  en: { voice: (e) => `Narrated with a synthetic voice (${e}, computer-generated).`, sources: "Sources", music: "Music and sound effects produced by code." },
-  es: { voice: (e) => `Narración con voz sintética (${e}, generada por computadora).`, sources: "Fuentes", music: "Música y efectos de sonido producidos por código." },
+const PHRASES: Record<string, { voice: (engine: string) => string; sources: string; music: string; chapters: string; intro: string }> = {
+  pt: { voice: (e) => `Narração em voz sintética (${e}, gerada por computador).`, sources: "Fontes", music: "Trilha e efeitos sonoros produzidos por código.", chapters: "Capítulos", intro: "Abertura" },
+  en: { voice: (e) => `Narrated with a synthetic voice (${e}, computer-generated).`, sources: "Sources", music: "Music and sound effects produced by code.", chapters: "Chapters", intro: "Intro" },
+  es: { voice: (e) => `Narración con voz sintética (${e}, generada por computadora).`, sources: "Fuentes", music: "Música y efectos de sonido producidos por código.", chapters: "Capítulos", intro: "Introducción" },
+};
+
+/** 0:00, 4:05, 1:02:03 (o formato de marcação de tempo que o YouTube lê na descrição). */
+export const timestamp = (seconds: number) => {
+  const s = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}` : `${m}:${String(r).padStart(2, "0")}`;
+};
+
+/** Mínimos do YouTube para os capítulos aparecerem: 3 ou mais, o primeiro em 0:00, 10 s ou mais cada. */
+export const CHAPTER_MIN = { count: 3, seconds: 10 } as const;
+
+/**
+ * Linhas de capítulo para a descrição: a primeira sempre em 0:00 (se o vídeo não abre com capítulo, entra a
+ * `intro`), em ordem, e o que falta para o YouTube aceitar (`problems`).
+ */
+export const chapterLines = (chapters: Chapter[], intro: string, total?: number) => {
+  const list = [...chapters].sort((a, b) => a.seconds - b.seconds).map((c) => ({ title: stripMarks(c.title).trim(), seconds: Math.floor(c.seconds) }));
+  if (!list.length) return { lines: [] as string[], problems: [] as string[] };
+  if (list[0].seconds >= 1) list.unshift({ title: intro, seconds: 0 });
+  list[0].seconds = 0;
+  const problems: string[] = [];
+  if (list.length < CHAPTER_MIN.count) problems.push(`capítulos: o YouTube pede ${CHAPTER_MIN.count} ou mais (há ${list.length})`);
+  const short = list.filter((c, i) => (i + 1 < list.length ? list[i + 1].seconds : total ?? Infinity) - c.seconds < CHAPTER_MIN.seconds).map((c) => `"${c.title}"`);
+  if (short.length) problems.push(`capítulos com menos de ${CHAPTER_MIN.seconds} s (o YouTube não mostra os capítulos): ${short.join(", ")}`);
+  return { lines: list.map((c) => `${timestamp(c.seconds)} ${c.title}`), problems };
 };
 const ENGINE: Record<string, string> = { kokoro: "Kokoro", piper: "Piper", openai: "OpenAI", elevenlabs: "ElevenLabs" };
 
@@ -62,6 +95,9 @@ export const buildPublish = (i: PublishInput): string | null => {
   const p = job.publish ?? {};
   const ph = PHRASES[job.lang.slice(0, 2).toLowerCase()] ?? PHRASES.en;
   const pending = publishPending(job, i.recipe);
+  const long = i.formats.includes("16:9");
+  const ch = long ? chapterLines(i.chapters ?? [], ph.intro, i.total) : { lines: [], problems: [] };
+  pending.push(...ch.problems);
   if (i.untranslated?.length) pending.push(`tradução de ${i.untranslated.map((k) => `\`${k}\``).join(", ")} (i18n/${job.lang}.json): saem no idioma original`);
   const lines: string[] = ["# Publicar", ""];
   if (pending.length) lines.push("## Pendências", "", "Preencha no job e renderize de novo (nada daqui vai para a plataforma):", "", ...pending.map((x) => `- ${x}`), "");
@@ -74,6 +110,8 @@ export const buildPublish = (i: PublishInput): string | null => {
   if (p.sources?.length) desc.push(`${ph.sources}: ${p.sources.join(" · ")}`);
   if (job.music.mode === "file" && job.music.credit) desc.push(job.music.credit.trim());
   if (job.music.mode === "generate" && (!job.sfx.enabled || job.sfx.pack === "_lib/sfx")) desc.push(ph.music);
+  // capítulos (YouTube 16:9): marcações de tempo na descrição
+  if (ch.lines.length) desc.push(...(desc.length ? [""] : []), `${ph.chapters}:`, ...ch.lines);
   while (desc.length && desc[desc.length - 1] === "") desc.pop();
   lines.push("## Descrição", "", ...desc, "");
 

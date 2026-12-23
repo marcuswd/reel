@@ -808,6 +808,10 @@
               "sfx": {
                 "type": "string"
               },
+              "chapter": {
+                "type": "string",
+                "minLength": 1
+              },
               "type": {
                 "type": "string",
                 "const": "cover"
@@ -1176,6 +1180,10 @@
               "sfx": {
                 "type": "string"
               },
+              "chapter": {
+                "type": "string",
+                "minLength": 1
+              },
               "type": {
                 "type": "string",
                 "const": "statement"
@@ -1479,6 +1487,10 @@
               },
               "sfx": {
                 "type": "string"
+              },
+              "chapter": {
+                "type": "string",
+                "minLength": 1
               },
               "type": {
                 "type": "string",
@@ -1852,6 +1864,10 @@
               },
               "sfx": {
                 "type": "string"
+              },
+              "chapter": {
+                "type": "string",
+                "minLength": 1
               },
               "type": {
                 "type": "string",
@@ -2232,6 +2248,10 @@
               "sfx": {
                 "type": "string"
               },
+              "chapter": {
+                "type": "string",
+                "minLength": 1
+              },
               "type": {
                 "type": "string",
                 "const": "screen"
@@ -2566,6 +2586,10 @@
               },
               "sfx": {
                 "type": "string"
+              },
+              "chapter": {
+                "type": "string",
+                "minLength": 1
               },
               "type": {
                 "type": "string",
@@ -2950,6 +2974,10 @@
               "sfx": {
                 "type": "string"
               },
+              "chapter": {
+                "type": "string",
+                "minLength": 1
+              },
               "type": {
                 "type": "string",
                 "const": "stats"
@@ -3274,6 +3302,10 @@
               },
               "sfx": {
                 "type": "string"
+              },
+              "chapter": {
+                "type": "string",
+                "minLength": 1
               },
               "type": {
                 "type": "string",
@@ -3649,6 +3681,10 @@
               "sfx": {
                 "type": "string"
               },
+              "chapter": {
+                "type": "string",
+                "minLength": 1
+              },
               "type": {
                 "type": "string",
                 "const": "quote"
@@ -3952,6 +3988,10 @@
               },
               "sfx": {
                 "type": "string"
+              },
+              "chapter": {
+                "type": "string",
+                "minLength": 1
               },
               "type": {
                 "type": "string",
@@ -4284,6 +4324,10 @@
               "sfx": {
                 "type": "string"
               },
+              "chapter": {
+                "type": "string",
+                "minLength": 1
+              },
               "type": {
                 "type": "string",
                 "const": "logo"
@@ -4576,6 +4620,10 @@
               },
               "sfx": {
                 "type": "string"
+              },
+              "chapter": {
+                "type": "string",
+                "minLength": 1
               },
               "type": {
                 "type": "string",
@@ -4911,6 +4959,10 @@
               "sfx": {
                 "type": "string"
               },
+              "chapter": {
+                "type": "string",
+                "minLength": 1
+              },
               "type": {
                 "type": "string",
                 "const": "kinetic"
@@ -5212,6 +5264,10 @@
               },
               "sfx": {
                 "type": "string"
+              },
+              "chapter": {
+                "type": "string",
+                "minLength": 1
               },
               "type": {
                 "type": "string",
@@ -5521,6 +5577,10 @@
               },
               "sfx": {
                 "type": "string"
+              },
+              "chapter": {
+                "type": "string",
+                "minLength": 1
               },
               "type": {
                 "type": "string",
@@ -5832,6 +5892,10 @@
               },
               "sfx": {
                 "type": "string"
+              },
+              "chapter": {
+                "type": "string",
+                "minLength": 1
               },
               "type": {
                 "type": "string",
@@ -6256,6 +6320,10 @@
               },
               "sfx": {
                 "type": "string"
+              },
+              "chapter": {
+                "type": "string",
+                "minLength": 1
               },
               "type": {
                 "type": "string",

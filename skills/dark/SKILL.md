@@ -11,7 +11,7 @@ Sem travessão (—) nos textos do vídeo nem nas mensagens ao usuário.
 
 ## Escopo da fatia 1
 
-- SÓ curto 9:16, 40 a 50 s. Se pedirem longo 16:9 ou ambos os formatos, diga que fica para depois e siga com o curto.
+- Padrão: curto 9:16, 40 a 50 s. Longo 16:9 (3 a 8 min) só quando pedirem; veja "Vídeo longo" abaixo.
 - Receita padrão `dark/noir-frio+curiosidades`, sem perguntar. Se o pedido nomear outro estilo (`brasa`: preto quente e
   âmbar; `neon-vazio`: magenta e violeta com grade) ou outra narração (`misterio`: grave, cronológico, revelação no fim;
   `explicacao`: problema, causa, consequência), troque a parte nomeada, ex.: `dark/brasa+misterio`. Vozes Kokoro,
@@ -31,7 +31,7 @@ Sem travessão (—) nos textos do vídeo nem nas mensagens ao usuário.
      Em outros idiomas, ajuste a contagem à velocidade da voz e mire os mesmos 40 a 50 s.
    - Tabela de cenas, **exatamente** com este cabeçalho (o `dark-plan` lê dela):
      `| id | cena | fala | tela | fonte |`. `id` em a-z, 0-9 e hífen; `cena` é `dark3d <env>` (ou só `dark3d`, que
-     alterna o ambiente), `statement`, `kinetic`, `list`, `stats` ou `cta`; `fala` é o texto falado (números por
+     alterna o ambiente), `capitulo` (vídeo longo), `statement`, `kinetic`, `list`, `stats` ou `cta`; `fala` é o texto falado (números por
      extenso); `tela` é a frase na tela: `Título // subtítulo` em `dark3d` e `cta`, `Título: item; item; item` em `list`,
      `1000 m = rótulo; 3,5 °C = outro` em `stats` (sem ponto de milhar, decimal com vírgula), `Título: 1914; *1960; 2012`
      no `dark3d linha-do-tempo` (`*` marca o foco); `fonte` são ids da lista abaixo (`F1, F2`). `|` dentro do texto: `\|`. Sem linha em branco no meio da tabela.
@@ -104,6 +104,21 @@ Regras de montagem:
 (O exemplo mostra campos válidos de `dark3d`: `env` corredor|poeira|vazio|planeta|monolitos|linha-do-tempo, `seed`, `eyebrow`, `title`, `text`,
 `lightColor`, `fogDensity`, `speed`, `depth`, `ribs`, `count`, `size`, `drift`; no `planeta`, `radius`, `atmosphereColor`,
 `rim`, `rotation` e `moons`; nos `monolitos`, `heightRange`, `spacing` e `emissiveEdge`; na `linha-do-tempo`, `marks` [{label}], `focusIndex` e `spacing`. Um job real tem 8 a 10 cenas.)
+
+## Vídeo longo (16:9, 3 a 8 min)
+
+- Revisão 1 em duas etapas: primeiro só o **esqueleto de capítulos** (4 a 8, cada um com título e o fato que sustenta,
+  30 a 60 s cada), pare e espere a aprovação; depois o texto completo na mesma tabela.
+- Estrutura: gancho (0 a 3 s), promessa e contexto (10 a 25 s), capítulos com mini gancho no início de cada um, a
+  virada no penúltimo, fecho de 15 a 25 s (resumo em uma frase, pergunta, `cta`). Cerca de 2,6 palavras por segundo
+  (5 min dão umas 780 palavras) e 5 a 8 cenas por minuto.
+- Na tabela, cada capítulo abre com uma linha `capitulo` (`tela`: `Título // subtítulo opcional`): o `dark-plan` faz
+  uma cena `dark3d` `vazio` com "Capítulo N" e marca `chapter`. No `PUBLICAR.md` do 16:9 saem as marcações de tempo
+  para a descrição do YouTube (0:00 na abertura); a pendência avisa se faltar o mínimo do YouTube (3 capítulos, 10 s
+  cada).
+- `video new <pasta> --recipe ... --format 16:9` (ou `16:9,9:16` se pedirem os dois; o curto do mesmo roteiro fica
+  longo demais para Shorts, então prefira um curto separado). Render do longo com 3D leva bem mais tempo: avise e use
+  `--draft` na primeira conferência.
 
 ## Regras de conteúdo
 

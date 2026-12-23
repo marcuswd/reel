@@ -114,6 +114,8 @@ const base = {
   background: backgroundSchema.optional(),
   /** Efeito sonoro extra no "assentar" da cena (nome do arquivo no pack, sem extensão). */
   sfx: z.string().optional(),
+  /** Título do capítulo que começa nesta cena (vídeo longo): vira marcação de tempo no PUBLICAR.md do 16:9. */
+  chapter: z.string().min(1).optional(),
 };
 
 export const sceneSchema = z.discriminatedUnion("type", [

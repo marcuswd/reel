@@ -6,7 +6,7 @@ import { after, describe, test } from "node:test";
 import { brand as brandOf, job as jobOf } from "../../src/core/testing.ts";
 import { checkJob, type Disk } from "./check.ts";
 import { buildCredits } from "./credits.ts";
-import { buildPublish, normalizeHashtags, publishFile, publishPending } from "./publish.ts";
+import { buildPublish, chapterLines, normalizeHashtags, publishFile, publishPending, timestamp } from "./publish.ts";
 import { applyI18n, extractStrings } from "./resolve.ts";
 import { useWorkspace } from "./workspace.ts";
 
@@ -109,5 +109,40 @@ describe("PUBLICAR.md: tradução", () => {
     assert.deepEqual(en.publish?.hashtags, ["ocean", "#ciência", "oceano", "fundo do mar"]);
     assert.deepEqual(en.publish?.sources, full.sources);
     assert.ok(missing.includes("_publish.description"));
+  });
+});
+
+describe("capítulos do vídeo longo (16:9)", () => {
+  test("marcação de tempo no formato do YouTube", () => {
+    assert.deepEqual([timestamp(0), timestamp(65.9), timestamp(600), timestamp(3723)], ["0:00", "1:05", "10:00", "1:02:03"]);
+  });
+  test("primeira em 0:00 (abertura quando o vídeo não começa num capítulo), ordem e mínimos do YouTube", () => {
+    const ok = chapterLines([{ title: "Luz", seconds: 12.4 }, { title: "Fundo", seconds: 40 }, { title: "Vida", seconds: 70 }], "Abertura", 120);
+    assert.deepEqual(ok, { lines: ["0:00 Abertura", "0:12 Luz", "0:40 Fundo", "1:10 Vida"], problems: [] });
+    // capítulo na primeira cena (assenta em 0,5 s): vira 0:00 sem abertura
+    assert.deepEqual(chapterLines([{ title: "A", seconds: 0.5 }, { title: "B", seconds: 20 }, { title: "C", seconds: 40 }], "Abertura", 60).lines, ["0:00 A", "0:20 B", "0:40 C"]);
+    const few = chapterLines([{ title: "A", seconds: 0 }, { title: "B", seconds: 30 }], "Abertura", 60);
+    assert.match(few.problems[0], /3 ou mais \(há 2\)/);
+    const short = chapterLines([{ title: "A", seconds: 0 }, { title: "B", seconds: 5 }, { title: "C", seconds: 30 }, { title: "D", seconds: 55 }], "Abertura", 60);
+    assert.match(short.problems[0], /menos de 10 s.*"A".*"D"/);
+    assert.deepEqual(chapterLines([], "Abertura"), { lines: [], problems: [] });
+    // destaque [colchetes] da tela não vai para a descrição
+    assert.deepEqual(chapterLines([{ title: "A [luz] acaba", seconds: 0 }, { title: "B", seconds: 20 }, { title: "C", seconds: 40 }], "Abertura", 60).lines[0], "0:00 A luz acaba");
+  });
+  test("PUBLICAR.md: capítulos na descrição só com 16:9; pendência quando o YouTube não aceitaria", () => {
+    const chapters = [{ title: "Luz", seconds: 12 }, { title: "Fundo", seconds: 40 }, { title: "Vida", seconds: 70 }];
+    const md = buildPublish({ ...base, formats: ["16:9", "9:16"], job: jobOf({ publish: full, voice: kokoro }), chapters, total: 120 })!;
+    assert.match(md, /Capítulos:\n0:00 Abertura\n0:12 Luz\n0:40 Fundo\n1:10 Vida/);
+    assert.doesNotMatch(md, /## Pendências/);
+    assert.doesNotMatch(buildPublish({ ...base, job: jobOf({ publish: full, voice: kokoro }), chapters, total: 120 })!, /Capítulos/);
+    const bad = buildPublish({ ...base, formats: ["16:9"], job: jobOf({ publish: full, voice: kokoro }), chapters: chapters.slice(0, 1), total: 120 })!;
+    assert.match(bad, /## Pendências[\s\S]*capítulos: o YouTube pede 3 ou mais/);
+  });
+  test("check avisa capítulo sem 16:9; chapter entra no i18n", () => {
+    const disk: Disk = { job: () => false, brand: () => true, engine: () => true, i18n: () => null, voiced: () => [] };
+    const scenes = [{ id: "a", type: "statement", text: "x", chapter: "Luz" }, { id: "b", type: "statement", text: "y" }];
+    assert.ok(checkJob({ slug: "d", brand: "x", formats: ["9:16"], scenes }, brandOf(), disk, "d").warnings.some((w) => /capítulos: 1 cena/.test(w)));
+    assert.ok(!checkJob({ slug: "d", brand: "x", formats: ["16:9"], scenes }, brandOf(), disk, "d").warnings.some((w) => /capítulos:/.test(w)));
+    assert.equal(extractStrings(jobOf({ scenes: scenes as never }))["a.chapter"], "Luz");
   });
 });

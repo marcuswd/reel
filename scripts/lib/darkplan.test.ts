@@ -112,6 +112,16 @@ describe("dark-plan: cenas", () => {
     // a próxima cena 3D é poeira explícita: a automática não usa poeira
     assert.deepEqual(envs(["| a | dark3d corredor | x | A | |", "| b | dark3d | x | B | |", "| c | statement | x | C | |", "| d | dark3d poeira | x | D | |"]), ["corredor", "monolitos", undefined, "poeira"]);
   });
+  test("capitulo: dark3d vazio com Capítulo N e chapter; fora da virada", () => {
+    const md = `| id | cena | fala | tela | fonte |\n|---|---|---|---|---|\n| gancho | dark3d | x | Gancho | |\n| c1 | capitulo | x | A luz // Onde ela acaba | |\n| f1 | statement | x | Um | |\n| c2 | capitulo | x | O fundo | |\n| f2 | statement | x | Dois | |\n| f3 | statement | x | Três | |\n| fim | cta | | Siga | |`;
+    const p = planFromRoteiro(parseRoteiro(md));
+    assert.deepEqual(p.errors, []);
+    const c1 = p.scenes[1] as Record<string, unknown>;
+    assert.deepEqual([c1.type, c1.env, c1.eyebrow, c1.title, c1.text, c1.chapter], ["dark3d", "vazio", "Capítulo 1", "A luz", "Onde ela acaba", "A luz"]);
+    assert.equal((p.scenes[3] as Record<string, unknown>).eyebrow, "Capítulo 2");
+    assert.equal(p.scenes.find((s) => s.transition === "zoomblur")?.id, "f2");
+    assert.match(planFromRoteiro(parseRoteiro(md.replace("| c2 | capitulo | x | O fundo |", "| c2 | capitulo planeta | x | O fundo |"))).errors[0], /não leva ambiente/);
+  });
   test("semente vem do id: mesma cena, mesma semente, em qualquer posição", () => {
     assert.equal(seedOf("fundo"), seedOf("fundo"));
     assert.notEqual(seedOf("fundo"), seedOf("fundo2"));

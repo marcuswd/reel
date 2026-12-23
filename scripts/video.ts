@@ -620,10 +620,14 @@ const main = async () => {
         const dir = dirname(done[li * pickFormats(slug).length]);
         const plan = planOf({ ...pr, format: pickFormats(slug)[0] });
         const mode = pr.job.captions.mode;
+        // capítulos: onde cada cena com `chapter` assenta no 16:9 (a duração segue a fala, igual em todos os formatos)
+        const long = planOf({ ...pr, format: "16:9" });
+        const chapters = long.scenes.filter((s) => s.scene.chapter).map((s) => ({ title: s.scene.chapter!, seconds: s.land / long.fps }));
         const text = buildPublish({
           job: pr.job, formats: pickFormats(slug), recipe: existsSync(join(ws().dir, "recipe.json")), voiced: Object.keys(pr.voice).length > 0,
           credits: existsSync(join(dir, "CREDITOS.md")), subtitles: plan.captions.length > 0 && (mode === "file" || mode === "both"),
-          untranslated: applyI18n(loadJob(), lang).missing.filter((k) => k.startsWith("_publish.")),
+          untranslated: applyI18n(loadJob(), lang).missing.filter((k) => k.startsWith("_publish.") || (pickFormats(slug).includes("16:9") && k.endsWith(".chapter"))),
+          chapters, total: long.total / long.fps,
         });
         if (text) {
           const f = join(dir, publishFile(loadJob().lang, lang, langId));
