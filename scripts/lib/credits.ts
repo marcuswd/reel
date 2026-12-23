@@ -80,6 +80,8 @@ export const buildCredits = (job: Job, read: ReadText, slug?: string): string | 
   const parts: string[] = [];
   const base = recipeCredits(job, read("recipe.json"));
   if (base) parts.push(base);
+  // fontes dos fatos (publish.sources): o render regrava o CREDITOS.md, então elas vêm do job, não de edição à mão
+  if (job.publish?.sources?.length) parts.push(`- **Fontes dos fatos**:\n${job.publish.sources.map((x) => `  - ${x}`).join("\n")}\n`);
   const f = musicTrack(job, slug);
   const file = job.music.mode === "file" ? job.music.file : undefined;
   // crédito vale também para trilha por URL
