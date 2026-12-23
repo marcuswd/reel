@@ -20,13 +20,14 @@ describe("pasta do cliente → vídeo", { skip: process.env.REEL_E2E !== "1" && 
   after(() => rmSync(videos, { recursive: true, force: true }));
   const promo = join(videos, "promo");
   const before = repoState();
+  // marca da pasta do cliente, usada pelos dois testes
+  writeFileSync(join(videos, "brand.json"), JSON.stringify({
+    slug: "cliente", name: "Cliente",
+    colors: { bg: "#101418", bg2: "#1d2733", surface: "#ffffff", text: "#ffffff", textOnSurface: "#101418", muted: "#a8b3c2", primary: "#2563eb", accent: "#f59e0b", highlight: "#f59e0b", palette: ["#2563eb", "#f59e0b"] },
+    fonts: { heading: { family: "Inter" }, body: { family: "Inter" } },
+  }));
 
   test("new, stills e render --draft", () => {
-    writeFileSync(join(videos, "brand.json"), JSON.stringify({
-      slug: "cliente", name: "Cliente",
-      colors: { bg: "#101418", bg2: "#1d2733", surface: "#ffffff", text: "#ffffff", textOnSurface: "#101418", muted: "#a8b3c2", primary: "#2563eb", accent: "#f59e0b", highlight: "#f59e0b", palette: ["#2563eb", "#f59e0b"] },
-      fonts: { heading: { family: "Inter" }, body: { family: "Inter" } },
-    }));
     mkdirSync(promo);
     tsx(["new", promo, "--brand", "cliente", "--format", "9:16"]);
     const job = JSON.parse(readFileSync(join(promo, "job.json"), "utf8"));
@@ -52,8 +53,8 @@ describe("pasta do cliente → vídeo", { skip: process.env.REEL_E2E !== "1" && 
     tsx(["new", cta, "--brand", "cliente", "--format", "9:16"]);
     const job = JSON.parse(readFileSync(join(cta, "job.json"), "utf8"));
     job.music = { mode: "none" };
-    job.overlays = {};
-    job.scenes = [{ id: "fim", type: "cta", title: "Fale", button: "Chamar no WhatsApp agora mesmo sem compromisso", background: { type: "solid", colors: ["#000000"] } }];
+    job.overlays = { grain: false, vignette: false };
+    job.scenes = [{ id: "fim", type: "cta", title: "Fale", button: "Chamar no WhatsApp agora mesmo sem compromisso", contact: [{ kind: "whatsapp", value: "(61) 99999-0000" }], background: { type: "solid", colors: ["#000000"] } }];
     writeFileSync(join(cta, "job.json"), JSON.stringify(job));
     tsx(["stills", cta]);
     const [still] = readdirSync(join(cta, "out", "stills"));

@@ -2,7 +2,7 @@
 
 ## 0.10.10 (2026-12-23)
 
-- Cena `cta`: o botão não passa mais da zona segura lateral. Texto longo quebra em até duas linhas equilibradas, centralizado, e o botão fica dentro da largura útil mesmo com o pulso; o ícone do WhatsApp não encolhe. Botão curto e o 16:9 ficam como antes.
+- Cena `cta`: o botão não passa mais da zona segura lateral. Texto longo quebra em linhas equilibradas, centralizado, e o botão fica dentro da largura útil mesmo com o pulso; o ícone do WhatsApp não encolhe. Botão curto e o 16:9 ficam como antes.
 
 ## 0.10.9 (2026-12-23)
 
