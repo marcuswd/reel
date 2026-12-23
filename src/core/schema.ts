@@ -147,6 +147,10 @@ export type FormatKey = keyof typeof FORMATS;
 export const jobSchema = z.object({
   slug: z.string().regex(/^[a-z0-9-]+$/),
   title: z.string().optional(),
+  /** texto de publicação (PUBLICAR.md da entrega): título, descrição, fontes dos fatos (URL) e hashtags */
+  publish: z
+    .object({ title: z.string().optional(), description: z.string().optional(), sources: z.array(z.string()).optional(), hashtags: z.array(z.string()).optional() })
+    .optional(),
   client: z.string().optional(), // pasta em clientes/<client>
   brand: z.string(), // brands/<brand>.json
   lang: z.string().default("pt-BR"), // idioma do roteiro original

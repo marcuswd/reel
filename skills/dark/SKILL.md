@@ -106,41 +106,30 @@ Regras de montagem:
 ## Entrega: PUBLICAR.md e CREDITOS.md
 
 O aviso de voz sintética e as fontes dos fatos entram **SEMPRE** na descrição publicada (decisão aprovada).
-Na entrega, escreva `PUBLICAR.md` simples ao lado do mp4:
+Não escreva o `PUBLICAR.md` à mão: preencha `publish` no `job.json` a partir do roteiro aprovado, e o `render` gera o
+arquivo na entrega (título, descrição com o aviso de voz sintética, fontes e trilha própria, hashtags e checklist das
+plataformas do formato):
 
+```json
+"publish": {
+  "title": "<título curto, sem isca falsa>",
+  "description": "<2 a 3 linhas do que o vídeo conta>",
+  "sources": ["<fonte 1 com URL>", "<fonte 2 com URL>"],
+  "hashtags": ["<5 a 8 hashtags do tema>"]
+}
 ```
-# Publicar
 
-## Título
-<título curto, sem isca falsa>
-
-## Descrição
-<2 a 3 linhas do que o vídeo conta>
-
-Narração em voz sintética (Kokoro, gerada por computador).
-Fontes: <fonte 1 com URL> · <fonte 2 com URL> ...
-Trilha e imagens produzidas por código, sem material de terceiros.
-
-## Créditos
-Ver CREDITOS.md.
-
-## Hashtags
-<5 a 8 hashtags do tema, em minúsculas>
-
-## Antes de postar
-- Marcar "conteúdo sintético/alterado" onde a plataforma pedir.
-- Conferir os fatos contra as fontes listadas.
-```
+O `video check` avisa o que faltar, e o arquivo sai com um bloco "Pendências" no topo até tudo estar preenchido.
 
 `CREDITOS.md` completo (o `render` cria a base com as licenças do `recipe.json`, a trilha gerada e os efeitos do
-motor; complete as fontes dos fatos, imagens, se houver, e a nota "locução sintética; conferir o VOICES.md"):
+motor; as fontes dos fatos vêm de `publish.sources`; complete imagens, se houver, e a nota "locução sintética; conferir o VOICES.md"):
 
 - **Fonte tipográfica**: Barlow Condensed, OFL-1.1, https://fontsource.org/fonts/barlow-condensed.
 - **Voz**: Kokoro-82M (kokoro-onnx), Apache-2.0, voz `pm_alex`; locução sintética. Conferir o VOICES.md da voz
   antes de cada entrega comercial.
 - **Trilha**: própria, gerada por código do motor (mood `drone`), sem licença de terceiros.
 - **Efeitos**: pack próprio do motor.
-- **Fontes dos fatos**: a mesma lista do `roteiro.md`, com URL e data de acesso.
+- **Fontes dos fatos**: vêm de `publish.sources` (a mesma lista do `roteiro.md`, com URL e data de acesso).
 - Qualquer imagem de banco ou IA (se houver), com autor, licença e URL.
 
 ## Regras

@@ -1,0 +1,86 @@
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, describe, test } from "node:test";
+import { brand as brandOf, job as jobOf } from "../../src/core/testing.ts";
+import { checkJob, type Disk } from "./check.ts";
+import { buildCredits } from "./credits.ts";
+import { buildPublish, normalizeHashtags, publishFile, publishPending } from "./publish.ts";
+import { applyI18n, extractStrings } from "./resolve.ts";
+import { useWorkspace } from "./workspace.ts";
+
+const full = { title: "Por que o oceano é escuro", description: "A luz some em poucas centenas de metros.", sources: ["https://noaa.gov/a", "https://nasa.gov/b"], hashtags: ["Oceano", "#ciência", "oceano", "fundo do mar"] };
+const kokoro = { provider: "kokoro" as const, voiceId: "pm_alex", volume: 1 };
+const base = { formats: ["9:16" as const], recipe: true, voiced: true, credits: true, subtitles: true };
+
+describe("PUBLICAR.md", () => {
+  test("sem publish e sem receita: não gera", () => {
+    assert.equal(buildPublish({ ...base, recipe: false, job: jobOf() }), null);
+  });
+  test("completo: título, descrição com voz sintética, fontes e trilha própria; hashtags; checklist do 9:16", () => {
+    const md = buildPublish({ ...base, job: jobOf({ publish: full, voice: kokoro }) })!;
+    assert.ok(!md.includes("Pendências"), md);
+    assert.match(md, /## Título\n\nPor que o oceano é escuro\n/);
+    assert.match(md, /A luz some em poucas centenas de metros\.\n\nNarração em voz sintética \(Kokoro, gerada por computador\)\.\nFontes: https:\/\/noaa\.gov\/a · https:\/\/nasa\.gov\/b\nTrilha e efeitos sonoros produzidos por código\./);
+    assert.match(md, /#oceano #ciência #fundodomar\n/);
+    assert.match(md, /YouTube Shorts, TikTok, Instagram Reels/);
+    assert.match(md, /- \[ \] Marcar o rótulo de conteúdo gerado ou alterado por IA/);
+    assert.match(md, /- \[ \] YouTube: enviar o \.srt/);
+    assert.ok(!md.includes("CREDITOS.md\n\n## Hashtags"), "CREDITOS.md não vai na descrição");
+  });
+  test("faltas viram bloco de pendências no topo, nunca texto na descrição", () => {
+    const md = buildPublish({ ...base, job: jobOf({ voice: kokoro }) })!;
+    assert.match(md, /^# Publicar\n\n## Pendências\n/);
+    assert.match(md, /- descrição/);
+    assert.match(md, /- fontes dos fatos/);
+    assert.ok(!/preencher/i.test(md.split("## Descrição")[1]));
+    assert.deepEqual(publishPending(jobOf({ publish: full }), true), []);
+    // sem receita, fontes não são exigidas (anúncio de cliente)
+    assert.ok(!publishPending(jobOf({ publish: { title: "x", description: "y", hashtags: ["a"] } }), false).length);
+  });
+  test("sem voz: sem aviso de voz sintética nem item de rótulo; trilha em arquivo leva o crédito; idioma inglês", () => {
+    const j = jobOf({ lang: "en", publish: full, music: { mode: "file", file: "audio/t.mp3", volume: 0.9, credit: "\"Song\" by Ana, CC BY 4.0, https://x" } });
+    const md = buildPublish({ ...base, voiced: false, formats: ["16:9", "1:1"], job: j })!;
+    assert.ok(!/sintética|synthetic|rótulo/.test(md), md);
+    assert.match(md, /Sources: https:\/\/noaa/);
+    assert.match(md, /"Song" by Ana, CC BY 4.0/);
+    assert.ok(!md.includes("produced by code"));
+    assert.match(md, /YouTube, Instagram \(feed\)\./);
+  });
+  test("hashtags e nome do arquivo por idioma", () => {
+    assert.deepEqual(normalizeHashtags([" #A b ", "ab", "", "#"]), ["#ab"]);
+    assert.equal(publishFile("pt-BR", "pt-BR", (l) => l.toLowerCase()), "PUBLICAR.md");
+    assert.equal(publishFile("pt-BR", "en", (l) => l.toLowerCase()), "PUBLICAR-en.md");
+  });
+  test("fontes entram no CREDITOS.md (o render regrava o arquivo)", () => {
+    const c = buildCredits(jobOf({ publish: full }), () => null)!;
+    assert.match(c, /\*\*Fontes dos fatos\*\*:\n {2}- https:\/\/noaa\.gov\/a\n {2}- https:\/\/nasa\.gov\/b/);
+  });
+  test("check avisa o que falta com receita", () => {
+    const disk: Disk = { job: (r) => r === "recipe.json", brand: () => true, engine: () => true, i18n: () => null, voiced: () => [] };
+    const r = checkJob({ slug: "d", brand: "x", scenes: [{ id: "a", type: "statement", text: "x" }] }, brandOf(), disk, "d");
+    assert.ok(r.warnings.some((w) => w.startsWith("PUBLICAR.md incompleto: falta ") && w.includes("fontes")), r.warnings.join("\n"));
+  });
+});
+
+describe("PUBLICAR.md: tradução", () => {
+  const root = mkdtempSync(join(tmpdir(), "reel publish "));
+  after(() => rmSync(root, { recursive: true, force: true }));
+  test("título, descrição e hashtags vão para o i18n; fontes não", () => {
+    const j = jobOf({ publish: full });
+    const keys = Object.keys(extractStrings(j)).filter((k) => k.startsWith("_publish"));
+    assert.deepEqual(keys, ["_publish.title", "_publish.description", "_publish.hashtags.0", "_publish.hashtags.1", "_publish.hashtags.2", "_publish.hashtags.3"]);
+    const dir = join(root, "job");
+    mkdirSync(join(dir, "i18n"), { recursive: true });
+    writeFileSync(join(dir, "brand.json"), "{}");
+    writeFileSync(join(dir, "job.json"), JSON.stringify({ slug: "teste", brand: "x" }));
+    writeFileSync(join(dir, "i18n", "en.json"), JSON.stringify({ "_publish.title": "Why the ocean is dark", "_publish.hashtags.0": "ocean" }));
+    useWorkspace(dir);
+    const { job: en, missing } = applyI18n(j, "en");
+    assert.equal(en.publish?.title, "Why the ocean is dark");
+    assert.deepEqual(en.publish?.hashtags, ["ocean", "#ciência", "oceano", "fundo do mar"]);
+    assert.deepEqual(en.publish?.sources, full.sources);
+    assert.ok(missing.includes("_publish.description"));
+  });
+});

@@ -3,6 +3,7 @@ import { brandSchema, jobSchema, propsSchema, type Brand, type Job, type MediaIn
 import { planTimeline, sfxCandidates } from "../../src/core/timeline.ts";
 import { AA, contrast } from "../../src/core/color.ts";
 import { musicCredited, musicTrack, type ReadText } from "./credits.ts";
+import { publishPending } from "./publish.ts";
 
 export type Report = { errors: string[]; warnings: string[] };
 export type Disk = {
@@ -126,6 +127,12 @@ export const checkJob = (rawJob: unknown, rawBrand: unknown, disk: Disk, slug: s
     // trilha em arquivo sem crédito: CC BY e afins exigem crédito na entrega
     const track = musicTrack(job);
     if (track && disk.read && !musicCredited(job, disk.read)) warnings.push(`trilha sem crédito: ${track} (preencha music.credit com autor, título, licença e link, ou baixe com audio:get, que grava o credits.json)`);
+    // PUBLICAR.md (job com publish ou de receita): o que falta preencher
+    const recipe = disk.job("recipe.json");
+    if (job.publish || recipe) {
+      const pending = publishPending(job, recipe);
+      if (pending.length) warnings.push(`PUBLICAR.md incompleto: falta ${pending.join(", ")}`);
+    }
     // cara de slideshow (ideia do OpenMontage): texto atrás de texto, pouca imagem ou movimento
     const textOnly = (sc: Job["scenes"][number]) =>
       (sc.type === "statement" || sc.type === "list" || sc.type === "quote" || (sc.type === "cover" && !sc.media)) &&

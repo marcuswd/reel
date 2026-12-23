@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.22 (2026-12-23)
+
+- `PUBLICAR.md` na entrega: campo novo `publish` no job (`title`, `description`, `sources`, `hashtags`). Com ele, ou com `recipe.json`, o `render` grava um `PUBLICAR.md` por idioma (`PUBLICAR-en.md`...), com os formatos da rodada juntos: título, descrição pronta para colar (aviso de voz sintética quando há locução, fontes, crédito da trilha em arquivo, trilha e efeitos próprios), hashtags normalizadas e checklist genérico das plataformas do formato. O que falta vai num bloco "Pendências" no topo (nunca dentro da descrição) e o `video check` avisa; fontes só são exigidas em job de receita. Título, descrição e hashtags entram no i18n. As fontes vão também para o `CREDITOS.md`, que o render regrava. A skill `reel:dark` passa a preencher `publish` em vez de escrever o arquivo. Doc da `dark3d` atualizada (a poeira dá a volta desde 0.10.17). Código em `scripts/lib/publish.ts`, com teste.
+
 ## 0.10.20 (2026-12-23)
 
 - Trilha gerada: cada clima tem 3 padrões (progressão de acordes, tom, ritmo do chimbal, do bumbo ou do ukulele, ordem do arpejo e instrumento da melodia; no `drone`, nota do sub e pulso). O padrão e a melodia saem de `music.seed` (novo, opcional; sem ele, do hash do `slug`; `0` = o padrão de antes). Como a semente entra no brief, a trilha de um job existente é regerada no próximo build e pode mudar. Correção junto: fora do `drone`, a trilha não era reproduzível (a semente usava `hash()` do Python, que muda a cada processo); agora todos os climas usam CRC32. Medição em `scripts/lib/music-compare.py` (correlação de espectrograma e perfil de notas), com teste.

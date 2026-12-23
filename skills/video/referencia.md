@@ -22,8 +22,8 @@ que fogem do visual de slide:
 - **dark3d**: fundo 3D escuro do modo dark, com texto 2D por cima. `env` obrigatório: `corredor` (nervuras de luz em
   profundidade, `depth` 5 a 300, `ribs` 1 a 120) | `poeira` (partículas à deriva, `count`, `size` 0,005 a 1, `drift` 0 a 5)
   | `vazio` (névoa que respira, foco de luz atrás do texto). Comuns: `seed` (inteiro, mesmo valor dá o mesmo quadro),
-  `lightColor`, `fogDensity` 0 a 1, `speed` 0 a 10. `count` vai até 19000 (acima é cortado) e `poeira` não
-  dá a volta: em cena longa (acima de uns 20 s) as partículas acabam. **Texto:** `eyebrow` (linha pequena), `title`
+  `lightColor`, `fogDensity` 0 a 1, `speed` 0 a 10. `count` vai até 19000 (acima é cortado); a poeira
+  dá a volta, então serve para cena longa. **Texto:** `eyebrow` (linha pequena), `title`
   (destaque) e `text`. Com `title`, o `text` vira subtítulo menor e mais apagado; só com `text` (sem `title`), ele
   vira o destaque grande. Em 9:16 prefira poucas palavras por cena.
 
@@ -60,6 +60,11 @@ o job a partir de um deles; troque os textos pelos do cliente e mantenha o ritmo
 
 - Duração por cena = tempo de leitura (ritmo `pace`) ou locução + respiro, arredondada aos tempos da música
   (`music.bpm` ou `brand.audio.bpm`). Todo corte cai no tempo. `src/core/timeline.ts` é a fonte única.
+- `publish` (opcional): `title`, `description`, `sources` (URLs das fontes dos fatos) e `hashtags`. Com ele, ou com
+  `recipe.json`, o render grava `PUBLICAR.md` na entrega (um por idioma: `PUBLICAR-en.md`...): título, descrição pronta
+  para colar (com o aviso de voz sintética quando há locução, as fontes e o crédito da trilha em arquivo), hashtags e
+  checklist por plataforma do formato. O que faltar vai num bloco "Pendências" no topo, e o `video check` avisa.
+  Título, descrição e hashtags entram no i18n (`_publish.title`...); as fontes também vão para o CREDITOS.md.
 - `music.mode`: `generate` (trilha original por código, sincronizada, climas upbeat/corporate/tech/calm/epic/drone (drone: cama grave sem bateria nem melodia, para voz); cada clima tem 3 padrões, escolhidos com a melodia por `music.seed` (sem ela, sai do `slug`; `0` = padrão de antes): troque a semente se a trilha ficou parecida com a de outro vídeo),
   `file` (arquivo na pasta do job, ex.: baixado com `pnpm audio:get`) ou `none`. Com `file`, o crédito vai para o
   CREDITOS.md da entrega: `music.credit` ("Título" por Autor, licença, link) ou o credits.json/CREDITS.md da pasta da

@@ -30,6 +30,7 @@ import { cube, lutFilter } from "./lib/lut.ts";
 import { entranceWindows, parseBlack, parseFrozen, parseLufs, parseSilence, parseYmax, review, samplePoints } from "./lib/qc.ts";
 import { applyFilter, measureFilter, parseLoudnorm, TARGET, withinTarget } from "./lib/loudness.ts";
 import { buildCredits } from "./lib/credits.ts";
+import { buildPublish, publishFile } from "./lib/publish.ts";
 import { applyI18n, buildFile, extractStrings, i18nFile, langsOf, loadBrand, loadJob, loadVoice, musicFile, planOf, resolveProps, writeIndex, writeResolved } from "./lib/resolve.ts";
 import { checkJob } from "./lib/check.ts";
 import { MODELOS, modelo } from "../src/template/modelos.ts";
@@ -593,6 +594,22 @@ const main = async () => {
       const all = build(slug);
       const done: string[] = [];
       for (const lang of pickLangs(slug)) for (const format of pickFormats(slug)) done.push(await renderOne(all[lang], format));
+      // PUBLICAR.md: um por idioma, com os formatos desta rodada juntos
+      for (const lang of pickLangs(slug)) {
+        const pr = all[lang];
+        const dir = outDir(pr);
+        const plan = planOf({ ...pr, format: pickFormats(slug)[0] });
+        const mode = pr.job.captions.mode;
+        const text = buildPublish({
+          job: pr.job, formats: pickFormats(slug), recipe: existsSync(join(ws().dir, "recipe.json")), voiced: Object.keys(pr.voice).length > 0,
+          credits: existsSync(join(dir, "CREDITOS.md")), subtitles: plan.captions.length > 0 && (mode === "file" || mode === "both"),
+        });
+        if (text) {
+          const f = join(dir, publishFile(loadJob().lang, lang, langId));
+          writeFileSync(f, text);
+          log(`publicação → ${f}${text.includes("## Pendências") ? " (com pendências)" : ""}`);
+        }
+      }
       let bad = 0;
       for (const [i, f] of done.entries()) bad += qc(f, all[pickLangs(slug)[Math.floor(i / pickFormats(slug).length)]], pickFormats(slug)[i % pickFormats(slug).length], opt.draft === true)?.problems.length ?? 0;
       if (bad) die(`QC encontrou ${bad} problema(s): confira antes de entregar`);

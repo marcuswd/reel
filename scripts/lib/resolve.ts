@@ -34,6 +34,10 @@ const TEXT_KEYS = ["eyebrow", "title", "subtitle", "text", "voice", "button", "t
 export const extractStrings = (job: Job) => {
   const out: Record<string, string> = {};
   if (job.title) out["_title"] = job.title;
+  // texto de publicação (as fontes são URLs: não se traduzem)
+  if (job.publish?.title) out["_publish.title"] = job.publish.title;
+  if (job.publish?.description) out["_publish.description"] = job.publish.description;
+  (job.publish?.hashtags ?? []).forEach((t, i) => (out[`_publish.hashtags.${i}`] = t));
   for (const s of job.scenes) {
     const r = s as unknown as Record<string, unknown>;
     for (const k of TEXT_KEYS) if (typeof r[k] === "string" && (r[k] as string).trim()) out[`${s.id}.${k}`] = r[k] as string;
@@ -78,6 +82,7 @@ export const applyI18n = (job: Job, lang: string): { job: Job; missing: string[]
     const t = dict[key];
     if (!t) { missing.push(key); continue; }
     if (key === "_title") { clone.title = t; continue; }
+    if (key.startsWith("_publish.") && clone.publish) { setPath(clone as unknown as Record<string, unknown>, ["publish", ...key.slice("_publish.".length).split(".")], t); continue; }
     const [id, ...path] = key.split(".");
     const sc = byId.get(id);
     if (sc) setPath(sc, path, t);
