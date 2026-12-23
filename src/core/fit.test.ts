@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { jobSchema } from "./schema";
-import { listItemSize, listTitleBase } from "./fit";
+import { listItemSize, listTitleBase, statValueSize } from "./fit";
 
 describe("listItemSize", () => {
   test("horizontal: tamanho de antes (40, ou 82% com mais de 5 itens)", () => {
@@ -36,5 +36,14 @@ describe("listItemSize", () => {
     assert.equal(jobSchema.safeParse(job(1.2)).success, true);
     assert.equal(jobSchema.safeParse(job(3)).success, false);
     assert.equal(jobSchema.safeParse(job(0.2)).success, false);
+  });
+});
+
+describe("statValueSize", () => {
+  test("número curto mantém o tamanho de antes; longo encolhe para caber numa linha da coluna", () => {
+    assert.equal(statValueSize("98%", 150, 920), 150);
+    const s = statValueSize("R$ 1.200.000", 150, 920);
+    assert.ok(s < 150 && s * (0.62 * 9 + 0.3 * 3) <= 920 * 0.95 + 1e-9);
+    assert.ok(statValueSize("1.200", 140, 300) < statValueSize("1.200", 140, 600));
   });
 });

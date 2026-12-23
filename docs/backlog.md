@@ -19,7 +19,6 @@ Um item por linha, o primeiro não feito é o próximo. Critério de pronto em c
 
 ## Dívidas conhecidas
 
-- Cena `stats` fica pequena e colada no topo em 9:16 (a `list` foi resolvida na 0.10.12).
 - `render` não gera o CREDITOS.md base; a skill `reel:dark` escreve à mão a partir do `recipe.json`.
 - QC marca "quadro escuro" em texto que entra depois de um fade pelo preto (possível falso positivo).
 - (0.10.8, a confirmar no Windows) `brand font` com o `tar` do Git Bash: agora o tar roda na pasta do pacote só com nomes relativos, sem `C:\`.
