@@ -15,7 +15,8 @@ Um item por linha, o primeiro não feito é o próximo. Critério de pronto em c
 - [x] Modo dark: ambiente `linha-do-tempo` (0.10.28).
 - [x] Modo dark: formato longo 16:9 com esqueleto de capítulos (0.10.31).
 - [x] Modo dark: comando `video dark-plan` (roteiro para job sem passar pela skill) (0.10.30).
-- [ ] Modo dark: comandos de ajuste de cena ("cena 3 mais lenta", "troca a 5 por planeta") sem passar pela skill.
+- [x] Modo dark: comandos de ajuste de cena ("cena 3 mais lenta", "troca a 5 por planeta") sem passar pela skill: `video scene` (0.10.32).
+- [ ] [P?] QC no modo dark: cena `stats` de um item só sobre o fundo noir sai como aviso "quadro escuro e quase vazio" (visto no render de teste do 0.10.31). Decidir se o aviso fica (o quadro está mesmo vazio) ou se a cena ganha mais conteúdo no dark. Origem: mutirão.
 - [x] Modo dark: `PUBLICAR.md` gerado com checklist por plataforma.
 - [x] Modo dark: campo `pause` por cena.
 - [ ] Modo dark: velocidade para vozes pagas (depende de conta paga; ver docs/dividas.md).

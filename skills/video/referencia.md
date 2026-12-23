@@ -68,6 +68,10 @@ glitch, Space Grotesk e Space Mono, trilha tech). Narração: `curiosidades` (pm
 último terço), `explicacao` (pf_dora, problema, causa, consequência). `pnpm video recipes` lista.
 `pnpm video dark-plan <pasta> [--force]` cria as cenas a partir da tabela `| id | cena | fala | tela | fonte |` do
 `roteiro.md` (formato na skill `reel:dark`).
+`pnpm video scene <pasta> <n|id> [campo=valor ...] [--slower|--faster]` ajusta uma cena: n como na folha de contato
+(começa em 1); valor em JSON quando dá (`speed=2`, `marks=[{"label":"1960"}]`), senão texto; `campo=null` apaga; campo
+que não existe no tipo é recusado. `--slower` soma `pause` (ou `duration`, se a cena tiver) de 0,5 em 0,5 até a cena
+ganhar um tempo da música; `--faster` tira. Valida o job inteiro antes de gravar e mostra o tempo antes e depois.
 **Capítulos** (vídeo longo): `chapter: "Título"` em qualquer cena marca o início de um capítulo; o `PUBLICAR.md` do 16:9
 lista as marcações de tempo para a descrição do YouTube (0:00 primeiro; pendência se houver menos de 3 ou algum com
 menos de 10 s). Traduzível em `<id>.chapter`.
