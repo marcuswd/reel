@@ -1,8 +1,12 @@
 # Changelog
 
-## 0.10.5 (2026-12-02)
+## 0.10.5 (2026-12-23)
 
-- Dependências transitivas do Remotion atualizadas via `overrides` no `pnpm-workspace.yaml`: `cross-spawn` 7.0.6 para 7.1.x, `ws` 8.21 para 8.23.x e `terser` 5.51.2 para 5.51.3 ou mais nova. `pnpm audit --prod` volta a ficar limpo.
+- Dependências transitivas do Remotion atualizadas via `overrides` no `pnpm-workspace.yaml`: `cross-spawn` para 7.1.1 ou mais nova, `ws` para 8.23 ou mais nova, `terser` para 5.51.3 ou mais nova, `semver` para 6.3.2 e 7.8.6 ou mais novas e `postcss-selector-parser` para 7.1.8 ou mais nova. `pnpm audit --prod` volta a ficar limpo (com o Remotion 4.0.548 ele acusava 8 alertas, 1 crítico).
+
+## 0.10.3 (2026-12-02)
+
+- Remotion 4.0.534 para 4.0.548 (todos os `@remotion/*` na mesma versão). O `zod` continua numa cópia só, em 4.6.7, e o `pnpm audit --prod` segue limpo. Conferido com typecheck, testes com o ponta a ponta de render e o still da composição padrão.
 
 ## 0.10.2 (2026-11-15)
 
