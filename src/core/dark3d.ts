@@ -189,12 +189,21 @@ export const moonPositions = (frame: number, fps: number, count: number, seed: n
 
 export type Monolith = { x: number; z: number; w: number; d: number; h: number };
 
+/** Profundidade mínima do caminho dos monolitos: a volta acontece longe, dentro da névoa padrão. */
+export const MONOLITH_MIN_DEPTH = 36;
+const monolithCount = (count: number) => Math.max(1, Math.min(200, Math.round(count)));
+/** Passo em z entre fileiras: `spacing`, ou mais, para as fileiras ocuparem ao menos a profundidade mínima. */
+export const monolithStep = (count: number, spacing: number) => Math.max(spacing, MONOLITH_MIN_DEPTH / Math.ceil(monolithCount(count) / 2));
+/** Profundidade do caminho (onde os blocos dão a volta). */
+export const monolithDepth = (count: number, spacing: number) => Math.ceil(monolithCount(count) / 2) * monolithStep(count, spacing);
+
 /**
  * Monolitos em duas fileiras (um corredor no meio), um a cada `spacing` em z, com altura em `heightRange` e pequena
- * variação de largura, recuo lateral e giro por semente. Profundidade total: `ceil(count / 2) * spacing`.
+ * variação de largura e recuo lateral por semente. Fileiras a cada `monolithStep` (no mínimo `spacing`).
  */
 export const monolithLayout = (seed: number, count: number, heightRange: readonly [number, number], spacing: number): Monolith[] => {
-  const n = Math.max(1, Math.min(200, Math.round(count)));
+  const n = monolithCount(count);
+  const step = monolithStep(count, spacing);
   const rnd = mulberry32(seed + 55);
   const [lo, hi] = heightRange[0] <= heightRange[1] ? heightRange : [heightRange[1], heightRange[0]];
   return Array.from({ length: n }, (_, i) => {
@@ -202,12 +211,21 @@ export const monolithLayout = (seed: number, count: number, heightRange: readonl
     const row = Math.floor(i / 2);
     return {
       x: side * (spacing * 0.75 + rnd() * spacing * 0.5),
-      z: -row * spacing - (side > 0 ? spacing * 0.5 : 0) - rnd() * spacing * 0.3,
+      z: -row * step - (side > 0 ? step * 0.5 : 0) - rnd() * step * 0.3,
       w: 0.5 + rnd() * 0.5,
       d: 0.35 + rnd() * 0.3,
       h: lo + rnd() * (hi - lo),
     };
   });
+};
+
+/**
+ * Altura relativa (0 a 1) do bloco que acabou de dar a volta: ele sobe do chão no primeiro trecho do caminho,
+ * para a volta não aparecer como um bloco surgindo do nada quando a névoa é fraca.
+ */
+export const monolithRise = (z: number, depth: number) => {
+  const x = (z - (-depth + 2)) / (depth * 0.15);
+  return x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 };
 
 /** z de cada monolito depois de andar `travel` para a câmera, dando a volta na profundidade `depth` (atrás da câmera volta lá no fundo). */

@@ -2,7 +2,7 @@
 
 ## 0.10.25 (2026-12-23)
 
-- Cena `dark3d`, ambiente novo `monolitos`: duas fileiras de blocos escuros (um corredor no meio) sobre piso refletivo, com um filete de luz na aresta que dá para o corredor e um brilho no fundo. Os blocos andam para a câmera (`speed`) e dão a volta um a um na profundidade (a névoa esconde a volta). Campos `count` (1 a 200), `heightRange`, `spacing` e `emissiveEdge`. Usa as luzes de sempre (ambiente e 2 pontuais). Conta em `monolithLayout` e `monolithZ` (`src/core/dark3d.ts`), com teste.
+- Cena `dark3d`, ambiente novo `monolitos`: duas fileiras de blocos escuros (um corredor no meio) sobre piso refletivo, com um filete de luz na aresta que dá para o corredor e um brilho no fundo. Os blocos andam para a câmera (`speed`) e dão a volta um a um, longe (o caminho tem no mínimo 36 de profundidade: com poucos blocos ou `spacing` curto as fileiras se espalham), e sobem do chão logo depois da volta, para ela não aparecer mesmo com névoa fraca. Campos `count` (1 a 200), `heightRange`, `spacing` e `emissiveEdge`. Usa as luzes de sempre (ambiente e 2 pontuais). Conta em `monolithLayout` e `monolithZ` (`src/core/dark3d.ts`), com teste.
 
 ## 0.10.24 (2026-12-23)
 

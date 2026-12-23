@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { MAX_PARTICLES, clampCount, flicker, monolithLayout, monolithZ, moonPositions, mulberry32, particlePositions, planetDistance, planetSurface, ribBars, spreadBox, travel, wrapParticles } from "./dark3d";
+import { MAX_PARTICLES, MONOLITH_MIN_DEPTH, clampCount, flicker, monolithDepth, monolithLayout, monolithRise, monolithZ, moonPositions, mulberry32, particlePositions, planetDistance, planetSurface, ribBars, spreadBox, travel, wrapParticles } from "./dark3d";
 import { jobSchema } from "./schema";
 import { props } from "./testing";
 import { planTimeline, readingSeconds, sceneWords } from "./timeline";
@@ -197,11 +197,25 @@ describe("dark3d: monolitos", () => {
     for (const m of a) {
       assert.ok(Math.abs(m.x) >= 3 * 0.75 && Math.abs(m.x) <= 3 * 1.25, `x ${m.x}`);
       assert.ok(m.h >= 2 && m.h <= 6, `h ${m.h}`);
-      assert.ok(m.z <= 0 && m.z >= -12 * 3, `z ${m.z}`);
+      assert.ok(m.z <= 0 && m.z >= -monolithDepth(24, 3), `z ${m.z}`);
     }
     assert.equal(monolithLayout(1, 5000, [2, 6], 3).length, 200);
     // faixa invertida é aceita
     for (const m of monolithLayout(1, 10, [6, 2], 3)) assert.ok(m.h >= 2 && m.h <= 6);
+  });
+  test("poucos blocos ou espaçamento curto: o caminho ainda tem a profundidade mínima e a volta fica longe", () => {
+    for (const [count, spacing] of [[2, 3.2], [8, 3.2], [24, 1], [1, 1], [200, 20]]) {
+      const depth = monolithDepth(count, spacing);
+      assert.ok(depth >= MONOLITH_MIN_DEPTH - 1e-9, `${count}/${spacing}: ${depth}`);
+      for (const m of monolithLayout(5, count, [2, 6], spacing)) assert.ok(m.z <= 0 && m.z >= -depth, `${count}/${spacing}: z ${m.z}`);
+    }
+  });
+  test("bloco que acabou de dar a volta sobe do chão; no resto do caminho fica inteiro", () => {
+    const depth = 36;
+    assert.equal(monolithRise(-depth + 2, depth), 0);
+    assert.ok(monolithRise(-depth + 3, depth) < 0.3);
+    assert.equal(monolithRise(-10, depth), 1);
+    assert.equal(monolithRise(1, depth), 1);
   });
   test("andar dá a volta: z sempre dentro da profundidade, laço contínuo", () => {
     const depth = 36;

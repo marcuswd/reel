@@ -6,7 +6,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
 import { clamp, useLayout } from "../core/context";
-import { DARK_DEFAULTS as D, clampCount, flicker, monolithLayout, monolithZ, moonPositions, particlePositions, planetDistance, planetSurface, ribBars, spreadBox, travel, wrapParticles, type WrapBox } from "../core/dark3d";
+import { DARK_DEFAULTS as D, clampCount, flicker, monolithDepth, monolithLayout, monolithRise, monolithZ, moonPositions, particlePositions, planetDistance, planetSurface, ribBars, spreadBox, travel, wrapParticles, type WrapBox } from "../core/dark3d";
 import { Eyebrow, Words, autoSize } from "../core/text";
 import { SceneBg, useIn, type Of } from "./scenes-extra";
 import { Safe } from "./ui";
@@ -180,7 +180,7 @@ const Planet: React.FC<{ seed: number; radius: number; atmosphere: string; rim: 
 const FLOOR = -2;
 const Monoliths: React.FC<{ seed: number; count: number; heightRange: readonly [number, number]; spacing: number; edge: string; travel: number; fadeIn: number }> = ({ seed, count, heightRange, spacing, edge, travel, fadeIn }) => {
   const blocks = useMemo(() => monolithLayout(seed, count, heightRange, spacing), [seed, count, heightRange[0], heightRange[1], spacing]);
-  const depth = Math.ceil(blocks.length / 2) * spacing;
+  const depth = monolithDepth(count, spacing);
   const body = useRef<THREE.InstancedMesh>(null);
   const lit = useRef<THREE.InstancedMesh>(null);
   useLayoutEffect(() => {
@@ -189,13 +189,14 @@ const Monoliths: React.FC<{ seed: number; count: number; heightRange: readonly [
     const o = new THREE.Object3D();
     blocks.forEach((m, i) => {
       const z = monolithZ(m.z, travel, depth);
-      o.position.set(m.x, FLOOR + m.h / 2, z);
-      o.scale.set(m.w, m.h, m.d);
+      const h = Math.max(0.001, m.h * monolithRise(z, depth));
+      o.position.set(m.x, FLOOR + h / 2, z);
+      o.scale.set(m.w, h, m.d);
       o.updateMatrix();
       b.setMatrixAt(i, o.matrix);
       // aresta de luz: filete vertical na face que dá para o corredor
-      o.position.set(m.x - Math.sign(m.x) * (m.w / 2 + 0.005), FLOOR + m.h / 2, z + m.d / 2 - 0.02);
-      o.scale.set(0.035, m.h, 0.035);
+      o.position.set(m.x - Math.sign(m.x) * (m.w / 2 + 0.005), FLOOR + h / 2, z + m.d / 2 - 0.02);
+      o.scale.set(0.035, h, 0.035);
       o.updateMatrix();
       l.setMatrixAt(i, o.matrix);
     });
@@ -205,7 +206,7 @@ const Monoliths: React.FC<{ seed: number; count: number; heightRange: readonly [
   return (
     <>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, FLOOR, -depth / 2]}>
-        <planeGeometry args={[spacing * 8, depth + 4]} />
+        <planeGeometry args={[400, depth + 400]} />
         <meshStandardMaterial color="#0b0f14" metalness={0.6} roughness={0.35} />
       </mesh>
       <instancedMesh ref={body} args={[undefined, undefined, blocks.length]} frustumCulled={false}>
@@ -280,7 +281,7 @@ export const Dark3DScene: React.FC<{ scene: Of<"dark3d"> }> = ({ scene }) => {
       <>
         <Monoliths seed={seed} count={scene.count ?? M.count} heightRange={scene.heightRange ?? M.heightRange} spacing={scene.spacing ?? M.spacing}
           edge={scene.emissiveEdge ?? light} travel={travel(frame, fps, speed)} fadeIn={fadeIn} />
-        <Glow tex={tex} color={light} position={[0, 0.5, -Math.ceil((scene.count ?? M.count) / 2) * (scene.spacing ?? M.spacing) * 0.7]} scale={10 + 1.5 * fl} opacity={0.55 * fadeIn} />
+        <Glow tex={tex} color={light} position={[0, 0.5, -Math.min(60, monolithDepth(scene.count ?? M.count, scene.spacing ?? M.spacing) * 0.7)]} scale={10 + 1.5 * fl} opacity={0.55 * fadeIn} />
       </>
     );
   } else if (env === "planeta") {
