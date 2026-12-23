@@ -14,7 +14,16 @@ export type QcInput = {
   silent: Span[];
   /** loudness integrada (LUFS), se houver áudio */
   lufs?: number;
+  /** janelas de entrada das cenas (s): transição + entrada do conteúdo; escuro com conteúdo dentro delas é esperado */
+  entrances?: Span[];
 };
+
+/** Folga depois do fim da transição em que o conteúdo da cena ainda está entrando (s). */
+export const ENTRANCE_TAIL = 1.2;
+/** Janelas de entrada a partir do plano (frames globais de início e de pouso de cada cena, exceto a primeira). */
+export const entranceWindows = (scenes: { index: number; start: number; land: number }[], fps: number): Span[] =>
+  scenes.filter((p) => p.index > 0).map((p) => ({ start: Math.max(0, p.start / fps - 0.1), end: p.land / fps + ENTRANCE_TAIL }));
+const inside = (b: Span, w: Span[], total: number) => w.some((x) => b.start >= x.start && Math.min(b.end, total) <= x.end);
 
 const spans = (text: string, startKey: string, endKey: string): Span[] => {
   const out: Span[] = [];
@@ -54,8 +63,10 @@ export const review = (q: QcInput) => {
   for (const b of q.black) {
     if (b.start <= 0.3 || Math.min(b.end, probe.duration) >= probe.duration - 0.3) continue;
     // fundo escuro com texto ou logo: não é preto, mas o quadro está quase vazio
-    if (b.ymax !== undefined && b.ymax >= CONTENT_YMAX) warnings.push(`quadro escuro e quase vazio de ${span(b, probe.duration)}`);
-    else problems.push(`tela preta de ${span(b, probe.duration)}`);
+    // ...e se o trecho cabe na entrada de uma cena (fade pelo preto, texto aparecendo), é a própria entrada
+    if (b.ymax !== undefined && b.ymax >= CONTENT_YMAX) {
+      if (!inside(b, q.entrances ?? [], probe.duration)) warnings.push(`quadro escuro e quase vazio de ${span(b, probe.duration)}`);
+    } else problems.push(`tela preta de ${span(b, probe.duration)}`);
   }
   // quadro parado por muito tempo = cara de slideshow ou mídia que não carregou
   for (const f of q.frozen) warnings.push(`imagem parada de ${span(f, probe.duration)} (${fmt(Math.min(f.end, probe.duration) - f.start)})`);

@@ -85,7 +85,8 @@ o job a partir de um deles; troque os textos pelos do cliente e mantenha o ritmo
 
 O render termina com uma revisão automática (também `video qc <job>`): resolução, duração, áudio, tela preta,
 imagem parada por 3 s ou mais, silêncio e loudness (com trilha ou locução), e quatro quadros numa folha em
-`<job>/out/qc/`. Problema (✗) faz o render sair com erro; aviso (!) é para olhar.
+`<job>/out/qc/`. Problema (✗) faz o render sair com erro; aviso (!) é para olhar. Trecho escuro com texto ou logo
+que cabe na entrada de uma cena (transição + 1,2 s) não gera aviso; tela preta sem conteúdo é sempre problema.
 Antes do QC o render normaliza o áudio para -15 LUFS (loudnorm em duas passadas, vídeo copiado sem recodificar).
 Trecho escuro que tem texto ou logo claro não conta como tela preta: vira aviso de quadro quase vazio.
 

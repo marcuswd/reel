@@ -27,7 +27,7 @@ import { toSrt, toVtt } from "../src/core/srt.ts";
 import { browserExecutable, die, fmtId, has, hash, langId, log, p, parseArgs, python, readJson, run, spawnPlan, today, userPath, writeJson } from "./lib/env.ts";
 import { sheetArgs } from "./lib/sheet.ts";
 import { cube, lutFilter } from "./lib/lut.ts";
-import { parseBlack, parseFrozen, parseLufs, parseSilence, parseYmax, review, samplePoints } from "./lib/qc.ts";
+import { entranceWindows, parseBlack, parseFrozen, parseLufs, parseSilence, parseYmax, review, samplePoints } from "./lib/qc.ts";
 import { applyFilter, measureFilter, parseLoudnorm, TARGET, withinTarget } from "./lib/loudness.ts";
 import { buildCredits } from "./lib/credits.ts";
 import { applyI18n, buildFile, extractStrings, i18nFile, langsOf, loadBrand, loadJob, loadVoice, musicFile, planOf, resolveProps, writeIndex, writeResolved } from "./lib/resolve.ts";
@@ -245,6 +245,7 @@ const qc = (file: string, props: VideoProps, format: FormatKey, draft = false) =
       const s = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-ss", at.toFixed(2), "-i", file, "-frames:v", "1", "-vf", "signalstats,metadata=print", "-f", "null", "-"], { windowsHide: true, encoding: "utf8" });
       return { ...b, ymax: parseYmax(s.stderr ?? "") };
     }), frozen: parseFrozen(err), silent: parseSilence(err), lufs: audio ? parseLufs(err) : undefined,
+    entrances: entranceWindows(plan.scenes, plan.fps),
   });
   // quatro quadros numa folha, para olhar
   const dir = join(ws().dir, "out", "qc");
