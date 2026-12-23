@@ -2,7 +2,7 @@
 
 ## 0.10.26 (2026-12-23)
 
-- Transição `glitch`: fora da transição a cena aparece uma vez só. O `TransitionSeries` mantém a apresentação montada a cena inteira (progresso 1 depois da entrada, 0 antes da saída), e o glitch desenhava as 7 fatias o tempo todo: sete cópias da cena em cada quadro (49 numa cena com glitch na entrada e na saída). Numa cena 3D (`dark3d`, `object3d`) isso esgotava os contextos WebGL e o quadro saía branco. Agora as fatias só existem enquanto a transição corre, como já faziam `rgb` e `zoomblur`. Teste em `src/core/transitions.test.ts` cobre todas as apresentações próprias do motor.
+- Transição `glitch`: fora da transição a cena aparece uma vez só. O `TransitionSeries` mantém a apresentação montada a cena inteira (progresso 1 depois da entrada, 0 antes da saída), e o glitch desenhava as 7 fatias o tempo todo: sete cópias da cena em cada quadro (49 numa cena com glitch na entrada e na saída). Numa cena 3D (`dark3d`, `object3d`) isso esgotava os contextos WebGL e o quadro saía branco. Agora as fatias só existem enquanto a transição corre e no lado visível; fora dela e no lado ainda escondido, uma cópia, com a mesma chave da primeira fatia (a cena não remonta nas bordas da transição). Teste em `src/core/transitions.test.ts` cobre todas as apresentações próprias do motor.
 
 ## 0.10.25 (2026-12-23)
 
