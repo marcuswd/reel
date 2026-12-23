@@ -44,6 +44,13 @@ describe("pasta do cliente → vídeo", { skip: process.env.REEL_E2E !== "1" && 
     const [day] = readdirSync(join(promo, "entregas"));
     assert.ok(readdirSync(join(promo, "entregas", day)).includes("promo-9x16-pt-br.mp4"));
 
+    // --dest: grava direto na pasta dada (sem subpasta da data), com o slug no nome dos .md (pasta dividida entre jobs)
+    writeFileSync(join(promo, "job.json"), JSON.stringify({ ...job, publish: { title: "Promo", description: "Teste.", sources: ["https://exemplo.org/fonte"], hashtags: ["#teste"] } }));
+    const dest = join(videos, "entrega final");
+    tsx(["render", promo, "--draft", "--dest", dest]);
+    assert.deepEqual(readdirSync(dest).sort(), ["CREDITOS-promo.md", "PUBLICAR-promo.md", "promo-9x16-pt-br-thumb.png", "promo-9x16-pt-br.mp4"]);
+    assert.match(readFileSync(join(dest, "PUBLICAR-promo.md"), "utf8"), /Conferir o CREDITOS-promo\.md/);
+
     assert.equal(repoState(), before, "nada do cliente no repositório");
   });
 
