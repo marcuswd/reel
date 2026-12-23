@@ -5,6 +5,15 @@ export type RetryOpts = { tries?: number; timeoutMs?: number; waitMs?: number; m
 
 const RETRY = new Set([429, 503]);
 
+/** Resposta HTTP de erro, com o status para quem chamou decidir. */
+export class HttpError extends Error {
+  constructor(readonly status: number, url: string) { super(`${status} ${url}`); }
+}
+
+/** Falha passageira (o site pediu para esperar, ou demorou demais): vale seguir sem ele e tentar mais tarde. */
+export const isTransient = (e: unknown) =>
+  (e instanceof HttpError && RETRY.has(e.status)) || (e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError"));
+
 /** Espera pedida pelo Retry-After (segundos ou data HTTP), limitada; sem cabeçalho, `fallback`. */
 export const retryAfterMs = (header: string | null, fallback: number, max: number, now = Date.now()): number => {
   if (!header) return fallback;

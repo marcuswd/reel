@@ -8,7 +8,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, writeFil
 import { tmpdir } from "node:os";
 import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import { brandSchema } from "../src/core/schema.ts";
-import { fetchRetry } from "./lib/http.ts";
+import { fetchRetry, HttpError, isTransient } from "./lib/http.ts";
 import { die, log, p, parseArgs, readJson, run, untarPlan, userPath, writeJson } from "./lib/env.ts";
 
 const { pos, opt } = parseArgs(process.argv.slice(2));
@@ -44,7 +44,7 @@ const shade = (hex: string, k: number) => rgbToHex(...(toRgb(hex).map((v) => v *
 
 const fetchText = async (url: string, tries = 2) => {
   const r = await fetchRetry(url, { headers: UA, redirect: "follow" }, { tries, timeoutMs: 15000, onRetry: (ms, st) => log(`${st} em ${url}: nova tentativa em ${Math.round(ms / 1000)} s`) });
-  if (!r.ok) throw new Error(`${r.status} ${url}`);
+  if (!r.ok) throw new HttpError(r.status, url);
   return r.text();
 };
 
@@ -95,10 +95,18 @@ const cmdNew = async () => {
   let logoFile: string | undefined;
   let name = s("name") ?? slug;
   if (from) {
+    let url: URL | null = null;
+    try { url = new URL(from); } catch { /* abaixo */ }
+    if (!url || !/^https?:$/.test(url.protocol)) die(`--from: endereço inválido "${from}" (use o endereço completo, ex.: https://site.com.br)`);
     log(`lendo ${from}…`);
     const x = await extract(from).catch((e: unknown) => {
-      log(`não deu para ler ${from} (${e instanceof Error ? e.message : e}). Segui com a marca padrão: preencha cores, fontes e logo à mão no brand.json, ou rode de novo mais tarde com --force.`);
-      return { colors: [], fonts: [], logo: undefined, title: undefined };
+      const why = e instanceof Error ? e.message : String(e);
+      // só falha passageira (429/503/tempo) vira marca padrão; 404, DNS ou endereço errado param aqui
+      if (!isTransient(e)) die(`não deu para ler ${from} (${why}). Confira o endereço.`);
+      // com --force sobre uma marca existente, não troca o que já foi preenchido pelo padrão
+      if (existsSync(f)) die(`não deu para ler ${from} (${why}); ${f} ficou como estava. Rode de novo mais tarde.`);
+      log(`não deu para ler ${from} (${why}). Segui com a marca padrão: preencha cores, fontes e logo à mão no brand.json, ou rode de novo mais tarde com --force.`);
+      return { colors: [] as string[], fonts: [] as string[], logo: undefined as string | undefined, title: undefined as string | undefined };
     });
     colors = x.colors;
     fonts = x.fonts;

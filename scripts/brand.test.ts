@@ -1,7 +1,7 @@
 // brand new --from: site que responde 429 ganha uma nova tentativa; se persistir, sai o brand.json padrão com aviso.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,7 +10,7 @@ import { p } from "./lib/env.ts";
 
 const brand = (args: string[]) =>
   new Promise<{ code: number | null; out: string }>((done) => {
-    const c = spawn(process.execPath, ["--import", "tsx", p("scripts", "brand.ts"), ...args], { cwd: p() });
+    const c = spawn(process.execPath, ["--import", "tsx", p("scripts", "brand.ts"), ...args], { cwd: p(), env: { ...process.env, NO_FETCH_PROXY: "1" } }); // servidor local: sem proxy
     let out = "";
     c.stdout.on("data", (d) => (out += d));
     c.stderr.on("data", (d) => (out += d));
@@ -57,5 +57,27 @@ describe("brand new --from", () => {
       assert.equal(b.name, "Cliente B");
       assert.equal(b.colors.primary, "#3b5bff");
     } finally { s.server.close(); }
+  });
+  test("--force sobre marca existente com o site em 429: não troca a marca pelo padrão", async () => {
+    const s = await serve(() => ({ status: 429, headers: { "retry-after": "0" } }));
+    try {
+      const r = await brand(["new", join(dir, "a"), "--from", s.url, "--force"]);
+      assert.notEqual(r.code, 0);
+      assert.match(r.out, /ficou como estava/);
+      assert.equal(JSON.parse(readFileSync(join(dir, "a", "brand.json"), "utf8")).name, "Loja Azul");
+    } finally { s.server.close(); }
+  });
+  test("404 e endereço sem http: param com erro claro, sem brand.json", async () => {
+    const s = await serve(() => ({ status: 404 }));
+    try {
+      const r = await brand(["new", join(dir, "c"), "--from", s.url]);
+      assert.notEqual(r.code, 0);
+      assert.match(r.out, /404.*Confira o endereço/);
+      assert.equal(existsSync(join(dir, "c", "brand.json")), false);
+    } finally { s.server.close(); }
+    const r = await brand(["new", join(dir, "d"), "--from", "site.com.br"]);
+    assert.notEqual(r.code, 0);
+    assert.match(r.out, /endereço inválido "site\.com\.br"/);
+    assert.equal(existsSync(join(dir, "d", "brand.json")), false);
   });
 });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { fetchRetry, retryAfterMs } from "./http.ts";
+import { fetchRetry, HttpError, isTransient, retryAfterMs } from "./http.ts";
 
 const res = (status: number, headers: Record<string, string> = {}) => new Response(status === 200 ? "ok" : null, { status, headers });
 
@@ -40,5 +40,15 @@ describe("fetchRetry", () => {
     await fetchRetry("http://x", {}, { timeoutMs: 1000, fetch: async (_u, init) => (signals.push(init?.signal), seq.shift()!), sleep: async () => {} });
     assert.equal(signals.length, 2);
     assert.ok(signals[0] && signals[1] && signals[0] !== signals[1]);
+  });
+});
+
+describe("isTransient", () => {
+  test("429, 503 e tempo esgotado sim; 404 e erro de rede não", () => {
+    assert.equal(isTransient(new HttpError(429, "u")), true);
+    assert.equal(isTransient(new HttpError(503, "u")), true);
+    assert.equal(isTransient(Object.assign(new Error("t"), { name: "TimeoutError" })), true);
+    assert.equal(isTransient(new HttpError(404, "u")), false);
+    assert.equal(isTransient(new TypeError("fetch failed")), false);
   });
 });
