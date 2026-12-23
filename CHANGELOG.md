@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.35 (2026-12-23)
+
+- i18n: `prefix` e `suffix` da cena `chart` entram nas traduções (`<id>.prefix`, `<id>.suffix`), como já acontecia por item na `stats`; antes um gráfico em "R$" ou " mil" ficava assim no vídeo em inglês.
+- i18n: cena com ponto no id (ex.: `cap.1`) recebia a tradução em lugar nenhum (a chave era cortada no primeiro ponto) e o texto saía no idioma original sem aviso. Agora a chave vai para o id mais longo que a prefixa (`sceneIdOf`). Testes em `scripts/lib/resolve.test.ts`.
+
 ## 0.10.34 (2026-12-23)
 
 - Cena `dark3d`, campo `text3d`: o `title` sai em letras 3D extrudadas na fonte do heading da marca, dentro da cena three (mesmo canvas, sem contexto WebGL novo). Frente sem luz, sem névoa e sem tone mapping (cor exata do texto; `[colchetes]` na cor de destaque); lateral escura que pega a luz da cena; entra vindo de trás e balança pouco. Mesmo tamanho, largura e vão entre palavras do título 2D (o 2D ainda aperta as letras em 0,015 em, então perto do limite a quebra pode sair diferente); sobretítulo e texto ficam 2D acima e abaixo do bloco. Contorno lido no navegador pelo `opentype.js` (o render espera a leitura e só então monta o canvas 3D: o canvas só redesenha quando o quadro muda, e um título que chegasse depois sumiria; conferido com 2,5 s de atraso artificial) 2.0.2 (dependência nova, MIT, sem vulnerabilidade no audit) a partir de um `.woff` (o `opentype.js` não lê woff2): `fonts.heading.outlines` na marca, gravado por `pnpm brand font <pasta> heading` (copia o .woff do peso mais forte do @fontsource). Sem esse arquivo, com glifo fora da fonte ou sem `title`, o título sai 2D e o `video check` avisa (confere também os títulos traduzidos). A marca neutra do motor ganha o contorno da Inter 800 (`public/fonts/Inter-800.woff`, copiado no postinstall). Contas em `src/core/text3d.ts` (quebra, centralização, furos das letras pela regra nonzero do three, escala px para mundo), com teste sobre a Inter real. Render de rascunho de um job de 10 s em 9:16 levou o mesmo tempo com e sem `text3d`. Brilho real (EffectComposer) fica para depois.

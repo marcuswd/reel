@@ -119,6 +119,8 @@ o job a partir de um deles; troque os textos pelos do cliente e mantenha o ritmo
   toda legenda fica sobre placa escura com contraste AA e a palavra falada vira pílula na cor de destaque.
 - Idiomas: `langs` no job + `<job>/i18n/<lang>.json`. `video translate <job> --to en` cria as chaves;
   preencha você mesmo (no chat) ou use `--auto` (DeepL/Claude/OpenAI se houver chave). Depois rode `voice --lang en`.
+  Chaves `<id>.<campo>` (o id pode ter ponto); entram textos, rótulos e `prefix`/`suffix` de `stats` e `chart`
+  (moeda e unidade mudam com o idioma).
 
 ## QC
 

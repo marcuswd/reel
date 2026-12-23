@@ -28,7 +28,8 @@ export const langsOf = (job: Job) => job.langs?.length ? job.langs : [job.lang];
 
 // ── i18n ──
 /** Campos de texto traduzíveis; ids, caminhos de mídia e opções ficam iguais. */
-const TEXT_KEYS = ["eyebrow", "title", "subtitle", "text", "voice", "button", "tagline", "role", "chapter"] as const;
+// prefix/suffix de cena só existem no `chart` ("R$", " mil"); os da `stats` ficam por item, mais abaixo
+const TEXT_KEYS = ["eyebrow", "title", "subtitle", "text", "voice", "button", "tagline", "role", "chapter", "prefix", "suffix"] as const;
 
 /** Lista "id.caminho" -> texto de todas as strings traduzíveis do roteiro. */
 export const extractStrings = (job: Job) => {
@@ -69,6 +70,10 @@ const setPath = (obj: Record<string, unknown>, path: string[], value: string) =>
   return true;
 };
 
+/** Cena dona da chave "id.campo": o id mais longo que prefixa a chave seguido de ponto. */
+export const sceneIdOf = (key: string, ids: string[]) =>
+  ids.filter((id) => key.startsWith(`${id}.`)).sort((a, b) => b.length - a.length)[0];
+
 export const i18nFile = (lang: string, w: Workspace = ws()) => join(w.dir, "i18n", `${lang}.json`);
 
 /** Aplica <pasta>/i18n/<lang>.json (chaves vazias caem no texto original). */
@@ -79,14 +84,16 @@ export const applyI18n = (job: Job, lang: string): { job: Job; missing: string[]
   const clone: Job = JSON.parse(JSON.stringify(job));
   const missing: string[] = [];
   const byId = new Map(clone.scenes.map((s) => [s.id, s as unknown as Record<string, unknown>]));
+  const ids = [...byId.keys()];
   for (const key of Object.keys(extractStrings(job))) {
     const t = dict[key];
     if (!t) { missing.push(key); continue; }
     if (key === "_title") { clone.title = t; continue; }
     if (key.startsWith("_publish.") && clone.publish) { setPath(clone as unknown as Record<string, unknown>, ["publish", ...key.slice("_publish.".length).split(".")], t); continue; }
-    const [id, ...path] = key.split(".");
-    const sc = byId.get(id);
-    if (sc) setPath(sc, path, t);
+    // id de cena pode ter ponto ("cap.1"): vale o id mais longo que prefixa a chave
+    const id = sceneIdOf(key, ids);
+    const sc = id === undefined ? undefined : byId.get(id);
+    if (sc) setPath(sc, key.slice(id!.length + 1).split("."), t);
   }
   clone.lang = lang;
   return { job: clone, missing };
