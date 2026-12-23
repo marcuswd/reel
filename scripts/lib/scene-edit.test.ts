@@ -50,6 +50,19 @@ describe("video scene: puro", () => {
     if ("scene" in d) assert.deepEqual([d.scene.duration, d.scene.pause], [3.7, 2]);
     else assert.fail(d.error);
   });
+  test("--faster com locução: duration não desce abaixo da fala (antes sobrepunha duas vozes)", () => {
+    const sec = (s: Record<string, unknown>) => Math.round(Number(s.duration) * 30);
+    // fala de 5 s: piso 0,25 + 5 + 0,55 = 5,8 s
+    const one = retime({ id: "a", type: "statement", text: "x", duration: 7 }, -1, sec, 5.8);
+    if ("scene" in one) assert.equal(one.scene.duration, 6.5);
+    else assert.fail(one.error);
+    const two = retime({ id: "a", type: "statement", text: "x", duration: 6.2 }, -1, sec, 5.8);
+    if ("scene" in two) assert.equal(two.scene.duration, 5.8); // para no piso, não em 5,7
+    else assert.fail(two.error);
+    assert.match((retime({ id: "a", type: "statement", text: "x", duration: 5.8 }, -1, sec, 5.8) as { error: string }).error, /fala gerada dura 5,8 s/);
+    // duration já abaixo da fala (o usuário pôs): não desce mais
+    assert.ok("error" in retime({ id: "a", type: "statement", text: "x", duration: 4 }, -1, sec, 5.8));
+  });
   test("duration curta não cresce no --faster", () => {
     const r = retime({ id: "a", type: "statement", text: "x", duration: 0.3 }, -1, (s) => Math.ceil(Number(s.duration) / 0.1));
     if ("scene" in r) assert.ok(Number(r.scene.duration) <= 0.3);

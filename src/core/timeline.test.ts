@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { kineticWordFrames } from "./kinetic";
-import { SFX_VARIANTS, countWords, fnv1a, musicBrief, onScreenShare, pickSfxFiles, planTimeline, readingSeconds, sfxCandidates, sfxFile, sfxSeed, stripMarks } from "./timeline";
+import { SFX_VARIANTS, countWords, fnv1a, musicBrief, onScreenShare, pickSfxFiles, planTimeline, readingSeconds, sfxCandidates, sfxFile, sfxSeed, speechSeconds, stripMarks } from "./timeline";
 
 const onBeat = (frame: number, T: number, beat: number) => {
   const k = (frame - T) / beat;
@@ -250,3 +250,11 @@ describe("legenda queimada", () => {
     assert.equal(onScreenShare(["outra", "coisa"], s), 0);
   });
 });
+
+describe("speechSeconds", () => {
+  test("entrada da voz em quadros inteiros + fala + respiro", () => {
+    assert.equal(speechSeconds(5, 30), 8 / 30 + 5 + 0.55); // 7,5 quadros arredondam para 8
+    assert.equal(speechSeconds(2, 24), 0.25 + 2 + 0.55);
+  });
+});
+

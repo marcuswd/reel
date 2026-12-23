@@ -76,13 +76,15 @@ const MAX_STEPS = 8;
  * Mais lenta: a cena fica mais tempo na tela (`pause` +0,5 s; com `duration`, a própria duração, porque nela a pausa é
  * ignorada). Mais rápida: tira `pause` (até 0) ou `duration`. O corte cai em tempos da música, então sobe ou desce de
  * 0,5 em 0,5 até a duração da cena (`framesOf`) mudar. Não mexe em `speed` (movimento do 3D) nem em `pace` (o job todo).
+ * `floor` (s): piso de `duration` no --faster, o tempo da fala gerada (`duration` explícita manda no plano, e abaixo
+ * da fala a locução invade a cena seguinte).
  */
-export const retime = (scene: Obj, dir: 1 | -1, framesOf: (s: Obj) => number): { scene: Obj } | { error: string } => {
+export const retime = (scene: Obj, dir: 1 | -1, framesOf: (s: Obj) => number, floor = 0): { scene: Obj } | { error: string } => {
   const field = scene.duration !== undefined ? "duration" : "pause";
   const cur = Number(scene[field] ?? 0);
   if (dir < 0 && field === "pause" && cur <= 0) return { error: "a cena não tem pausa nem duration para tirar: encurte a fala (voice) ou o texto" };
   const before = framesOf(scene);
-  const lo = field === "duration" ? Math.min(RETIME_STEP, cur) : 0;
+  const lo = field === "duration" ? Math.max(Math.min(RETIME_STEP, cur), Math.min(floor, cur)) : 0;
   const hi = field === "duration" ? 600 : 10;
   for (let k = 1; k <= MAX_STEPS; k++) {
     const v = Math.min(hi, Math.max(lo, Math.round((cur + dir * RETIME_STEP * k) * 100) / 100));
@@ -91,5 +93,7 @@ export const retime = (scene: Obj, dir: 1 | -1, framesOf: (s: Obj) => number): {
     if (field === "pause" && v === 0) delete next.pause;
     if (framesOf(next) !== before) return { scene: next };
   }
+  if (dir < 0 && field === "duration" && floor > 0 && cur <= floor + RETIME_STEP)
+    return { error: `a cena já está no mínimo: a fala gerada dura ${floor.toFixed(1).replace(".", ",")} s com a entrada e o respiro (encurte a fala)` };
   return { error: dir > 0 ? "não deu para alongar mais a cena" : "a cena já está no mínimo (a fala ou a leitura seguram o tempo)" };
 };
