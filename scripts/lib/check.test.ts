@@ -44,7 +44,8 @@ describe("check", () => {
     assert.equal(r.errors[0], "job.json: scenes.2 (c).sfx: efeito não encontrado: sfx/boom.mp3");
     assert.match(r.errors[1], /^job\.json: sfx\.pack: faltam efeitos que o plano usa em sfx: /);
     for (const n of ["whoosh.mp3", "chime.mp3", "riser.mp3"]) assert.ok(r.errors[1].includes(n), n);
-    assert.ok(!r.errors[1].includes("pop.mp3,") && !r.errors[1].includes("hit-soft") && !r.errors[1].includes("boom"));
+    const listed = r.errors[1].split(": ").pop()!.split(" (")[0].split(", ");
+    for (const n of ["pop.mp3", "hit-soft.mp3", "boom.mp3"]) assert.ok(!listed.includes(n), n);
     // pack completo: sem erro de efeito
     const all = new Set(["sfx", "sfx/boom.mp3", ...["hit-soft", "pop", "whoosh", "whoosh-soft", "whoosh-2", "swoosh", "glitch", "pop-soft", "chime", "riser", "impact", "tick", "click"].map((n) => `sfx/${n}.mp3`)]);
     assert.deepEqual(checkJob(job(scenes, { sfx: { pack: "sfx" } }), brand, disk({ job: (rel) => all.has(rel) }), "promo").errors, []);

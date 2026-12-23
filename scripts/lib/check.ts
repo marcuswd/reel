@@ -1,6 +1,6 @@
 // Validação de um job e da marca sem renderizar (pnpm video check <pasta>). Puro: o acesso ao disco é injetado.
 import { brandSchema, jobSchema, propsSchema, type Brand, type Job, type MediaInput } from "../../src/core/schema.ts";
-import { planTimeline } from "../../src/core/timeline.ts";
+import { planTimeline, sfxCandidates } from "../../src/core/timeline.ts";
 
 export type Report = { errors: string[]; warnings: string[] };
 export type Disk = {
@@ -59,9 +59,10 @@ export const brandMedia = (b: Brand) => [
 /** Nomes de efeito que o plano usa em algum dos formatos do job (o pack precisa de um .mp3 para cada). */
 export const planSfxNames = (job: Job, brand: Brand): Set<string> => {
   const names = new Set<string>();
-  for (const format of job.formats) {
+  for (const format of job.formats.length ? job.formats : (["16:9"] as const)) {
     const plan = planTimeline(propsSchema.parse({ job, brand, langCode: job.lang, format }));
-    for (const e of plan.sfx) names.add(e.name);
+    // antes do corte por proximidade: com voz ou tradução as durações mudam e outro efeito pode sobrar
+    for (const e of sfxCandidates(plan.scenes, plan.T)) names.add(e.name);
   }
   return names;
 };

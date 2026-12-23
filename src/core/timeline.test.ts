@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { props, words } from "./testing";
-import { countWords, onScreenShare, planTimeline, readingSeconds, stripMarks } from "./timeline";
+import { countWords, onScreenShare, planTimeline, readingSeconds, sfxCandidates, stripMarks } from "./timeline";
 
 const onBeat = (frame: number, T: number, beat: number) => {
   const k = (frame - T) / beat;
@@ -85,6 +85,12 @@ describe("efeitos", () => {
     const fx = p.sfx.filter((s) => s.name !== "riser");
     for (let i = 1; i < fx.length; i++) assert.ok(fx[i].frame - fx[i - 1].frame >= gap, `${fx[i - 1].name}@${fx[i - 1].frame} e ${fx[i].name}@${fx[i].frame}`);
     assert.ok(p.sfx.some((s) => s.name === "riser"), "fecho com logo pede riser");
+  });
+  test("candidatos contêm todo efeito do plano (antes do corte por proximidade)", () => {
+    const p = planTimeline(props());
+    const all = sfxCandidates(p.scenes, p.T);
+    assert.ok(all.length >= p.sfx.length);
+    for (const e of p.sfx) assert.ok(all.some((c) => c.frame === e.frame && c.name === e.name), `${e.name}@${e.frame}`);
   });
   test("sfx desligado: nenhum efeito", () => {
     assert.equal(planTimeline(props({ job: { sfx: { enabled: false, pack: "_lib/sfx", volume: 1 } } })).sfx.length, 0);
