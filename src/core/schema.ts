@@ -162,6 +162,8 @@ export const jobSchema = z.object({
       mood: z.string().optional(), // upbeat | corporate | tech | calm | epic | drone
       bpm: z.number().optional(),
       volume: z.number().default(0.9),
+      /** crédito da trilha em arquivo (autor, título, licença, link): vai para o CREDITOS.md da entrega */
+      credit: z.string().optional(),
     })
     .default({ mode: "generate", volume: 0.9 }),
   sfx: z.object({ enabled: z.boolean().default(true), pack: z.string().default("_lib/sfx"), volume: z.number().default(1) }).default({ enabled: true, pack: "_lib/sfx", volume: 1 }),

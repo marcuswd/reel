@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.7 (2026-12-23)
+
+- Trilha em arquivo (`music.mode: file`) com crédito na entrega: campo novo `music.credit`, que abre o CREDITOS.md, e o CREDITS.md da pasta da trilha entra mesmo fora de `audio/` e `stock/`. O `video check` avisa quando a trilha em arquivo não tem crédito em lugar nenhum (CC BY exige). Montagem do CREDITOS.md extraída para `scripts/lib/credits.ts`, com testes.
+
 ## 0.10.6 (2026-12-23)
 
 - `video check`: com um `sfx.pack` próprio, lista os efeitos que o plano usa (transições, itens, CTA, riser do fecho) e faltam no pack, em todos os formatos do job. Antes o render falhava ou ficava mudo nesses pontos.

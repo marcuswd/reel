@@ -60,7 +60,9 @@ o job a partir de um deles; troque os textos pelos do cliente e mantenha o ritmo
 - Duração por cena = tempo de leitura (ritmo `pace`) ou locução + respiro, arredondada aos tempos da música
   (`music.bpm` ou `brand.audio.bpm`). Todo corte cai no tempo. `src/core/timeline.ts` é a fonte única.
 - `music.mode`: `generate` (trilha original por código, sincronizada, climas upbeat/corporate/tech/calm/epic/drone (drone: cama grave sem bateria nem melodia, para voz)),
-  `file` (arquivo na pasta do job, ex.: baixado com `pnpm audio:get`) ou `none`.
+  `file` (arquivo na pasta do job, ex.: baixado com `pnpm audio:get`) ou `none`. Com `file`, o crédito vai para o
+  CREDITOS.md da entrega: `music.credit` ("Título" por Autor, licença, link) ou o credits.json/CREDITS.md da pasta da
+  trilha (o `audio:get` grava); sem nenhum dos dois o `video check` avisa.
 - Efeitos automáticos do pack `public/_lib/sfx` (whoosh nas transições, impact na logo, pop em listas, tick em números,
   chime no CTA, riser antes do fecho). No máximo 1 a cada 0,25 s. Para usar efeitos de banco, crie outro pack com os
   mesmos nomes e aponte `sfx.pack`; o `video check` lista os efeitos que o plano usa e faltam no pack.
