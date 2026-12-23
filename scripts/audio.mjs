@@ -9,6 +9,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 
 // .env simples, sem dependência
 if (existsSync(".env")) {
@@ -30,9 +31,24 @@ for (let i = 0; i < rest.length; i++) {
 }
 
 const UA = { "User-Agent": "remotion-base/0.1 (marcuswd.dev)" };
-const getJson = async (url) => {
-  const r = await fetch(url, { headers: UA });
-  if (!r.ok) throw new Error(`${r.status} ${url.replace(/(token|client_id)=[^&]+/, "$1=***")}`);
+const hide = (url) => url.replace(/(token|client_id)=[^&]+/, "$1=***");
+/** Espera pedida pelo Retry-After (segundos), entre 1 e 20 s; sem cabeçalho, 5 s. */
+export const retryWait = (header) => {
+  const s = Number(header);
+  return header && Number.isFinite(s) ? Math.min(20000, Math.max(1000, s * 1000)) : 5000;
+};
+/** GET de JSON com uma nova tentativa em 429/503; persistindo, o erro diz o que fazer. */
+export const getJson = async (url, { fetch: f = fetch, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) => {
+  let r = await f(url, { headers: UA });
+  if (r.status === 429 || r.status === 503) {
+    const ms = retryWait(r.headers.get("retry-after"));
+    console.error(`${r.status} em ${new URL(url).host}: nova tentativa em ${Math.round(ms / 1000)} s`);
+    await sleep(ms);
+    r = await f(url, { headers: UA });
+  }
+  if (r.status === 429)
+    throw new Error(`429 ${hide(url)}: limite de pedidos da fonte (o anônimo do Openverse é baixo). Espere alguns minutos ou use --source freesound com FREESOUND_TOKEN no .env`);
+  if (!r.ok) throw new Error(`${r.status} ${hide(url)}`);
   return r.json();
 };
 
@@ -40,11 +56,16 @@ const getJson = async (url) => {
 const okLicense = (code) => /^(cc0|by|pdm|publicdomain)$/i.test(String(code).replace(/[-\s].*$/, "")) && !/nc|nd|sa/i.test(code);
 const ccFromUrl = (u = "") => (u.match(/licenses\/([a-z-]+)\//)?.[1] ?? (u.includes("publicdomain") ? "cc0" : "?"));
 
+/** Busca no Openverse. Para efeitos não manda `category`: com category=sound_effect a API devolvia sempre vazio. */
+export const openverseQuery = ({ q, type, limit }) => {
+  const p = new URLSearchParams({ q, license_type: "commercial,modification", page_size: String(Math.min(limit * 2, 40)) });
+  if (type === "music") p.set("category", "music");
+  return p;
+};
+
 const openverse = {
   async search({ q, type, maxDur, limit }) {
-    const p = new URLSearchParams({ q, license_type: "commercial,modification", page_size: String(Math.min(limit * 2, 40)) });
-    p.set("category", type === "music" ? "music" : "sound_effect");
-    const { results } = await getJson(`https://api.openverse.org/v1/audio/?${p}`);
+    const { results } = await getJson(`https://api.openverse.org/v1/audio/?${openverseQuery({ q, type, limit })}`);
     return results
       .filter((r) => okLicense(r.license))
       .filter((r) => !maxDur || (r.duration ?? 0) / 1000 <= maxDur)
@@ -141,6 +162,9 @@ async function get() {
   console.log(JSON.stringify(entry, null, 2));
 }
 
-const run = { search, get }[cmd];
-if (!run) { console.error("comandos: search | get"); process.exit(1); }
-run().catch((e) => { console.error(e.message); process.exit(1); });
+// roda como comando; importado (testes), só exporta as funções
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const run = { search, get }[cmd];
+  if (!run) { console.error("comandos: search | get"); process.exit(1); }
+  run().catch((e) => { console.error(e.message); process.exit(1); });
+}

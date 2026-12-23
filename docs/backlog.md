@@ -33,7 +33,7 @@ Um item por linha, o primeiro não feito é o próximo. Critério de pronto em c
 
 - Render com `--dest <pasta>` cria subpasta com a data dentro do destino (`<dest>\2026-11-09\`), em vez de gravar direto em `<dest>`. Também não gerou .srt/.vtt/CREDITOS.md neste job (sem legenda/crédito no job, a confirmar).
 
-- audio:search --type sfx usa category=sound_effect no Openverse e devolve sempre vazio (sem category funciona); sem retentativa nem mensagem para 429/Cloudflare (limite anônimo muito baixo: um get a cada alguns minutos). Pedir FREESOUND_TOKEN ou tratar 429 com espera.
+- `audio:search` sem FREESOUND_TOKEN depende só do Openverse anônimo (limite baixo). Ver docs/dividas.md.
 
 - [ ] `trilha generate` soa igual entre vídeos: variar por seed/job, mais timbres e padrões por mood. Pronto: dois jobs com o mesmo mood e seeds diferentes geram trilhas audivelmente distintas, medido por diferença de espectro/estrutura, e o mood escolhe entre ao menos 3 padrões.
 - [ ] Pack de sfx padrão pequeno: mais variações por nome e escolha aleatória por seed. Pronto: cada nome tem 3 ou mais variações e a escolha varia por seed do job de forma reproduzível.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.15 (2026-12-23)
+
+- `audio:search --type sfx`: o Openverse não recebe mais `category=sound_effect`, que devolvia sempre zero resultados (conferido na API: "whoosh" com a categoria dá 0, sem ela dá efeitos CC0). Busca e download ganham uma nova tentativa em 429/503 com o `Retry-After`; se o limite persistir, o erro diz o que fazer (esperar ou usar Freesound com `FREESOUND_TOKEN`), sem mostrar o token. Testes em `scripts/audio.test.ts`.
+
 ## 0.10.14 (2026-12-23)
 
 - Cena `stats`: número longo (ex.: "R$ 1.250.000") encolhe para caber numa linha da coluna em vez de quebrar ou invadir a vizinha, com um tamanho só para todos os números da cena (grade alinhada). Rótulos maiores em 9:16 (38 para 44). Conferida em 9:16: já ficava centralizada, então a dívida "pequena e colada no topo" sai do backlog. Conta em `statValueSize` (`src/core/fit.ts`), com teste.
