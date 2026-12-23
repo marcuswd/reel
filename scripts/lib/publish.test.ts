@@ -48,6 +48,11 @@ describe("PUBLICAR.md", () => {
     assert.ok(!md.includes("produced by code"));
     assert.match(md, /YouTube, Instagram \(feed\)\./);
   });
+  test("título vazio no publish cai no title do job; tradução que falta vira pendência", () => {
+    const md = buildPublish({ ...base, job: jobOf({ title: "Do job", lang: "en", publish: { ...full, title: " " } }), untranslated: ["_publish.description"] })!;
+    assert.match(md, /## Título\n\nDo job\n/);
+    assert.match(md, /- tradução de `_publish\.description` \(i18n\/en\.json\)/);
+  });
   test("hashtags e nome do arquivo por idioma", () => {
     assert.deepEqual(normalizeHashtags([" #A b ", "ab", "", "#"]), ["#ab"]);
     assert.equal(publishFile("pt-BR", "pt-BR", (l) => l.toLowerCase()), "PUBLICAR.md");

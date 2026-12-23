@@ -14,6 +14,8 @@ export type PublishInput = {
   credits: boolean;
   /** a entrega tem legenda em arquivo (.srt/.vtt) */
   subtitles: boolean;
+  /** chaves `_publish.*` sem tradução neste idioma (saem no idioma original) */
+  untranslated?: string[];
 };
 
 /** Frases fixas da descrição, no idioma do vídeo (cai no inglês fora destes). */
@@ -46,7 +48,7 @@ export const normalizeHashtags = (tags: string[]) => {
 export const publishPending = (job: Job, recipe: boolean): string[] => {
   const p = job.publish;
   const out: string[] = [];
-  if (!p?.title && !job.title) out.push("título (`publish.title` ou `title` no job)");
+  if (!p?.title?.trim() && !job.title?.trim()) out.push("título (`publish.title` ou `title` no job)");
   if (!p?.description?.trim()) out.push("descrição (`publish.description`)");
   if (recipe && !p?.sources?.length) out.push("fontes dos fatos (`publish.sources`)");
   if (!p?.hashtags?.length) out.push("hashtags (`publish.hashtags`)");
@@ -60,10 +62,11 @@ export const buildPublish = (i: PublishInput): string | null => {
   const p = job.publish ?? {};
   const ph = PHRASES[job.lang.slice(0, 2).toLowerCase()] ?? PHRASES.en;
   const pending = publishPending(job, i.recipe);
+  if (i.untranslated?.length) pending.push(`tradução de ${i.untranslated.map((k) => `\`${k}\``).join(", ")} (i18n/${job.lang}.json): saem no idioma original`);
   const lines: string[] = ["# Publicar", ""];
   if (pending.length) lines.push("## Pendências", "", "Preencha no job e renderize de novo (nada daqui vai para a plataforma):", "", ...pending.map((x) => `- ${x}`), "");
 
-  lines.push("## Título", "", p.title ?? job.title ?? "", "");
+  lines.push("## Título", "", p.title?.trim() || job.title?.trim() || "", "");
 
   const desc: string[] = [];
   if (p.description?.trim()) desc.push(p.description.trim(), "");

@@ -595,14 +595,16 @@ const main = async () => {
       const done: string[] = [];
       for (const lang of pickLangs(slug)) for (const format of pickFormats(slug)) done.push(await renderOne(all[lang], format));
       // PUBLICAR.md: um por idioma, com os formatos desta rodada juntos
-      for (const lang of pickLangs(slug)) {
+      for (const [li, lang] of pickLangs(slug).entries()) {
         const pr = all[lang];
-        const dir = outDir(pr);
+        // a pasta do mp4 deste idioma (outDir recalcularia a data e erraria se o render cruzou a meia-noite)
+        const dir = dirname(done[li * pickFormats(slug).length]);
         const plan = planOf({ ...pr, format: pickFormats(slug)[0] });
         const mode = pr.job.captions.mode;
         const text = buildPublish({
           job: pr.job, formats: pickFormats(slug), recipe: existsSync(join(ws().dir, "recipe.json")), voiced: Object.keys(pr.voice).length > 0,
           credits: existsSync(join(dir, "CREDITOS.md")), subtitles: plan.captions.length > 0 && (mode === "file" || mode === "both"),
+          untranslated: applyI18n(loadJob(), lang).missing.filter((k) => k.startsWith("_publish.")),
         });
         if (text) {
           const f = join(dir, publishFile(loadJob().lang, lang, langId));
