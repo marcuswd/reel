@@ -41,7 +41,7 @@ const inside = (b: Span, w: Span[], total: number) => w.some((x) => b.start >= x
 const spans = (text: string, startKey: string, endKey: string): Span[] => {
   const out: Span[] = [];
   let start: number | null = null;
-  for (const m of text.matchAll(new RegExp(`(${startKey}|${endKey})[:=]\\s*(-?[\\d.]+)`, "g"))) {
+  for (const m of text.matchAll(new RegExp(`(${startKey}|${endKey})[:=]\\s*(-?[\\d.]+(?:[eE][-+]?\\d+)?)`, "g"))) {
     const v = Number(m[2]);
     if (m[1] === startKey) start = v;
     else if (start !== null) { out.push({ start, end: v }); start = null; }
@@ -53,7 +53,7 @@ const spans = (text: string, startKey: string, endKey: string): Span[] => {
 export const parseBlack = (stderr: string) => spans(stderr, "black_start", "black_end");
 /** freezedetect: "lavfi.freezedetect.freeze_start: 3.1" … "freeze_end: 6" */
 export const parseFrozen = (stderr: string) => spans(stderr, "freeze_start", "freeze_end");
-/** silencedetect: "silence_start: 1.5" … "silence_end: 4 | silence_duration: 2.5" */
+/** silencedetect: "silence_start: 1.5" … "silence_end: 4 | silence_duration: 2.5" (perto de 0 o ffmpeg escreve "2.08333e-05") */
 export const parseSilence = (stderr: string) => spans(stderr, "silence_start", "silence_end");
 /** ebur128: último "I: -14.3 LUFS" (o resumo) */
 export const parseLufs = (stderr: string) => {

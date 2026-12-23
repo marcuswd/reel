@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.40 (2026-12-23)
+
+- QC: tempos do ffmpeg em notação científica (`silence_start: 2.08333e-05`, como o ffmpeg 6.1 escreve perto de 0) eram lidos como `2.08333` s. Um silêncio desde o início do vídeo parecia mais curto e podia não gerar aviso. Vale para silêncio, tela preta e imagem parada. Teste em `scripts/lib/qc.test.ts`.
+
 ## 0.10.39 (2026-12-23)
 
 - Legenda `.vtt`: um bloco cujo texto era só um número (ex.: "42", um ano dito sozinho depois de pausa) sumia do arquivo, porque a numeração do SRT era tirada por regex e levava a linha junto. O VTT agora é montado direto dos blocos, como o SRT. Teste em `src/core/srt.test.ts`.
