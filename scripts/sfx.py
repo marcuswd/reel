@@ -175,7 +175,15 @@ def save(name, x):
     with tempfile.TemporaryDirectory() as d:
         wav = os.path.join(d, "a.wav")
         wavfile.write(wav, SR, (x * 32767).astype(np.int16))
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-ar", str(SR), "-b:a", "192k", os.path.join(OUT, name + ".mp3")], check=True)
+        out = os.path.join(OUT, name + ".mp3")
+        # mp3 curto às vezes não é reconhecido pelo ffprobe sem "-f mp3" (pontuação baixa na detecção):
+        # tenta outra taxa até o arquivo abrir sozinho
+        for rate in ("192k", "160k", "224k", "128k"):
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-ar", str(SR), "-b:a", rate, out], check=True)
+            if subprocess.run(["ffprobe", "-v", "error", out], capture_output=True).returncode == 0:
+                break
+        else:
+            raise SystemExit(f"{out}: o ffprobe não reconhece o arquivo")
 
 
 os.makedirs(OUT, exist_ok=True)

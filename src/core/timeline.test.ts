@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { props, words } from "./testing";
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SFX_VARIANTS, countWords, fnv1a, onScreenShare, pickSfxFiles, planTimeline, readingSeconds, sfxCandidates, sfxFile, sfxSeed, stripMarks } from "./timeline";
@@ -110,6 +111,15 @@ describe("variações de efeitos", () => {
       for (const f of all) assert.ok(existsSync(f), f);
       assert.equal(new Set(all.map((f) => readFileSync(f).toString("base64"))).size, n, `${name}: variações iguais`);
     }
+  });
+  test("os arquivos do pack abrem no ffprobe sem forçar o formato", (t) => {
+    if (spawnSync("ffprobe", ["-version"]).status !== 0) return t.skip("ffprobe ausente");
+    const dir = join(import.meta.dirname, "..", "..", "public", "_lib", "sfx");
+    for (const [name, n] of Object.entries(SFX_VARIANTS))
+      for (const f of [name, ...Array.from({ length: n - 1 }, (_, k) => `${name}.${k + 2}`)]) {
+        const r = spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", join(dir, `${f}.mp3`)], { encoding: "utf8" });
+        assert.ok(r.status === 0 && Number(r.stdout) > 0, `${f}.mp3: ${r.stderr}`);
+      }
   });
   test("mesma semente, mesma escolha; semente diferente, outra; usa as 3 variações", () => {
     const a = files({ sfx: { enabled: true, pack: "_lib/sfx", volume: 1, seed: 7 } });
