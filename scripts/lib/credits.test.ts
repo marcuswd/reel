@@ -73,6 +73,7 @@ describe("créditos", () => {
     assert.equal(recipeCredits(jobOf({ voice: { provider: "elevenlabs", voiceId: "abc" } as never, music: { mode: "none" } as never, scenes: speak }), lic), "- **Efeitos**: pack próprio do motor.\n");
     assert.ok(!recipeCredits(jobOf({ voice: { provider: "kokoro", voiceId: "pf_dora" } as never, scenes: speak }), lic)!.includes("pm_alex"));
     assert.ok(!recipeCredits(jobOf({ voice: { provider: "kokoro", voiceId: "pm_alex" } as never }), lic)!.includes("Kokoro")); // sem cena com fala
+    assert.ok(recipeCredits(jobOf({ voice: { provider: "kokoro", voiceId: "pt-BR=pm_alex,en=am_adam" } as never, scenes: speak }), lic)!.includes("pm_alex")); // voz por idioma
     // sem locução, a voz da receita sai
     const noVoice = recipeCredits(jobOf(), JSON.stringify({ licenses: [{ kind: "voice", name: "pm_alex", license: "Apache-2.0" }, { kind: "font", name: "Inter", license: "OFL-1.1" }] }))!;
     assert.ok(!noVoice.includes("pm_alex") && noVoice.includes("Inter"));

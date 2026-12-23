@@ -49,7 +49,9 @@ const voiceApplies = (job: Job, l: License): boolean => {
   if (p === "none" || !job.scenes.some((s) => s.voice)) return false;
   const name = (l.name ?? "").toLowerCase();
   if (l.kind === "voice-engine") return name.includes(p);
-  return !!job.voice.voiceId && name.startsWith(job.voice.voiceId.toLowerCase());
+  // voiceId simples ("pm_alex") ou por idioma ("pt-BR=pm_alex,en=am_adam"): vale se alguma das vozes casar
+  const ids = (job.voice.voiceId ?? "").split(",").map((x) => x.split("=").pop()!.trim().toLowerCase()).filter(Boolean);
+  return ids.some((id) => name.startsWith(id));
 };
 
 /**
