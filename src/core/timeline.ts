@@ -41,6 +41,21 @@ export type Plan = {
   burn: CaptionItem[];
 };
 
+/** Todos os efeitos que as cenas pedem, antes do corte de "um a cada 0,25 s" (o check confere o pack com esta lista). */
+export const sfxCandidates = (scenes: PlannedScene[], T: number): SfxEvent[] => {
+  const out: SfxEvent[] = [];
+  for (const p of scenes) {
+    const t = TRANSITION_SFX[p.transition];
+    if (t && p.index > 0) out.push({ frame: p.start + Math.round(T / 2) - (SFX_PEAK[t] ?? 0), name: t, volume: t.includes("soft") ? 0.35 : 0.42 });
+    for (const e of p.events) out.push({ frame: p.start + e.at, name: e.kind, volume: EVENT_VOL[e.kind] ?? 0.4 });
+    if (p.scene.sfx) out.push({ frame: p.land, name: p.scene.sfx, volume: 0.5 });
+    if ((p.scene.type === "cta" || p.scene.type === "logo") && p.index > 0 && p.index === scenes.length - 1) {
+      out.push({ frame: p.start + Math.round(T / 2) - SFX_PEAK.riser, name: "riser", volume: 0.3 });
+    }
+  }
+  return out;
+};
+
 // ── Texto ──
 export const stripMarks = (s: string) => s.replace(/[[\]]/g, "");
 export const countWords = (...texts: (string | undefined)[]) =>
@@ -196,15 +211,7 @@ export const planTimeline = (props: VideoProps): Plan => {
   // Efeitos sonoros
   const sfx: SfxEvent[] = [];
   if (job.sfx.enabled) {
-    for (const p of scenes) {
-      const t = TRANSITION_SFX[p.transition];
-      if (t && p.index > 0) sfx.push({ frame: p.start + Math.round(T / 2) - (SFX_PEAK[t] ?? 0), name: t, volume: t.includes("soft") ? 0.35 : 0.42 });
-      for (const e of p.events) sfx.push({ frame: p.start + e.at, name: e.kind, volume: EVENT_VOL[e.kind] ?? 0.4 });
-      if (p.scene.sfx) sfx.push({ frame: p.land, name: p.scene.sfx, volume: 0.5 });
-      if ((p.scene.type === "cta" || p.scene.type === "logo") && p.index > 0 && p.index === scenes.length - 1) {
-        sfx.push({ frame: p.start + Math.round(T / 2) - SFX_PEAK.riser, name: "riser", volume: 0.3 });
-      }
-    }
+    sfx.push(...sfxCandidates(scenes, T));
     sfx.sort((a, b) => a.frame - b.frame);
     // no máximo um efeito a cada ~0,25 s (mantém o mais forte)
     const minGap = Math.round(fps * 0.25);

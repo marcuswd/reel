@@ -1,5 +1,6 @@
 // Validação de um job e da marca sem renderizar (pnpm video check <pasta>). Puro: o acesso ao disco é injetado.
-import { brandSchema, jobSchema, type Brand, type Job, type MediaInput } from "../../src/core/schema.ts";
+import { brandSchema, jobSchema, propsSchema, type Brand, type Job, type MediaInput } from "../../src/core/schema.ts";
+import { planTimeline, sfxCandidates } from "../../src/core/timeline.ts";
 
 export type Report = { errors: string[]; warnings: string[] };
 export type Disk = {
@@ -55,6 +56,17 @@ export const brandMedia = (b: Brand) => [
   ...(typeof b.grade === "object" ? [{ field: "grade.lut", path: b.grade.lut }] : []),
 ];
 
+/** Nomes de efeito que o plano usa em algum dos formatos do job (o pack precisa de um .mp3 para cada). */
+export const planSfxNames = (job: Job, brand: Brand): Set<string> => {
+  const names = new Set<string>();
+  for (const format of job.formats.length ? job.formats : (["16:9"] as const)) {
+    const plan = planTimeline(propsSchema.parse({ job, brand, langCode: job.lang, format }));
+    // antes do corte por proximidade: com voz ou tradução as durações mudam e outro efeito pode sobrar
+    for (const e of sfxCandidates(plan.scenes, plan.T)) names.add(e.name);
+  }
+  return names;
+};
+
 export const checkJob = (rawJob: unknown, rawBrand: unknown, disk: Disk, slug: string): Report => {
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -82,7 +94,15 @@ export const checkJob = (rawJob: unknown, rawBrand: unknown, disk: Disk, slug: s
     // efeitos: pack e nomes avulsos por cena
     if (job.sfx.enabled) {
       if (!inJob(job.sfx.pack)) errors.push(`job.json: sfx.pack: pasta não encontrada: ${job.sfx.pack}`);
-      else job.scenes.forEach((s, i) => s.sfx && !inJob(`${job.sfx.pack}/${s.sfx}.mp3`) && errors.push(`job.json: scenes.${i} (${s.id}).sfx: efeito não encontrado: ${job.sfx.pack}/${s.sfx}.mp3`));
+      else {
+        job.scenes.forEach((s, i) => s.sfx && !inJob(`${job.sfx.pack}/${s.sfx}.mp3`) && errors.push(`job.json: scenes.${i} (${s.id}).sfx: efeito não encontrado: ${job.sfx.pack}/${s.sfx}.mp3`));
+        // efeitos automáticos do plano (transições, itens, CTA): um pack próprio precisa ter todos (o padrão vem do motor)
+        if (b.success && job.sfx.pack !== "_lib/sfx") {
+          const own = new Set(job.scenes.map((s) => s.sfx).filter(Boolean));
+          const missing = [...planSfxNames(job, b.data)].filter((n) => !own.has(n) && !inJob(`${job.sfx.pack}/${n}.mp3`));
+          if (missing.length) errors.push(`job.json: sfx.pack: faltam efeitos que o plano usa em ${job.sfx.pack}: ${missing.map((n) => `${n}.mp3`).join(", ")} (copie de public/_lib/sfx ou use o pack padrão)`);
+        }
+      }
     }
     // cara de slideshow (ideia do OpenMontage): texto atrás de texto, pouca imagem ou movimento
     const textOnly = (sc: Job["scenes"][number]) =>

@@ -36,6 +36,32 @@ describe("check", () => {
       "brand.json: fonts.heading.files.800: arquivo não encontrado: fonts/x.woff2",
     ]);
   });
+  test("pack de efeitos próprio: lista os efeitos do plano que faltam", () => {
+    const scenes = [{ id: "a", type: "cover", title: "x" }, { id: "b", type: "list", title: "y", items: ["1", "2"], transition: "slide" }, { id: "c", type: "cta", title: "z", sfx: "boom" }];
+    const pack = new Set(["sfx", "sfx/hit-soft.mp3", "sfx/pop.mp3"]);
+    const r = checkJob(job(scenes, { sfx: { pack: "sfx" } }), brand, disk({ job: (rel) => pack.has(rel) }), "promo");
+    assert.equal(r.errors.length, 2);
+    assert.equal(r.errors[0], "job.json: scenes.2 (c).sfx: efeito não encontrado: sfx/boom.mp3");
+    assert.match(r.errors[1], /^job\.json: sfx\.pack: faltam efeitos que o plano usa em sfx: /);
+    for (const n of ["whoosh.mp3", "chime.mp3", "riser.mp3"]) assert.ok(r.errors[1].includes(n), n);
+    const listed = r.errors[1].split(": ").pop()!.split(" (")[0].split(", ");
+    for (const n of ["pop.mp3", "hit-soft.mp3", "boom.mp3"]) assert.ok(!listed.includes(n), n);
+    // pack completo: sem erro de efeito
+    const all = new Set(["sfx", "sfx/boom.mp3", ...["hit-soft", "pop", "whoosh", "whoosh-soft", "whoosh-2", "swoosh", "glitch", "pop-soft", "chime", "riser", "impact", "tick", "click"].map((n) => `sfx/${n}.mp3`)]);
+    assert.deepEqual(checkJob(job(scenes, { sfx: { pack: "sfx" } }), brand, disk({ job: (rel) => all.has(rel) }), "promo").errors, []);
+  });
+  test("pack próprio: cobra também o efeito que o corte de 0,25 s tirou desta duração", () => {
+    // na capa sem logo, o sfx da cena (0,5) cai no mesmo quadro do hit-soft (0,4) e o tira do plano;
+    // com voz ou tradução as durações mudam, então o pack precisa ter os dois
+    const pack = new Set(["sfx", "sfx/boom.mp3"]);
+    const r = checkJob(job([{ id: "a", type: "cover", title: "x", sfx: "boom" }], { sfx: { pack: "sfx" } }), brand, disk({ job: (rel) => pack.has(rel) }), "promo");
+    assert.equal(r.errors.length, 1);
+    assert.match(r.errors[0], /faltam efeitos que o plano usa em sfx: hit-soft\.mp3 /);
+  });
+  test("efeitos desligados: pack não é conferido", () => {
+    const r = checkJob(job([{ id: "a", type: "cover", title: "x" }], { sfx: { enabled: false, pack: "nao-existe" } }), brand, disk(), "promo");
+    assert.deepEqual(r.errors, []);
+  });
   test("legenda por idioma: cada idioma precisa do seu arquivo", () => {
     const r = checkJob(job([{ id: "b", type: "media", media: { src: "clips/fala.mp4", captions: "clips/fala.{lang}.captions.json" } }], { langs: ["pt-BR", "en"] }), brand, disk({ i18n: () => ({ "b.title": "" }) }), "promo");
     assert.deepEqual(r.errors, ["job.json: scenes.0 (b).media.captions: arquivo não encontrado: clips/fala.en.captions.json"]);
