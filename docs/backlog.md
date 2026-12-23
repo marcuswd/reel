@@ -24,7 +24,6 @@ Um item por linha, o primeiro não feito é o próximo. Critério de pronto em c
 - QC marca "quadro escuro" em texto que entra depois de um fade pelo preto (possível falso positivo).
 - (0.10.8, a confirmar no Windows) `brand font` com o `tar` do Git Bash: agora o tar roda na pasta do pacote só com nomes relativos, sem `C:\`.
 - A poeira do `dark3d` não dá a volta (sem wrap): em cenas acima de uns 20 s as partículas acabam.
-- `brand new --from <site>` falha com 429 do site e não tenta de novo nem segue com a marca padrão; o erro sai sem dizer o que fazer. Pronto: uma nova tentativa com espera e, se persistir, aviso claro e criação do brand.json padrão para completar à mão.
 - `brand new` sem `--name` usa o nome da pasta (ex.: `videos`) como slug e nome da marca; num cliente isso gera marca chamada "videos". Pronto: o nome vem do cadastro do cliente ou pede o `--name`.
 
 - [ ] Cena list sai pequena e alinhada à esquerda em 9:16, sem campo de escala. Pronto: a cena list ocupa a largura e a altura úteis do 9:16, centralizada, com escala configurável por campo do schema, validada em still 1080x1920 legível a olho nu.

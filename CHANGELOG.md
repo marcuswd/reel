@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.9 (2026-12-23)
+
+- `brand new --from <site>`: com 429 ou 503 o site ganha uma nova tentativa, esperando o `Retry-After` (até 15 s); se continuar falhando (ou estourar o tempo), o comando não para: grava o brand.json padrão e avisa o que fazer (preencher à mão ou rodar de novo com `--force`). Com `--force` sobre uma marca existente, nada é sobrescrito. 404, DNS e endereço sem `http(s)://` param com erro claro. CSS e logo do site também passam pelo mesmo fetch (CSS sem esperar). Novo `scripts/lib/http.ts` com testes, e teste do comando contra um servidor local.
+
 ## 0.10.8 (2026-12-23)
 
 - `brand font` no Windows: o `.tgz` do @fontsource é extraído com o `tar` rodando dentro da pasta temporária e só com o nome do arquivo. O tar do Git Bash lia `C:\...` como host remoto ("Cannot connect to C"); assim funciona com ele e com o do Windows, sem depender de qual vem primeiro no PATH.
