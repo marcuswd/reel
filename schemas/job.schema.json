@@ -81,6 +81,9 @@
         "volume": {
           "default": 0.9,
           "type": "number"
+        },
+        "credit": {
+          "type": "string"
         }
       }
     },

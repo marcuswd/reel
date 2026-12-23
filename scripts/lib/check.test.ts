@@ -58,6 +58,14 @@ describe("check", () => {
     assert.equal(r.errors.length, 1);
     assert.match(r.errors[0], /faltam efeitos que o plano usa em sfx: hit-soft\.mp3 /);
   });
+  test("trilha em arquivo sem crédito: aviso", () => {
+    const scenes = [{ id: "a", type: "split", title: "x", media: "img/foto.jpg" }];
+    const d = disk({ job: (r) => files.has(r) || r === "audio/t.mp3", read: () => null });
+    const r = checkJob(job(scenes, { music: { mode: "file", file: "audio/t.mp3" } }), brand, d, "promo");
+    assert.deepEqual(r.errors, []);
+    assert.match(r.warnings[0], /^trilha sem crédito: audio\/t\.mp3 /);
+    assert.deepEqual(checkJob(job(scenes, { music: { mode: "file", file: "audio/t.mp3", credit: "x" } }), brand, d, "promo").warnings, []);
+  });
   test("efeitos desligados: pack não é conferido", () => {
     const r = checkJob(job([{ id: "a", type: "cover", title: "x" }], { sfx: { enabled: false, pack: "nao-existe" } }), brand, disk(), "promo");
     assert.deepEqual(r.errors, []);

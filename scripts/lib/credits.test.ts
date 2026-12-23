@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import { job as jobOf } from "../../src/core/testing.ts";
+import { buildCredits, musicCredited, musicTrack } from "./credits.ts";
+
+const read = (files: Record<string, string>) => (rel: string) => files[rel.replace(/^\.\//, "")] ?? null;
+const withMusic = (music: Record<string, unknown>) => jobOf({ music: { mode: "file", ...music } as never });
+
+describe("créditos", () => {
+  test("sem trilha em arquivo nem material de terceiros: nada", () => {
+    assert.equal(buildCredits(jobOf(), read({})), null);
+    assert.equal(musicTrack(jobOf()), null);
+  });
+  test("music.credit entra no CREDITOS.md, antes dos créditos de áudio e stock", () => {
+    const j = withMusic({ file: "trilha/tema.mp3", credit: "\"Tema\" por Fulano, CC BY 4.0 https://exemplo.org/tema " });
+    const out = buildCredits(j, read({ "stock/CREDITS.md": "- foto.jpg: Foto de X\n" }))!;
+    assert.match(out, /^- Trilha \(`tema\.mp3`\): "Tema" por Fulano, CC BY 4\.0 https:\/\/exemplo\.org\/tema\n/);
+    assert.ok(out.includes("- foto.jpg: Foto de X"));
+  });
+  test("CREDITS.md da pasta da trilha entra mesmo fora de audio/ e stock/, sem repetir audio/", () => {
+    const files = { "musica/CREDITS.md": "- `t.mp3`: \"T\" por Y\n", "audio/CREDITS.md": "- `a.mp3`: \"A\" por Z\n" };
+    const out = buildCredits(withMusic({ file: "musica/t.mp3" }), read(files))!;
+    assert.ok(out.includes("\"T\" por Y") && out.includes("\"A\" por Z"));
+    const once = buildCredits(withMusic({ file: "audio/a.mp3" }), read(files))!;
+    assert.equal(once.split("\"A\" por Z").length, 2);
+  });
+  test("crédito da trilha: music.credit, credits.json ou CREDITS.md da pasta; barras do Windows", () => {
+    assert.equal(musicCredited(withMusic({ file: "audio/t.mp3" }), read({})), false);
+    assert.equal(musicCredited(withMusic({ file: "audio/t.mp3", credit: "x" }), read({})), true);
+    assert.equal(musicCredited(withMusic({ file: "audio\\t.mp3" }), read({ "audio/credits.json": JSON.stringify([{ file: "t.mp3" }]) })), true);
+    assert.equal(musicCredited(withMusic({ file: "audio/t.mp3" }), read({ "audio/credits.json": "{quebrado", "audio/CREDITS.md": "- `t.mp3`: ok" })), true);
+    assert.equal(musicCredited(withMusic({ file: "t.mp3" }), read({ "CREDITS.md": "- `t.mp3`: ok" })), true);
+    assert.equal(musicCredited(withMusic({ file: "https://x/t.mp3" }), read({})), true);
+  });
+});

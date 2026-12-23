@@ -28,6 +28,7 @@ import { sheetArgs } from "./lib/sheet.ts";
 import { cube, lutFilter } from "./lib/lut.ts";
 import { parseBlack, parseFrozen, parseLufs, parseSilence, parseYmax, review, samplePoints } from "./lib/qc.ts";
 import { applyFilter, measureFilter, parseLoudnorm, TARGET, withinTarget } from "./lib/loudness.ts";
+import { buildCredits } from "./lib/credits.ts";
 import { applyI18n, buildFile, extractStrings, i18nFile, langsOf, loadBrand, loadJob, loadVoice, musicFile, planOf, resolveProps, writeIndex, writeResolved } from "./lib/resolve.ts";
 import { checkJob } from "./lib/check.ts";
 import { MODELOS, modelo } from "../src/template/modelos.ts";
@@ -212,9 +213,8 @@ const renderOne = async (props: VideoProps, format: FormatKey) => {
     writeFileSync(free(join(dir, `${name}.vtt`)), toVtt(plan.captions));
   }
   // créditos (áudio e mídia de terceiros)
-  const credits: string[] = [];
-  for (const f of [join(ws().dir, "audio", "CREDITS.md"), join(ws().dir, "stock", "CREDITS.md")]) if (existsSync(f)) credits.push(readFileSync(f, "utf8"));
-  if (credits.length) writeFileSync(join(dir, "CREDITOS.md"), credits.join("\n\n"));
+  const credits = buildCredits(props.job, (rel) => (existsSync(join(ws().dir, rel)) ? readFileSync(join(ws().dir, rel), "utf8") : null));
+  if (credits) writeFileSync(join(dir, "CREDITOS.md"), credits);
   log(`ok → ${mp4} (${(statSync(mp4).size / 1048576).toFixed(1)} MB)`);
   return mp4;
 };
@@ -322,6 +322,7 @@ const check = (print: boolean) => {
     engine: at(p("public")),
     i18n: (lang) => (existsSync(i18nFile(lang)) ? readJson(i18nFile(lang)) : null),
     voiced: (lang) => Object.keys(loadVoice(applyI18n(jobSchema.parse(rawJob), lang).job, lang)),
+    read: (rel) => (existsSync(join(w.dir, rel)) ? readFileSync(join(w.dir, rel), "utf8") : null),
   }, w.slug);
   if (print) {
     for (const e of r.errors) console.log(`  ✗ ${e}`);
