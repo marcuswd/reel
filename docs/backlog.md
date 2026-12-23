@@ -22,12 +22,10 @@ Um item por linha, o primeiro não feito é o próximo. Critério de pronto em c
 - Cenas `list` e `stats` ficam pequenas e coladas no topo em 9:16.
 - `render` não gera o CREDITOS.md base; a skill `reel:dark` escreve à mão a partir do `recipe.json`.
 - QC marca "quadro escuro" em texto que entra depois de um fade pelo preto (possível falso positivo).
-- No Git Bash do Windows o `tar` do sistema quebra o download de fonte.
+- (0.10.8, a confirmar no Windows) `brand font` com o `tar` do Git Bash: agora o tar roda na pasta do pacote só com nomes relativos, sem `C:\`.
 - A poeira do `dark3d` não dá a volta (sem wrap): em cenas acima de uns 20 s as partículas acabam.
 - `brand new --from <site>` falha com 429 do site e não tenta de novo nem segue com a marca padrão; o erro sai sem dizer o que fazer. Pronto: uma nova tentativa com espera e, se persistir, aviso claro e criação do brand.json padrão para completar à mão.
 - `brand new` sem `--name` usa o nome da pasta (ex.: `videos`) como slug e nome da marca; num cliente isso gera marca chamada "videos". Pronto: o nome vem do cadastro do cliente ou pede o `--name`.
-
-- `brand font` falha no Windows quando o `tar` do PATH é o do Git Bash (trata `C:\...` como host remoto: "Cannot connect to C"). Usar o tar do sistema (`C:\Windows\System32\tar.exe`) por caminho completo em `scripts/brand.ts` (cmdFont).
 
 - [ ] Cena list sai pequena e alinhada à esquerda em 9:16, sem campo de escala. Pronto: a cena list ocupa a largura e a altura úteis do 9:16, centralizada, com escala configurável por campo do schema, validada em still 1080x1920 legível a olho nu.
 

@@ -8,7 +8,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, writeFil
 import { tmpdir } from "node:os";
 import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import { brandSchema } from "../src/core/schema.ts";
-import { die, log, p, parseArgs, readJson, run, userPath, writeJson } from "./lib/env.ts";
+import { die, log, p, parseArgs, readJson, run, untarPlan, userPath, writeJson } from "./lib/env.ts";
 
 const { pos, opt } = parseArgs(process.argv.slice(2));
 const s = (k: string) => (typeof opt[k] === "string" ? (opt[k] as string) : undefined);
@@ -156,7 +156,8 @@ const cmdFont = async () => {
   log(`baixando ${pkg} do npm…`);
   run(process.platform === "win32" ? "npm.cmd" : "npm", ["pack", pkg, "--pack-destination", tmp, "--silent"], { quiet: true });
   const tgz = readdirSync(tmp).find((x) => x.endsWith(".tgz")) ?? die("pacote não encontrado");
-  run("tar", ["-xzf", join(tmp, tgz), "-C", tmp], { quiet: true });
+  const x = untarPlan(join(tmp, tgz));
+  run(x.cmd, x.args, { quiet: true, cwd: x.cwd });
   const files = join(tmp, "package", "files");
   const id = pkg.split("/")[1];
   const dir = join(dirname(f), "fonts");
