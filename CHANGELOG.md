@@ -2,7 +2,7 @@
 
 ## 0.10.28 (2026-12-23)
 
-- Cena `dark3d`, ambiente novo `linha-do-tempo`: trilho de luz em diagonal (entra no fundo à direita) abaixo do texto, um marco por item (coluna fina e nó); a câmera sai do marco anterior e para no marco em foco, que acende com brilho. Os já passados ficam meio acesos, os seguintes apagados. Campos `marks` ([{ `label` }], 1 a 24; sem eles, 5 marcos sem rótulo), `focusIndex` (padrão o último) e `spacing` (padrão 3); `speed` regula a chegada (2,5 s no padrão). Rótulos em 2D na fonte do corpo, posicionados pela projeção do ponto 3D, entram no tempo de leitura e no i18n (`<id>.marks.N.label`). `video check` avisa linha sem marcos e foco fora da lista. Conta em `timelineCursor`, `timelinePoint` e `projectPoint` (`src/core/dark3d.ts`), com teste.
+- Cena `dark3d`, ambiente novo `linha-do-tempo`: trilho de luz em diagonal (entra no fundo à direita) abaixo do texto, um marco por item (coluna fina e nó); a câmera sai do marco anterior e para no marco em foco, que acende com brilho. Os já passados ficam meio acesos, os seguintes apagados. Campos `marks` ([{ `label` }], 1 a 24; sem eles, 5 marcos sem rótulo), `focusIndex` (padrão o último) e `spacing` (padrão 3); `speed` regula a chegada (2,5 s no padrão). Rótulos em 2D na fonte do corpo, posicionados pela projeção do ponto 3D, entram no tempo de leitura e no i18n (`<id>.marks.N.label`). Rótulo perto da borda esmaece em vez de aparecer cortado. `video check` avisa linha sem marcos e foco fora da lista. Conta em `timelineCursor`, `timelinePoint` e `projectPoint` (`src/core/dark3d.ts`), com teste.
 
 ## 0.10.27 (2026-12-23)
 

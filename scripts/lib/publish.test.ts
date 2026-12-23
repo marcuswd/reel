@@ -74,6 +74,20 @@ describe("i18n: rótulos da linha do tempo", () => {
     const j = jobOf({ scenes: [{ id: "tl", type: "dark3d", env: "linha-do-tempo", marks: [{ label: "Ideia" }, {}, { label: "Fim" }] }] });
     const keys = Object.keys(extractStrings(j)).filter((k) => k.startsWith("tl."));
     assert.deepEqual(keys, ["tl.marks.0.label", "tl.marks.2.label"]);
+    const dir = mkdtempSync(join(tmpdir(), "reel tl "));
+    try {
+      mkdirSync(join(dir, "i18n"));
+      writeFileSync(join(dir, "brand.json"), "{}");
+      writeFileSync(join(dir, "job.json"), JSON.stringify({ slug: "teste", brand: "x" }));
+      writeFileSync(join(dir, "i18n", "en.json"), JSON.stringify({ "tl.marks.0.label": "Idea" }));
+      useWorkspace(dir);
+      const { job: en, missing } = applyI18n(j, "en");
+      const sc = en.scenes[0] as { marks?: { label?: string }[] };
+      assert.deepEqual(sc.marks, [{ label: "Idea" }, {}, { label: "Fim" }]);
+      assert.deepEqual(missing, ["tl.marks.2.label"]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

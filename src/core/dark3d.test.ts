@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { MAX_MARKS, MAX_PARTICLES, MONOLITH_MIN_DEPTH, projectPoint, timelineCursor, timelineFocus, timelineMarks, timelinePoint, clampCount, flicker, monolithDepth, monolithLayout, monolithRise, monolithZ, moonPositions, mulberry32, particlePositions, planetDistance, planetSurface, ribBars, spreadBox, travel, wrapParticles } from "./dark3d";
+import { edgeFade, MAX_MARKS, MAX_PARTICLES, MONOLITH_MIN_DEPTH, projectPoint, timelineCursor, timelineFocus, timelineMarks, timelinePoint, clampCount, flicker, monolithDepth, monolithLayout, monolithRise, monolithZ, moonPositions, mulberry32, particlePositions, planetDistance, planetSurface, ribBars, spreadBox, travel, wrapParticles } from "./dark3d";
+import * as THREE from "three";
 import { jobSchema } from "./schema";
 import { props } from "./testing";
 import { planTimeline, readingSeconds, sceneTexts, sceneWords } from "./timeline";
@@ -275,6 +276,24 @@ describe("dark3d: linha-do-tempo", () => {
     assert.equal(projectPoint([0, 0, 1], 62, 1920, 1080).visible, false);
     const c = projectPoint([0, 0, -5], 62, 1920, 1080);
     assert.deepEqual([c.x, c.y, c.visible], [960, 540, true]);
+  });
+  test("projeção bate com a PerspectiveCamera do three em ponto fora do eixo", () => {
+    for (const [w, h] of [[1920, 1080], [1080, 1920]]) {
+      const cam = new THREE.PerspectiveCamera(62, w / h, 0.1, 400);
+      cam.updateMatrixWorld();
+      for (const p of [[2.3, -1.9, -8], [-4, 1.2, -12.5]] as const) {
+        const v = new THREE.Vector3(...p).project(cam);
+        const r = projectPoint(p, 62, w, h);
+        assert.ok(Math.abs(r.x - (v.x + 1) * w / 2) < 1e-6 && Math.abs(r.y - (1 - v.y) * h / 2) < 1e-6, `${w}x${h} ${p}`);
+      }
+    }
+  });
+  test("rótulo some perto da borda em vez de aparecer cortado", () => {
+    assert.equal(edgeFade(960, 1920), 1);
+    assert.equal(edgeFade(0, 1920), 0);
+    assert.equal(edgeFade(-50, 1920), 0);
+    assert.equal(edgeFade(1920, 1920), 0);
+    assert.ok(edgeFade(100, 1920) > 0 && edgeFade(100, 1920) < 1);
   });
   test("rótulos contam no tempo de leitura", () => {
     const s = jobSchema.parse(job({ env: "linha-do-tempo", title: "x", marks: [{ label: "Ideia" }, { label: "Protótipo" }] })).scenes[0];

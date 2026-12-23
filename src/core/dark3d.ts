@@ -282,3 +282,9 @@ export const projectPoint = (p: readonly [number, number, number], fov: number, 
   const y = height / 2 - (p[1] / depth) * f;
   return { x, y, depth, visible: x > -width * 0.2 && x < width * 1.2 && y > -height * 0.2 && y < height * 1.2 };
 };
+
+/** Opacidade do rótulo pela posição x na tela: inteiro no miolo, some até a borda (não aparece cortado). */
+export const edgeFade = (x: number, width: number, margin = 0.14) => {
+  const d = Math.min(x, width - x) / (width * margin);
+  return d <= 0 ? 0 : d >= 1 ? 1 : d;
+};

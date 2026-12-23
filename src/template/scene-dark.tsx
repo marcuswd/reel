@@ -6,7 +6,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
 import { clamp, fontStack, useBrand, useLayout } from "../core/context";
-import { DARK_DEFAULTS as D, clampCount, flicker, monolithDepth, projectPoint, timelineCursor, timelineFocus, timelineMarks, timelinePoint, TIMELINE_ANGLE, monolithLayout, monolithRise, monolithZ, moonPositions, particlePositions, planetDistance, planetSurface, ribBars, spreadBox, travel, wrapParticles, type WrapBox } from "../core/dark3d";
+import { DARK_DEFAULTS as D, clampCount, flicker, monolithDepth, edgeFade, projectPoint, timelineCursor, timelineFocus, timelineMarks, timelinePoint, TIMELINE_ANGLE, monolithLayout, monolithRise, monolithZ, moonPositions, particlePositions, planetDistance, planetSurface, ribBars, spreadBox, travel, wrapParticles, type WrapBox } from "../core/dark3d";
 import { Eyebrow, Words, autoSize } from "../core/text";
 import { SceneBg, useIn, type Of } from "./scenes-extra";
 import { Safe } from "./ui";
@@ -392,12 +392,13 @@ export const Dark3DScene: React.FC<{ scene: Of<"dark3d"> }> = ({ scene }) => {
             if (!m.label) return null;
             const pt = timelinePoint(i, tlCursor, tlSpacing, vertical);
             const s = projectPoint(pt, FOV, width, height);
-            if (!s.visible) return null;
+            const edge = edgeFade(s.x, width);
+            if (!s.visible || edge <= 0) return null;
             const on = i === tlFocus ? Math.max(0, 1 - Math.abs(tlCursor - tlFocus)) : 0;
             const near = Math.max(0, 1 - Math.abs(i - tlCursor) / 2.5);
             const size = (vertical ? 40 : 34) * u * Math.max(0.75, 8 / s.depth) * (1 + 0.35 * on);
             return (
-              <div key={i} style={{ position: "absolute", left: s.x, top: s.y + 22 * u, transform: "translateX(-50%)", whiteSpace: "nowrap", fontFamily: fontStack(brand.fonts.body.family), fontWeight: on > 0.5 ? 700 : 500, fontSize: size, color: on > 0.5 ? light : D.text, opacity: (0.35 + 0.65 * Math.max(on, near * 0.6)) * fadeIn, textShadow: "0 2px 16px rgba(0,0,0,0.9)" }}>
+              <div key={i} style={{ position: "absolute", left: s.x, top: s.y + 22 * u, transform: "translateX(-50%)", whiteSpace: "nowrap", fontFamily: fontStack(brand.fonts.body.family), fontWeight: on > 0.5 ? 700 : 500, fontSize: size, color: on > 0.5 ? light : D.text, opacity: (0.35 + 0.65 * Math.max(on, near * 0.6)) * fadeIn * edge, textShadow: "0 2px 16px rgba(0,0,0,0.9)" }}>
                 {m.label}
               </div>
             );

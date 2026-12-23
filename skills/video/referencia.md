@@ -29,7 +29,8 @@ que fogem do visual de slide:
   `lightColor`), `speed`; ignora `size` e `drift`) | `linha-do-tempo` (trilho de luz em diagonal com um marco por item,
   abaixo do texto; a câmera sai do marco anterior e para no marco em foco, que acende; `marks` [{ `label` }] 1 a 24
   (sem `marks`, 5 marcos sem rótulo), `focusIndex` (padrão o último), `spacing` 1 a 20 (padrão 3), `speed` (chega no foco
-  em 1/(0,8 x speed) s, 2,5 s no padrão; 0 já começa no foco); rótulos em 2D na fonte do corpo, traduzíveis em
+  em 1/(0,8 x speed) s, 2,5 s no padrão; 0 já começa no foco); rótulos curtos (datas, até uns 14 caracteres em 9:16, senão
+  encostam no vizinho), em 2D na fonte do corpo, somem perto da borda, traduzíveis em
   `<id>.marks.N.label`). Comuns: `seed` (inteiro, mesmo valor dá o mesmo quadro),
   `lightColor`, `fogDensity` 0 a 1, `speed` 0 a 10. `count` vai até 19000 (acima é cortado); a poeira
   dá a volta, então serve para cena longa. **Texto:** `eyebrow` (linha pequena), `title`
