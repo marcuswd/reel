@@ -2,7 +2,7 @@
 
 ## 0.10.16 (2026-12-23)
 
-- CREDITOS.md da entrega com a base da receita: quando o job tem `recipe.json` (`video new --recipe`), o render abre o arquivo com as licenças da receita (fonte, motor de voz, voz), a trilha gerada pelo motor (com o mood) e o pack de efeitos do motor (licenças de voz só quando o job tem locução). Antes a skill `reel:dark` escrevia isso à mão. Sem `recipe.json`, nada muda.
+- CREDITOS.md da entrega com a base da receita: quando o job tem `recipe.json` (`video new --recipe`), o render abre o arquivo com as licenças da receita (fonte, motor de voz, voz), a trilha gerada pelo motor (com o mood) e o pack de efeitos do motor (licenças de voz só quando o job fala com o mesmo motor e a mesma voz da receita). Antes a skill `reel:dark` escrevia isso à mão. Sem `recipe.json`, nada muda.
 
 ## 0.10.15 (2026-12-23)
 

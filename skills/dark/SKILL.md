@@ -133,7 +133,7 @@ Ver CREDITOS.md.
 ```
 
 `CREDITOS.md` completo (o `render` cria a base com as licenças do `recipe.json`, a trilha gerada e os efeitos do
-motor; complete as fontes dos fatos e imagens, se houver):
+motor; complete as fontes dos fatos, imagens, se houver, e a nota "locução sintética; conferir o VOICES.md"):
 
 - **Fonte tipográfica**: Barlow Condensed, OFL-1.1, https://fontsource.org/fonts/barlow-condensed.
 - **Voz**: Kokoro-82M (kokoro-onnx), Apache-2.0, voz `pm_alex`; locução sintética. Conferir o VOICES.md da voz

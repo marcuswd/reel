@@ -43,6 +43,15 @@ export const musicCredited = (job: Job, read: ReadText, slug?: string): boolean 
 type License = { kind?: string; name?: string; license?: string; url?: string };
 const KIND: Record<string, string> = { font: "Fonte tipográfica", "voice-engine": "Motor de voz", voice: "Voz", music: "Trilha", sfx: "Efeitos", image: "Imagem" };
 
+/** A licença de voz da receita se aplica: há fala, o motor tem o nome do provider e a voz começa pelo voiceId. */
+const voiceApplies = (job: Job, l: License): boolean => {
+  const p = job.voice.provider;
+  if (p === "none" || !job.scenes.some((s) => s.voice)) return false;
+  const name = (l.name ?? "").toLowerCase();
+  if (l.kind === "voice-engine") return name.includes(p);
+  return !!job.voice.voiceId && name.startsWith(job.voice.voiceId.toLowerCase());
+};
+
 /**
  * Base do CREDITOS.md a partir do recipe.json (licenças da receita: fonte, voz…) e do próprio job (trilha gerada,
  * pack de efeitos do motor). Só quando o job veio de receita: sem recipe.json, null.
@@ -56,8 +65,8 @@ export const recipeCredits = (job: Job, recipeJson: string | null): string | nul
   } catch { return null; }
   const lines = licenses
     .filter((l) => l && (l.name || l.license))
-    // sem locução no job, as licenças de voz da receita não se aplicam
-    .filter((l) => job.voice.provider !== "none" || (l.kind !== "voice" && l.kind !== "voice-engine"))
+    // licenças de voz da receita só valem se o job fala com aquele motor e aquela voz
+    .filter((l) => (l.kind !== "voice" && l.kind !== "voice-engine") || voiceApplies(job, l))
     .map((l) => `- **${KIND[l.kind ?? ""] ?? l.kind ?? "Licença"}**: ${[l.name, l.license, l.url].filter(Boolean).join(", ")}.`);
   if (job.music.mode === "generate") lines.push(`- **Trilha**: própria, gerada por código do motor${job.music.mood ? ` (mood \`${job.music.mood}\`)` : ""}, sem licença de terceiros.`);
   if (job.sfx.enabled && job.sfx.pack === "_lib/sfx") lines.push("- **Efeitos**: pack próprio do motor.");
