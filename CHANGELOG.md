@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.54 (2026-12-23)
+
+- QC: tela preta encostada no começo ou no fim era ignorada de qualquer tamanho (a tolerância era para o fade), então um vídeo todo preto ou com os primeiros 8 s pretos passava sem problema. Agora só o preto de até 2 s nas pontas é tolerado (`EDGE_BLACK` em `scripts/lib/qc.ts`); acima disso segue a regra do meio: sem conteúdo é problema, escuro com texto é aviso. Testes em `scripts/lib/qc.test.ts`.
+
 ## 0.10.53 (2026-12-23)
 
 - `video render --draft` em 4:5 sempre falhava no QC ("resolução 540x674, esperada 540x675"): o Remotion deixa o lado do mp4 par e 1350 pela metade dá 675. O QC passa a esperar o tamanho com a mesma conta do Remotion (`renderSide` em `scripts/lib/qc.ts`, conferida contra a função do renderer em todos os lados de 100 a 4000), e o `video qc` avulso volta a reconhecer o rascunho 4:5. Teste em `scripts/lib/qc.test.ts`.

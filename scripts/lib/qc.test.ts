@@ -97,3 +97,20 @@ describe("QC: tamanho esperado do mp4", () => {
     assert.deepEqual([renderSide(1080, 1), renderSide(1350, 1), renderSide(1920, 1)], [1080, 1350, 1920]);
   });
 });
+
+describe("QC: preto nas pontas", () => {
+  const ok = { duration: 20, width: 1920, height: 1080, audio: true };
+  const run = (black: { start: number; end: number; ymax?: number }[]) => review({ probe: ok, expect: ok, black, frozen: [], silent: [] });
+  test("fade curto no início e no fim não conta", () => {
+    assert.deepEqual(run([{ start: 0, end: 1.2, ymax: 10 }, { start: 18.6, end: 20, ymax: 10 }]).problems, []);
+  });
+  test("vídeo todo preto e abertura longa preta são problema (antes passavam)", () => {
+    assert.deepEqual(run([{ start: 0, end: 20, ymax: 16 }]).problems, ["tela preta de 0.0 s a 20.0 s"]);
+    assert.deepEqual(run([{ start: 0, end: 8, ymax: 16 }]).problems, ["tela preta de 0.0 s a 8.0 s"]);
+    assert.deepEqual(run([{ start: 15, end: 20.04, ymax: 16 }]).problems, ["tela preta de 15.0 s a 20.0 s"]);
+  });
+  test("abertura escura longa com texto é aviso, não problema", () => {
+    const r = run([{ start: 0, end: 5, ymax: 200 }]);
+    assert.deepEqual([r.problems, r.warnings.length], [[], 1]);
+  });
+});

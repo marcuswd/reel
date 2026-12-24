@@ -42,6 +42,8 @@ export const sceneAt = (b: Span, scenes: SceneSpan[], total: number) => {
 
 /** Folga depois do fim da transição em que o conteúdo da cena ainda está entrando (s). */
 export const ENTRANCE_TAIL = 1.2;
+/** Preto no começo ou no fim até este tanto (s) é a entrada da primeira cena ou a saída da última. */
+export const EDGE_BLACK = 2;
 /** Janelas de entrada a partir do plano (frames globais de início e de pouso de cada cena, exceto a primeira). */
 export const entranceWindows = (scenes: { index: number; start: number; land: number }[], fps: number): Span[] =>
   scenes.filter((p) => p.index > 0).map((p) => ({ start: Math.max(0, p.start / fps - 0.1), end: p.land / fps + ENTRANCE_TAIL }));
@@ -81,9 +83,10 @@ export const review = (q: QcInput) => {
   if (probe.width !== expect.width || probe.height !== expect.height) problems.push(`resolução ${probe.width}x${probe.height}, esperada ${expect.width}x${expect.height}`);
   if (Math.abs(probe.duration - expect.duration) > 0.25) problems.push(`duração ${fmt(probe.duration)}, esperada ${fmt(expect.duration)}`);
   if (expect.audio && !probe.audio) problems.push("sem trilha de áudio");
-  // preto: tolera o fade do início e do fim
+  // preto: tolera o fade do início e do fim, desde que curto (vídeo todo preto ou abertura de 8 s preta é problema)
   for (const b of q.black) {
-    if (b.start <= 0.3 || Math.min(b.end, probe.duration) >= probe.duration - 0.3) continue;
+    const edge = b.start <= 0.3 || Math.min(b.end, probe.duration) >= probe.duration - 0.3;
+    if (edge && Math.min(b.end, probe.duration) - b.start <= EDGE_BLACK) continue;
     // fundo escuro com texto ou logo: não é preto, mas o quadro está quase vazio
     // ...e se o trecho cabe na entrada de uma cena (fade pelo preto, texto aparecendo), é a própria entrada
     if (b.ymax !== undefined && b.ymax >= CONTENT_YMAX) {
