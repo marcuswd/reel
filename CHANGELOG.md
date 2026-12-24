@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.45 (2026-12-23)
+
+- `video scene --faster` em cena com `duration` e locução gerada: a duração descia até 0,5 s, abaixo da fala, e a voz invadia a cena seguinte (duas falas ao mesmo tempo, legendas sobrepostas), sem aviso. Agora para no tempo da fala (entrada, fala e respiro, a mesma conta do plano, `speechSeconds` em `src/core/timeline.ts`) e diz quanto a fala dura (a mais longa entre os idiomas do job, porque a `duration` vale para todos). Pôr à mão uma `duration` menor que a fala (`video scene <job> <n> duration=3`) grava, mas avisa. Testes em `scripts/lib/scene-edit.test.ts` e `src/core/timeline.test.ts`.
+
 ## 0.10.44 (2026-12-23)
 
 - Render: o mp4, a thumb e as legendas de uma rodada saem com o mesmo nome base. Antes cada arquivo escolhia o próprio sufixo: renderizar sem legenda e depois com legenda no mesmo dia dava `x-v2.mp4` ao lado de `x.srt` (a legenda nova pareada com o mp4 antigo, e o v2 sem legenda). Agora, se qualquer arquivo da entrega já existe, todos ganham o mesmo `-vN`. A thumb de uma segunda rodada passa de `x-thumb-v2.png` para `x-v2-thumb.png`. Teste em `scripts/lib/stem.test.ts`.

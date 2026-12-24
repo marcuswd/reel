@@ -3,6 +3,9 @@
 // usam esta mesma função, então vídeo, música e efeitos compartilham os mesmos frames.
 import type { CaptionItem, Job, Scene, VideoProps } from "./schema";
 
+/** Tempo mínimo de uma cena com locução: entrada da voz (0,25 s), a fala e um respiro de 0,55 s no fim. */
+export const speechSeconds = (voiceSeconds: number, fps: number) => Math.round(fps * 0.25) / fps + voiceSeconds + 0.55;
+
 export type Transition = Exclude<Job["defaults"]["transition"], undefined>;
 export type Camera = Exclude<Job["defaults"]["camera"], undefined>;
 
@@ -230,7 +233,7 @@ export const planTimeline = (props: VideoProps): Plan => {
   const timing = job.scenes.map((s) => {
     const read = readingSeconds(s, job.pace);
     const v = props.voice[s.id];
-    let sec = s.duration ?? (v ? Math.max(MIN_SECONDS[s.type], read * 0.7, VOICE_LEAD / fps + v.seconds + 0.55) : read);
+    let sec = s.duration ?? (v ? Math.max(MIN_SECONDS[s.type], read * 0.7, speechSeconds(v.seconds, fps)) : read);
     // vídeo com áudio próprio: a cena dura o clipe (até 60 s)
     if (s.type === "media" && typeof s.media !== "string" && s.media.muted === false && !s.duration) sec = Math.max(sec, 3);
     // pausa depois da fala: soma por último (senão os pisos acima a engolem); `duration` explícita manda

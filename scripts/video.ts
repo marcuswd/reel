@@ -23,7 +23,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSyn
 import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import { brandSchema, FORMATS, type FormatKey, type VideoProps } from "../src/core/schema.ts";
 import { applyToJob, buildBrand, deepMerge, fontPlan, insideDir, mergeRecipes, parseRecipeSpec, stripWeights, type Recipe } from "./lib/recipe.ts";
-import { musicBrief } from "../src/core/timeline.ts";
+import { musicBrief, speechSeconds } from "../src/core/timeline.ts";
 import { kineticPopStillFrames, kineticWordFrames, parseMarks } from "../src/core/kinetic.ts";
 import { toSrt, toVtt } from "../src/core/srt.ts";
 import { parseFont } from "../src/core/text3d.ts";
@@ -630,8 +630,12 @@ const main = async () => {
         const voice = s.voice === scenes[i].voice ? props.voice : Object.fromEntries(Object.entries(props.voice).filter(([k]) => k !== s.id));
         return planOf({ ...props, job, voice }).scenes[i].frames;
       };
+      // fala gerada (e não trocada nesta edição), a mais longa entre os idiomas (`duration` vale para todos):
+      // abaixo dela a locução invade a cena seguinte. Arredondada para cima em 0,01 s (vai para o job.json)
+      const spokenSec = next.voice === scenes[i].voice ? Math.max(0, ...langsOf(props.job).map((l) => (l === loadJob().lang ? props : resolveProps(slug, l).props).voice[String(next.id)]?.seconds ?? 0)) : 0;
+      const floor = spokenSec ? Math.ceil(speechSeconds(spokenSec, props.job.fps) * 100) / 100 : 0;
       if (opt.slower || opt.faster) {
-        const r = retime(next, opt.slower ? 1 : -1, framesOf);
+        const r = retime(next, opt.slower ? 1 : -1, framesOf, floor);
         if ("error" in r) die(r.error);
         else next = r.scene;
       }
@@ -642,6 +646,8 @@ const main = async () => {
       raw.scenes = scenes.map((s, j) => (j === i ? next : s));
       writeJson(jf, raw);
       const sec = (f: number) => (f < 0 ? "?" : `${(f / props.job.fps).toFixed(1).replace(".", ",")} s`);
+      if (floor && typeof next.duration === "number" && next.duration < floor)
+        log(`atenção: duration ${String(next.duration).replace(".", ",")} s é menor que a fala gerada (${String(floor).replace(".", ",")} s com entrada e respiro); a locução pode invadir a cena seguinte`);
       if (edit.dropped.length) log(`campos que o tipo ${String(next.type)} não tem, removidos: ${edit.dropped.join(", ")}`);
       if (next.voice !== scenes[i].voice && props.voice[String(next.id)]) log(`a fala mudou: rode pnpm video voice "${ws().dir}" (o tempo abaixo é estimado pela leitura)`);
       log(`cena ${i + 1} (${String(next.id)}): ${changed.map((k) => `${k} ${JSON.stringify(scenes[i][k]) ?? "(sem)"} → ${JSON.stringify(next[k]) ?? "(sem)"}`).join("; ")} · tempo ${sec(framesOf(scenes[i]))} → ${sec(framesOf(next))}`);

@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, test } from "node:test";
+import { jobSchema } from "../../src/core/schema.ts";
 import { p } from "./env.ts";
+import { voiceKey } from "./resolve.ts";
 import { applyAssigns, findScene, retime, sceneKeys } from "./scene-edit.ts";
 
 describe("video scene: puro", () => {
@@ -49,6 +51,19 @@ describe("video scene: puro", () => {
     const d = retime({ id: "a", type: "statement", text: "x", duration: 3.2, pause: 2 }, 1, frames);
     if ("scene" in d) assert.deepEqual([d.scene.duration, d.scene.pause], [3.7, 2]);
     else assert.fail(d.error);
+  });
+  test("--faster com locução: duration não desce abaixo da fala (antes sobrepunha duas vozes)", () => {
+    const sec = (s: Record<string, unknown>) => Math.round(Number(s.duration) * 30);
+    // fala de 5 s: piso 0,25 + 5 + 0,55 = 5,8 s
+    const one = retime({ id: "a", type: "statement", text: "x", duration: 7 }, -1, sec, 5.8);
+    if ("scene" in one) assert.equal(one.scene.duration, 6.5);
+    else assert.fail(one.error);
+    const two = retime({ id: "a", type: "statement", text: "x", duration: 6.2 }, -1, sec, 5.8);
+    if ("scene" in two) assert.equal(two.scene.duration, 5.8); // para no piso, não em 5,7
+    else assert.fail(two.error);
+    assert.match((retime({ id: "a", type: "statement", text: "x", duration: 5.8 }, -1, sec, 5.8) as { error: string }).error, /fala gerada dura 5,8 s/);
+    // duration já abaixo da fala (o usuário pôs): não desce mais
+    assert.ok("error" in retime({ id: "a", type: "statement", text: "x", duration: 4 }, -1, sec, 5.8));
   });
   test("duration curta não cresce no --faster", () => {
     const r = retime({ id: "a", type: "statement", text: "x", duration: 0.3 }, -1, (s) => Math.ceil(Number(s.duration) / 0.1));
@@ -101,4 +116,36 @@ describe("video scene (pasta temporária)", () => {
     assert.match(nope.stderr + nope.stdout, /cena ficaria inválida/);
     assert.deepEqual(JSON.parse(readFileSync(jf, "utf8")), after2, "erro não grava");
   });
+  test("--faster com locução gerada: para no tempo da fala mais longa entre os idiomas", () => {
+    const dir = join(root, "falado");
+    assert.equal(cli(["new", dir, "--recipe", "dark/noir-frio+curiosidades", "--format", "9:16", "--no-fonts"]).status, 0);
+    const jf = join(dir, "job.json");
+    const j = JSON.parse(readFileSync(jf, "utf8"));
+    j.voice = { provider: "kokoro", voiceId: "pf_dora" };
+    j.langs = ["pt-BR", "en"];
+    j.scenes = [{ id: "a", type: "statement", text: "Uma frase", voice: "Uma frase falada", duration: 7 }, { id: "b", type: "statement", text: "Outra" }];
+    writeFileSync(jf, JSON.stringify(j, null, 2));
+    const job = jobSchema.parse(j);
+    // en com fala traduzida: a chave da locução sai do texto traduzido (como o video voice grava)
+    mkdirSync(join(dir, "i18n"), { recursive: true });
+    writeFileSync(join(dir, "i18n", "en.json"), JSON.stringify({ "a.voice": "A spoken sentence" }));
+    const en = jobSchema.parse({ ...j, scenes: [{ ...j.scenes[0], voice: "A spoken sentence" }, j.scenes[1]] });
+    const clip = (k: typeof job, seconds: number) => ({ a: { key: voiceKey(k, k.scenes[0]), src: "x.mp3", seconds, words: [] } });
+    for (const [lang, k, sec] of [["pt-br", job, 4], ["en", en, 5]] as const) {
+      mkdirSync(join(dir, "voice", lang), { recursive: true });
+      writeFileSync(join(dir, "voice", lang, "manifest.json"), JSON.stringify(clip(k, sec)));
+    }
+    // fala mais longa (en): 5 s -> piso 0,27 + 5 + 0,55 = 5,82 s
+    for (let k = 0; k < 4; k++) cli(["scene", dir, "a", "--faster"]);
+    // o corte cai em tempos da música: para entre o piso e um passo acima dele, nunca abaixo
+    const d = JSON.parse(readFileSync(jf, "utf8")).scenes[0].duration;
+    assert.ok(d >= 5.82 && d < 6.32, String(d));
+    const stuck = cli(["scene", dir, "a", "--faster"]);
+    assert.notEqual(stuck.status, 0);
+    assert.match(stuck.stderr + stuck.stdout, /fala gerada dura 5,82 s/);
+    const hand = cli(["scene", dir, "a", "duration=3"]);
+    assert.equal(hand.status, 0, hand.stderr);
+    assert.match(hand.stdout + hand.stderr, /menor que a fala gerada \(5,82 s/);
+  });
 });
+
