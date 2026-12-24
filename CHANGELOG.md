@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.51 (2026-12-23)
+
+- `.env`: espaços no fim da linha ficavam no valor (`PEXELS_API_KEY=abc   ` virava `"abc   "`), e com aspas e espaço depois (`KEY="abc"  `) a aspa final sobrava; a chave ia errada para a API e o erro aparecia como "chave inválida". Agora o valor sai sem os espaços das pontas e sem as aspas que o envolvem inteiro; aspas só de um lado ficam. Vale para os scripts em TypeScript (`parseEnv` em `scripts/lib/env.ts`) e para o `audio:search`/`audio:get` (`scripts/audio.mjs`, que tinha a mesma leitura). Teste em `scripts/lib/env.test.ts`.
+
 ## 0.10.50 (2026-12-23)
 
 - `video dark-plan`: a tela `Às 10:30: Abertura; Almoço` de uma `list` ou linha do tempo virava o título "Às 10" com o item "30: Abertura", sem erro. Agora o título termina no primeiro `:` seguido de espaço (sem espaço, continua no primeiro `:`).
