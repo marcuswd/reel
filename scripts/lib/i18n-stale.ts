@@ -19,6 +19,22 @@ export const nextSource = (src: Dict, source: Dict | null, stale: string[], fres
   return Object.fromEntries(Object.keys(src).map((k) => [k, keep.has(k) && source && k in source ? source[k] : src[k]]));
 };
 
+/** Resultado do `--auto` aplicado em `dict`: só texto não vazio das chaves pedidas entra; devolve as que foram traduzidas agora. */
+export const applyAuto = (dict: Dict, todo: string[], done: Record<string, unknown>) => {
+  const fresh = new Set<string>();
+  for (const k of todo) {
+    const v = done[k];
+    if (typeof v === "string" && v.trim()) { dict[k] = v; fresh.add(k); }
+  }
+  return fresh;
+};
+
+/**
+ * `source.json` do `--accept`: como o `--accept` não regrava o `<lang>.json`, a tradução de uma chave que saiu do job
+ * continua lá; o registro dela fica, para acusar se a chave voltar com outro texto (outro item no mesmo índice).
+ */
+export const acceptedSource = (src: Dict, source: Dict | null, stale: string[], keys: string[]) => ({ ...(source ?? {}), ...nextSource(src, source, stale, keys) });
+
 /** `--accept` sem chaves aceita todas as desatualizadas; com chaves, só essas (chave que não está desatualizada é erro). */
 export const acceptKeys = (stale: string[], asked: string[]): { keys: string[]; bad: string[] } => {
   if (!asked.length) return { keys: stale, bad: [] };

@@ -51,6 +51,12 @@ test("original editado depois da tradução: aviso, a tradução fica, --accept 
   assert.equal(bad.code, 1);
   assert.match(bad.out, /não estão desatualizadas em en: _title/);
 
+  // --accept com --auto, ou chaves separadas por espaço: erro, nada muda
+  assert.match(video(["translate", job, "--to", "en", "--accept", "--auto"]).out, /use --accept ou --auto, não os dois/);
+  const spaced = video(["translate", job, "--to", "en", "--accept", `${id}.title`, "_title"]);
+  assert.equal(spaced.code, 1);
+  assert.match(spaced.out, /separadas por vírgula, sem espaço: --accept .*\.title,_title/);
+
   // corrigida à mão e aceita: o aviso some
   writeJ("i18n/en.json", { ...readJ("i18n/en.json"), [`${id}.title`]: "New title" });
   const ok = video(["translate", job, "--to", "en", "--accept"]);
