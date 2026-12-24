@@ -124,7 +124,8 @@ export const loadVoice = (job: Job, lang: string): Record<string, VoiceClip> => 
   const out: Record<string, VoiceClip> = {};
   for (const s of job.scenes) {
     const v = m[s.id];
-    if (s.voice && v && v.key === voiceKey(job, s)) out[s.id] = { src: v.src, seconds: v.seconds, words: v.words };
+    // src sai do slug atual, não do manifest: job copiado e com slug trocado guarda o caminho do slug antigo
+    if (s.voice && v && v.key === voiceKey(job, s)) out[s.id] = { src: `${job.slug}/voice/${langId(lang)}/${s.id}.mp3`, seconds: v.seconds, words: v.words };
   }
   return out;
 };

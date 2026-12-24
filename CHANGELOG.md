@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.59 (2026-12-23)
+
+- Locução de um job copiado e com o `slug` trocado: o `voice/<lang>/manifest.json` guardava o caminho com o slug antigo (`antigo/voice/pt-br/a.mp3`), o `video voice` pulava a cena (mesma fala, arquivo presente) e o render procurava um áudio que não existe. Agora o caminho sai do slug atual ao carregar a locução, e o `video voice` corrige o manifest quando pula a cena. Teste em `scripts/lib/resolve.test.ts`.
+
 ## 0.10.58 (2026-12-23)
 
 - `--lang` com idioma que o job não tem (`--lang fr`) ou em outra caixa (`--lang pt-br` num job `pt-BR`) passava adiante e quebrava depois do empacotamento com erro de JavaScript (`ENOENT ... _build/fr.json`, `Cannot read properties of undefined`). Agora `pt-br` casa com `pt-BR`, e idioma fora do job para na hora com a lista dos idiomas e a dica do `translate`. Vale para `render`, `stills`, `voice`, `build`, `plan` e os outros que aceitam `--lang`. Função `matchLangs` em `scripts/lib/resolve.ts`, teste em `scripts/lib/resolve.test.ts`.
