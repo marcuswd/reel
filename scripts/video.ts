@@ -632,7 +632,7 @@ const main = async () => {
       };
       // fala gerada (e não trocada nesta edição), a mais longa entre os idiomas (`duration` vale para todos):
       // abaixo dela a locução invade a cena seguinte. Arredondada para cima em 0,01 s (vai para o job.json)
-      const spokenSec = next.voice === scenes[i].voice ? Math.max(0, ...langsOf(props.job).map((l) => loadVoice(props.job, l)[String(next.id)]?.seconds ?? 0)) : 0;
+      const spokenSec = next.voice === scenes[i].voice ? Math.max(0, ...langsOf(props.job).map((l) => (l === loadJob().lang ? props : resolveProps(slug, l).props).voice[String(next.id)]?.seconds ?? 0)) : 0;
       const floor = spokenSec ? Math.ceil(speechSeconds(spokenSec, props.job.fps) * 100) / 100 : 0;
       if (opt.slower || opt.faster) {
         const r = retime(next, opt.slower ? 1 : -1, framesOf, floor);

@@ -126,10 +126,14 @@ describe("video scene (pasta temporária)", () => {
     j.scenes = [{ id: "a", type: "statement", text: "Uma frase", voice: "Uma frase falada", duration: 7 }, { id: "b", type: "statement", text: "Outra" }];
     writeFileSync(jf, JSON.stringify(j, null, 2));
     const job = jobSchema.parse(j);
-    const clip = (seconds: number) => ({ a: { key: voiceKey(job, job.scenes[0]), src: "x.mp3", seconds, words: [] } });
-    for (const [lang, sec] of [["pt-br", 4], ["en", 5]] as const) {
+    // en com fala traduzida: a chave da locução sai do texto traduzido (como o video voice grava)
+    mkdirSync(join(dir, "i18n"), { recursive: true });
+    writeFileSync(join(dir, "i18n", "en.json"), JSON.stringify({ "a.voice": "A spoken sentence" }));
+    const en = jobSchema.parse({ ...j, scenes: [{ ...j.scenes[0], voice: "A spoken sentence" }, j.scenes[1]] });
+    const clip = (k: typeof job, seconds: number) => ({ a: { key: voiceKey(k, k.scenes[0]), src: "x.mp3", seconds, words: [] } });
+    for (const [lang, k, sec] of [["pt-br", job, 4], ["en", en, 5]] as const) {
       mkdirSync(join(dir, "voice", lang), { recursive: true });
-      writeFileSync(join(dir, "voice", lang, "manifest.json"), JSON.stringify(clip(sec)));
+      writeFileSync(join(dir, "voice", lang, "manifest.json"), JSON.stringify(clip(k, sec)));
     }
     // fala mais longa (en): 5 s -> piso 0,27 + 5 + 0,55 = 5,82 s
     for (let k = 0; k < 4; k++) cli(["scene", dir, "a", "--faster"]);
