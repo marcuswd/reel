@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.48 (2026-12-23)
+
+- Job cuja pasta tem o nome de uma pasta de material (`video`, `img`, `stock`, `clips`, `audio`): o caminho `video/a.mp4` no job não ganhava o prefixo do slug porque já começava com `video/`, o `check` passava e a composição procurava o arquivo em `<job>/a.mp4` (mídia ausente no render). Agora todo caminho que existe na pasta do job ganha o prefixo. Teste em `scripts/lib/workspace.test.ts`.
+
 ## 0.10.47 (2026-12-23)
 
 - `video check`: o aviso de tradução só contava chaves vazias que já estavam no `i18n/<lang>.json`; uma cena ou um campo criados depois do `translate` saíam no idioma original sem aviso. Agora conta os textos do job sem tradução (ausentes ou vazios) e lista as chaves; chave velha de cena que não existe mais não conta.
