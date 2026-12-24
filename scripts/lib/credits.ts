@@ -111,8 +111,12 @@ export const stockCredit = (list: StockCredit[], c: Omit<StockCredit, "file"> & 
   const entry: StockCredit = { file: baseOf(norm(path)), ...rest };
   const label = stockLabel(c.source);
   const line = `- ${entry.file}: ${type === "video" ? "Vídeo" : "Foto"} de ${c.author} no ${label} (${c.page}) · ${c.license}\n`;
-  // só a linha deste arquivo sai; o resto do md (outras linhas, títulos, linhas em branco) fica como está
-  const kept = md.replace(/\n+$/, "").split("\n").filter((l, i, a) => !l.startsWith(`- ${entry.file}: `) && !(a.length === 1 && l === ""));
-  return { list: [...list.filter((x) => x.file !== entry.file), entry], line, md: [...kept, line.trimEnd()].join("\n") + "\n" };
+  return { list: [...list.filter((x) => x.file !== entry.file), entry], line, md: withCreditLine(md, entry.file, line) };
+};
+
+/** CREDITS.md com a linha de `file` trocada (ou acrescentada); o resto (outras linhas, títulos, linhas em branco) fica. */
+export const withCreditLine = (md: string, file: string, line: string) => {
+  const kept = md.replace(/\n+$/, "").split("\n").filter((l, i, a) => !l.startsWith(`- ${file}: `) && !(a.length === 1 && l === ""));
+  return [...kept, line.trimEnd()].join("\n") + "\n";
 };
 
