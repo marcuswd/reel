@@ -174,7 +174,10 @@ export const generateVoice = async (slug: string, lang: string, force = false) =
   for (const s of scenes) {
     const key = voiceKey(job, s);
     const rel = `${slug}/voice/${langId(lang)}/${s.id}.mp3`;
-    if (!force && manifest[s.id]?.key === key && existsSync(fileOf(rel))) continue;
+    if (!force && manifest[s.id]?.key === key && existsSync(fileOf(rel))) {
+      manifest[s.id].src = rel; // job copiado com outro slug: o arquivo é o mesmo, o caminho muda
+      continue;
+    }
     const text = s.voice.replace(/[[\]]/g, "");
     const raw = `${dir}/${s.id}.raw`;
     let words: CaptionItem[] | null = null;
