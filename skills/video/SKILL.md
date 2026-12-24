@@ -45,7 +45,7 @@ pnpm --dir "<motor>" video new ./videos/promo --brand <marca> --modelo loja   # 
 pnpm --dir "<motor>" video check ./videos/promo     # valida job, marca e material, sem renderizar
 pnpm --dir "<motor>" video plan ./videos/promo      # durações, transições, efeitos, legendas
 pnpm --dir "<motor>" video voice ./videos/promo [--lang all]
-pnpm --dir "<motor>" video translate ./videos/promo --to en [--auto]
+pnpm --dir "<motor>" video translate ./videos/promo --to en [--auto]   # original mudou depois: --auto retraduz; corrigiu à mão: --accept [chave,chave]
 pnpm --dir "<motor>" video stills ./videos/promo [--format all] [--lang all]
 pnpm --dir "<motor>" video render ./videos/promo [--format all] [--lang all] [--draft] [--dest <pasta>]
 pnpm --dir "<motor>" video studio ./videos/promo    # Studio do Remotion com o job

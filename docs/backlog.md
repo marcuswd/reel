@@ -23,7 +23,7 @@ Um item por linha, o primeiro não feito é o próximo. Critério de pronto em c
 - [x] Modo dark: texto 3D extrudado com a fonte da marca (`text3d`, 0.10.34).
 - [ ] Modo dark: brilho real (EffectComposer) se o falso não bastar. Antes, ver se vale: custa vários passes por quadro, briga com o canvas `alpha` e pede tomar o loop de render do R3F.
 - [ ] Modo dark: amostra de voz para escolha e estimativa de custo antes da voz paga.
-- [ ] Traduções desatualizadas (0.10.66), o que ficou de fora: (1) item de lista reordenado aparece como desatualizado e o `--auto` retraduz em vez de mover a tradução junto com o item; (2) tradução corrigida à mão em `i18n/<lang>.json` sem `--accept` é sobrescrita pelo próximo `--auto`. Pronto: reordenar itens com correspondência única move a tradução, e o `--auto` não sobrescreve tradução editada à mão (só avisa). Origem: segunda opinião do PR #65.
+- [ ] Traduções desatualizadas (0.10.66), o que ficou de fora: (1) item de lista reordenado aparece como desatualizado e o `--auto` retraduz em vez de mover a tradução junto com o item; (2) tradução corrigida à mão em `i18n/<lang>.json` sem `--accept` é sobrescrita pelo próximo `--auto`; (3) chave nova traduzida à mão sem rodar `translate` não tem registro, e uma mudança do original nela não é acusada; (4) original que muda com a chave ainda vazia e é traduzido à mão aparece como desatualizado (resolve com `--accept`). Pronto: reordenar itens com correspondência única move a tradução, e o `--auto` não sobrescreve tradução editada à mão (só avisa). Origem: segunda opinião do PR #65.
 
 ## Dívidas conhecidas
 

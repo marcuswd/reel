@@ -52,7 +52,7 @@ pnpm video stills <job> [--format all] [--lang all]   # 1 quadro por cena + folh
 pnpm video render <job> [--format all] [--lang all] [--draft] [--dest pasta]   # entrega em <job>/entregas/<data>/ (ou direto em --dest)
 pnpm video qc <job>               # revisa a última entrega (o render já roda no fim): preto, parado, silêncio, loudness
 pnpm video studio <job>           # Studio com o job (material servido direto da pasta do cliente)
-pnpm video translate <job> --to en [--auto]
+pnpm video translate <job> --to en [--auto|--accept [chave,chave]]   # --accept: tradução corrigida à mão vale para o original atual
 pnpm video doctor                 # ferramentas, chaves (só presença) e rede
 pnpm test                         # testes (REEL_E2E=1 inclui o ponta a ponta com render)
 
