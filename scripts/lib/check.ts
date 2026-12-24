@@ -5,6 +5,7 @@ import { AA, contrast } from "../../src/core/color.ts";
 import { missingGlyphs, type OutlineFont } from "../../src/core/text3d.ts";
 import { musicCredited, musicTrack, type ReadText } from "./credits.ts";
 import { publishPending } from "./publish.ts";
+import { extractStrings } from "./resolve.ts";
 
 export type Report = { errors: string[]; warnings: string[] };
 export type Disk = {
@@ -128,6 +129,8 @@ export const checkJob = (rawJob: unknown, rawBrand: unknown, disk: Disk, slug: s
       }
       if (low(b.data.colors.bg2)) warnings.push(`contraste: brand.colors.bg2 (${b.data.colors.bg2}) fica abaixo de 4,5 com o texto (${text}); fundos alternam bg e bg2`);
     }
+    // trilha em arquivo sem arquivo: o vídeo sairia mudo, sem aviso
+    if (job.music.mode === "file" && !job.music.file?.trim()) errors.push(`job.json: music.file: obrigatório com music.mode "file" (caminho do áudio, ex.: "audio/trilha.mp3")`);
     // trilha em arquivo sem crédito: CC BY e afins exigem crédito na entrega
     const track = musicTrack(job);
     if (track && disk.read && !musicCredited(job, disk.read)) warnings.push(`trilha sem crédito: ${track} (preencha music.credit com autor, título, licença e link, ou baixe com audio:get, que grava o credits.json)`);
@@ -190,8 +193,10 @@ export const checkJob = (rawJob: unknown, rawBrand: unknown, disk: Disk, slug: s
         const dict = disk.i18n(lang);
         if (!dict) warnings.push(`${lang}: i18n/${lang}.json não existe (pnpm video translate <pasta> --to ${lang})`);
         else {
-          const empty = Object.entries(dict).filter(([, v]) => !v).length;
-          if (empty) warnings.push(`${lang}: ${empty} texto(s) sem tradução em i18n/${lang}.json`);
+          // textos do job sem tradução: chave vazia no arquivo ou ausente (cena ou campo criados depois do translate)
+          // (texto vazio no próprio job não tem o que traduzir)
+          const missing = Object.entries(extractStrings(job)).filter(([k, v]) => v.trim() && !dict[k]?.trim()).map(([k]) => k);
+          if (missing.length) warnings.push(`${lang}: ${missing.length} texto(s) sem tradução em i18n/${lang}.json, saem no idioma original: ${missing.slice(0, 6).join(", ")}${missing.length > 6 ? ", …" : ""} (pnpm video translate <pasta> --to ${lang})`);
         }
       }
       if (job.voice.provider !== "none") {
