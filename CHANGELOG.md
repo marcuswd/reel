@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.65 (2026-12-24)
+
+- `transcribe --lang pt-BR` (o código de idioma do job): ia cru para o whisper.cpp, que só conhece "pt" ou "portuguese" e parava com "unknown language". Agora a região sai (`pt-BR` vira `pt`, `en_US` vira `en`).
+- `transcribe --srt arquivo.srt` com caminho relativo: era procurado na pasta do motor, e o `pnpm --dir <motor> transcribe --srt ...` da skill falhava com `ENOENT`. Agora vale a pasta de onde o comando foi chamado, como no resto.
+- `transcribe --model` desconhecido (`large`): passava adiante e falhava no download do modelo. Agora para antes de instalar o whisper.cpp, com a lista dos modelos. No `--srt`, bloco vazio não vira mais uma palavra vazia. Funções em `scripts/lib/whisper.ts`, testes em `scripts/lib/whisper.test.ts` e `scripts/transcribe.test.ts`.
+
 ## 0.10.64 (2026-12-24)
 
 - `media search` com termo acentuado: o nome do arquivo da busca trocava cada letra acentuada por hífen ("açaí" virava `a-a-`, "café" e "cafú" davam os dois `caf-`). Duas buscas diferentes gravavam no mesmo `out/_search/<tipo>-<termo>.json`, a segunda apagava a primeira e o `media get` de um item da primeira dizia "não encontrado". Agora o acento sai sem levar a letra (`acai`), e todo termo cujo nome perderia informação (acento, letra não latina, pontuação, corte em 40 caracteres) ganha o hash do termo no fim: termos diferentes nunca dividem o arquivo. Termo simples ("acai bowl") fica com o nome de antes.
