@@ -48,3 +48,28 @@ export const brandIdentity = (
   const from = optName ? "opção" : siteName ? "site" : folder ? (folder.up ? "pasta de cima" : "pasta") : "opção";
   return { name, slug, from };
 };
+
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", ndash: "–", mdash: "—", middot: "·", ccedil: "ç", atilde: "ã", otilde: "õ", aacute: "á", eacute: "é", iacute: "í", oacute: "ó", uacute: "ú", acirc: "â", ecirc: "ê", ocirc: "ô", agrave: "à" };
+/** Entidades HTML de um texto curto (título do site): `&amp;`, `&#39;`, `&#x2013;` e as de acento do português. */
+export const decodeEntities = (s: string) =>
+  s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
+    if (e[0] === "#") {
+      const n = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : Number(e.slice(1));
+      return Number.isFinite(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : m;
+    }
+    const lower = ENTITIES[e.toLowerCase()];
+    if (!lower) return m;
+    return e[0] === e[0].toUpperCase() && e[0] !== e[0].toLowerCase() ? lower.toUpperCase() : lower;
+  });
+
+/**
+ * Nome da marca a partir do site: `og:site_name` se houver; senão o `<title>` até o primeiro separador
+ * ("|", "·", "•" ou traço com espaço dos dois lados). O hífen de "Auto-Peças" não separa.
+ */
+export const siteNameOf = (title?: string, ogSiteName?: string) => {
+  const og = ogSiteName && decodeEntities(ogSiteName).trim();
+  if (og) return og;
+  if (!title) return undefined;
+  const first = decodeEntities(title).replace(/\s+/g, " ").split(/\s*[|·•]\s*|\s+[-–—]\s+/).map((x) => x.trim()).find(Boolean);
+  return first || undefined;
+};
