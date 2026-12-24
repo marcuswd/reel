@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.10.62 (2026-12-23)
+## 0.10.63 (2026-12-24)
 
 - `media gen` de novo com o mesmo `--out`: a imagem era trocada, mas o `CREDITS.md` da pasta ganhava outra linha para o mesmo arquivo, com a seed e o prompt antigos ao lado dos novos. Agora a linha do arquivo é trocada, como o `media get` já faz (`withCreditLine` em `scripts/lib/credits.ts`). Teste em `scripts/lib/credits.test.ts`.
 
