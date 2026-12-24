@@ -104,13 +104,15 @@ export const stockLabel = (source: string) => STOCK_LABEL[source] ?? source;
 /**
  * Entrada do credits.json e linha do CREDITS.md. `file` é só o nome do arquivo (a pasta é a do crédito): o caminho
  * absoluto expunha a pasta da máquina (`C:\Users\...\clientes\...`) no CREDITOS.md entregue ao cliente.
- * Baixar de novo o mesmo nome troca a entrada do json em vez de repetir.
+ * Baixar de novo o mesmo nome troca a entrada (no json e a linha do md) em vez de repetir.
  */
-export const stockCredit = (list: StockCredit[], c: Omit<StockCredit, "file"> & { path: string }, type: "photo" | "video") => {
+export const stockCredit = (list: StockCredit[], c: Omit<StockCredit, "file"> & { path: string }, type: "photo" | "video", md = "") => {
   const { path, ...rest } = c;
   const entry: StockCredit = { file: baseOf(norm(path)), ...rest };
   const label = stockLabel(c.source);
   const line = `- ${entry.file}: ${type === "video" ? "Vídeo" : "Foto"} de ${c.author} no ${label} (${c.page}) · ${c.license}\n`;
-  return { list: [...list.filter((x) => x.file !== entry.file), entry], line };
+  // só a linha deste arquivo sai; o resto do md (outras linhas, títulos, linhas em branco) fica como está
+  const kept = md.replace(/\n+$/, "").split("\n").filter((l, i, a) => !l.startsWith(`- ${entry.file}: `) && !(a.length === 1 && l === ""));
+  return { list: [...list.filter((x) => x.file !== entry.file), entry], line, md: [...kept, line.trimEnd()].join("\n") + "\n" };
 };
 

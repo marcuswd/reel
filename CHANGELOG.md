@@ -2,7 +2,7 @@
 
 ## 0.10.46 (2026-12-23)
 
-- `media get`: o crédito em `credits.json` e `CREDITS.md` levava o caminho absoluto do arquivo (`C:\Users\...\clientes\...\stock\foto.jpg`), e esse `CREDITS.md` vai para o `CREDITOS.md` entregue ao cliente. Agora leva só o nome do arquivo, como o `audio:get` já fazia; baixar de novo o mesmo nome troca a entrada do `credits.json` em vez de repetir. Créditos já gravados não mudam: confira o `stock/CREDITS.md` de jobs antigos antes de entregar. Teste em `scripts/lib/credits.test.ts`.
+- `media get`: o crédito em `credits.json` e `CREDITS.md` levava o caminho absoluto do arquivo (`C:\Users\...\clientes\...\stock\foto.jpg`), e esse `CREDITS.md` vai para o `CREDITOS.md` entregue ao cliente. Agora leva só o nome do arquivo, como o `audio:get` já fazia; baixar de novo o mesmo nome troca a entrada do `credits.json` e a linha do `CREDITS.md` em vez de acumular o autor antigo. Créditos já gravados não mudam: confira o `stock/CREDITS.md` de jobs antigos antes de entregar. Teste em `scripts/lib/credits.test.ts`.
 
 ## 0.10.45 (2026-12-23)
 

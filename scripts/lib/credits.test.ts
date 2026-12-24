@@ -93,6 +93,10 @@ describe("media get: crédito do banco", () => {
     const first = stockCredit([], { ...base, path: "/x/stock/foto.jpg" }, "photo").list;
     const again = stockCredit(first, { ...base, id: "2", path: "/x/stock/foto.jpg" }, "video");
     assert.deepEqual(again.list.map((x) => x.id), ["2"]);
+    // md: a linha antiga do mesmo arquivo sai; as dos outros (e a imagem por IA) ficam
+    const md = "- outra.jpg: Foto de Bia no Pixabay (u) · CC0\n- foto.jpg: Foto de Ana no Pexels (https://pexels.com/1) · Pexels License\n- fundo.jpg: imagem gerada por IA\n";
+    const m = stockCredit([], { ...base, author: "Caio", path: "/x/stock/foto.jpg" }, "photo", md).md;
+    assert.equal(m, "- outra.jpg: Foto de Bia no Pixabay (u) · CC0\n- fundo.jpg: imagem gerada por IA\n- foto.jpg: Foto de Caio no Pexels (https://pexels.com/1) · Pexels License\n");
     assert.match(again.line, /^- foto\.jpg: Vídeo de Ana/);
   });
 });
