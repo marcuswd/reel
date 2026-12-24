@@ -37,7 +37,7 @@ import { applyFilter, measureFilter, parseLoudnorm, TARGET, withinTarget } from 
 import { buildCredits } from "./lib/credits.ts";
 import { buildPublish, creditsFile, publishFile } from "./lib/publish.ts";
 import { freeStem, lastDeliveryDay, latestMp4 } from "./lib/stem.ts";
-import { applyI18n, buildFile, extractStrings, i18nFile, langsOf, loadBrand, loadJob, loadVoice, musicFile, planOf, resolveProps, writeIndex, writeResolved } from "./lib/resolve.ts";
+import { applyI18n, buildFile, extractStrings, i18nFile, langsOf, loadBrand, matchLangs, loadJob, loadVoice, musicFile, planOf, resolveProps, writeIndex, writeResolved } from "./lib/resolve.ts";
 import { checkJob } from "./lib/check.ts";
 import { MODELOS, modelo } from "../src/template/modelos.ts";
 import { jobSchema, sceneSchema } from "../src/core/schema.ts";
@@ -50,7 +50,11 @@ const str = (k: string) => (typeof opt[k] === "string" ? (opt[k] as string) : un
 const pickLangs = (_slug: string) => {
   const job = loadJob();
   const l = str("lang");
-  return !l ? [job.lang] : l === "all" ? langsOf(job) : l.split(",");
+  if (!l) return [job.lang];
+  if (l === "all") return langsOf(job);
+  const { langs, bad } = matchLangs(l, langsOf(job));
+  if (bad.length || !langs.length) die(`idioma ${bad.length ? bad.map((b) => `"${b}"`).join(", ") : "vazio"} não está no job; idiomas: ${langsOf(job).join(", ")} (para um novo: pnpm video translate <pasta> --to <idioma>)`);
+  return langs;
 };
 const pickFormats = (_slug: string): FormatKey[] => {
   const job = loadJob();

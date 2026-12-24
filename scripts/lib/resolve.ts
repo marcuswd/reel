@@ -25,6 +25,20 @@ export const loadBrand = (w: Workspace = ws()): Brand => {
 };
 
 export const langsOf = (job: Job) => job.langs?.length ? job.langs : [job.lang];
+/**
+ * `--lang pt-br,en` -> idiomas do job, na grafia do job (`pt-br` casa com `pt-BR`), sem repetir.
+ * Idioma que o job não tem volta em `bad`, para o comando recusar antes de empacotar.
+ */
+export const matchLangs = (spec: string, langs: string[]): { langs: string[]; bad: string[] } => {
+  const out: string[] = [];
+  const bad: string[] = [];
+  for (const raw of spec.split(",").map((s) => s.trim()).filter(Boolean)) {
+    const l = langs.find((x) => langId(x) === langId(raw));
+    if (!l) bad.push(raw);
+    else if (!out.includes(l)) out.push(l);
+  }
+  return { langs: out, bad };
+};
 
 // ── i18n ──
 /** Campos de texto traduzíveis; ids, caminhos de mídia e opções ficam iguais. */

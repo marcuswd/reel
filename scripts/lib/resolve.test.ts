@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { job as jobOf } from "../../src/core/testing.ts";
-import { applyI18n, extractStrings, sceneIdOf } from "./resolve.ts";
+import { applyI18n, extractStrings, matchLangs, sceneIdOf } from "./resolve.ts";
 import { useWorkspace } from "./workspace.ts";
 
 /** Aplica um dicionário de tradução num job dentro de uma pasta temporária. */
@@ -52,4 +52,11 @@ describe("i18n", () => {
     assert.deepEqual(missing, ["a.text"]);
     assert.equal(en.lang, "en");
   });
+});
+
+test("--lang: casa com os idiomas do job sem caixa (pt-br = pt-BR) e devolve os que o job não tem", () => {
+  assert.deepEqual(matchLangs("pt-br", ["pt-BR", "en"]), { langs: ["pt-BR"], bad: [] });
+  assert.deepEqual(matchLangs(" EN , pt-BR,en", ["pt-BR", "en"]), { langs: ["en", "pt-BR"], bad: [] });
+  assert.deepEqual(matchLangs("fr,en", ["pt-BR", "en"]), { langs: ["en"], bad: ["fr"] });
+  assert.deepEqual(matchLangs("", ["pt-BR"]), { langs: [], bad: [] });
 });
