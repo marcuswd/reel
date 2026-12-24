@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { job as jobOf } from "../../src/core/testing.ts";
-import { buildCredits, musicCredited, musicTrack, recipeCredits } from "./credits.ts";
+import { buildCredits, musicCredited, musicTrack, recipeCredits, stockCredit } from "./credits.ts";
 
 const read = (files: Record<string, string>) => (rel: string) => files[rel.replace(/^\.\//, "")] ?? null;
 const withMusic = (music: Record<string, unknown>) => jobOf({ music: { mode: "file", ...music } as never });
@@ -79,3 +79,21 @@ describe("créditos", () => {
     assert.ok(!noVoice.includes("pm_alex") && noVoice.includes("Inter"));
   });
 });
+
+describe("media get: crédito do banco", () => {
+  const base = { source: "pexels", id: "1", author: "Ana", page: "https://pexels.com/1", license: "Pexels License", date: "2026-12-23" };
+  test("só o nome do arquivo, nunca o caminho da máquina (ia parar no CREDITOS.md do cliente)", () => {
+    for (const path of ["C:\\Users\\marcu\\clientes\\acme\\videos\\promo\\stock\\foto.jpg", "/home/x/clientes/acme/videos/promo/stock/foto.jpg"]) {
+      const c = stockCredit([], { ...base, path }, "photo");
+      assert.equal(c.list[0].file, "foto.jpg");
+      assert.equal(c.line, "- foto.jpg: Foto de Ana no Pexels (https://pexels.com/1) · Pexels License\n");
+    }
+  });
+  test("baixar de novo o mesmo nome troca a entrada do json", () => {
+    const first = stockCredit([], { ...base, path: "/x/stock/foto.jpg" }, "photo").list;
+    const again = stockCredit(first, { ...base, id: "2", path: "/x/stock/foto.jpg" }, "video");
+    assert.deepEqual(again.list.map((x) => x.id), ["2"]);
+    assert.match(again.line, /^- foto\.jpg: Vídeo de Ana/);
+  });
+});
+

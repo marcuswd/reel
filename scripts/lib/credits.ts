@@ -96,3 +96,21 @@ export const buildCredits = (job: Job, read: ReadText, slug?: string): string | 
   }
   return parts.length ? parts.join("\n\n") : null;
 };
+
+/** Crédito de um arquivo baixado do banco (`media get`), gravado ao lado dele. */
+export type StockCredit = { file: string; source: string; id: string; author: string; authorUrl?: string; page: string; license: string; date: string };
+const STOCK_LABEL: Record<string, string> = { pixabay: "Pixabay", unsplash: "Unsplash", pexels: "Pexels", openverse: "Openverse" };
+export const stockLabel = (source: string) => STOCK_LABEL[source] ?? source;
+/**
+ * Entrada do credits.json e linha do CREDITS.md. `file` é só o nome do arquivo (a pasta é a do crédito): o caminho
+ * absoluto expunha a pasta da máquina (`C:\Users\...\clientes\...`) no CREDITOS.md entregue ao cliente.
+ * Baixar de novo o mesmo nome troca a entrada do json em vez de repetir.
+ */
+export const stockCredit = (list: StockCredit[], c: Omit<StockCredit, "file"> & { path: string }, type: "photo" | "video") => {
+  const { path, ...rest } = c;
+  const entry: StockCredit = { file: baseOf(norm(path)), ...rest };
+  const label = stockLabel(c.source);
+  const line = `- ${entry.file}: ${type === "video" ? "Vídeo" : "Foto"} de ${c.author} no ${label} (${c.page}) · ${c.license}\n`;
+  return { list: [...list.filter((x) => x.file !== entry.file), entry], line };
+};
+
