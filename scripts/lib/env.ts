@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path, { dirname, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
+import { FORMATS, type FormatKey } from "../../src/core/schema.ts";
 
 export const ROOT = resolve(import.meta.dirname, "..", "..");
 export const p = (...parts: string[]) => resolve(ROOT, ...parts);
@@ -115,6 +116,20 @@ export const browserExecutable = (): string | null => {
 export const today = () => new Date().toLocaleDateString("sv-SE");
 export const langId = (l: string) => l.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 export const fmtId = (f: string) => f.replace(":", "x");
+/**
+ * `--format 9:16,16:9` (aceita `9x16`, como no nome dos arquivos) -> formatos válidos, sem repetir.
+ * Formato desconhecido volta em `bad`, para o comando recusar antes de gravar qualquer coisa.
+ */
+export const parseFormats = (spec: string): { formats: FormatKey[]; bad: string[] } => {
+  const formats: FormatKey[] = [];
+  const bad: string[] = [];
+  for (const raw of spec.split(",").map((s) => s.trim()).filter(Boolean)) {
+    const f = raw.toLowerCase().replace("x", ":");
+    if (!Object.hasOwn(FORMATS, f)) bad.push(raw);
+    else if (!formats.includes(f as FormatKey)) formats.push(f as FormatKey);
+  }
+  return { formats, bad };
+};
 
 export const log = (...a: unknown[]) => console.log("›", ...a);
 export const die = (msg: string): never => {

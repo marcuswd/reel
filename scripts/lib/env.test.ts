@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fmtId, langId, parseArgs, parseEnv } from "./env.ts";
+import { fmtId, langId, parseArgs, parseEnv, parseFormats } from "./env.ts";
 
 test("argumentos: posicionais, --chave valor, --chave=valor e --flag", () => {
   assert.deepEqual(parseArgs(["render", "C:\\clientes\\x\\job", "--format", "all", "--draft", "--lang=en", "--dest=C:\\out=1"]), {
@@ -26,4 +26,12 @@ test(".env: espaços no fim e aspas saem do valor (antes \"abc   \" e 'abc\"  ')
 });
 test(".env: chave repetida vale a primeira não vazia (como antes)", () => {
   assert.deepEqual(parseEnv("K=novo\nK=velho\nV=\nV=x\nW=\nW="), { K: "novo", V: "x", W: "" });
+});
+
+test("--format: aceita 9x16 como 9:16, tira repetidos e devolve os desconhecidos", () => {
+  assert.deepEqual(parseFormats("9:16,16:9"), { formats: ["9:16", "16:9"], bad: [] });
+  assert.deepEqual(parseFormats(" 9x16 , 4X5,9:16"), { formats: ["9:16", "4:5"], bad: [] });
+  assert.deepEqual(parseFormats("9x16,21:9,vertical"), { formats: ["9:16"], bad: ["21:9", "vertical"] });
+  assert.deepEqual(parseFormats(""), { formats: [], bad: [] });
+  assert.deepEqual(parseFormats("constructor,__proto__"), { formats: [], bad: ["constructor", "__proto__"] });
 });
