@@ -27,7 +27,7 @@ import { musicBrief, speechSeconds } from "../src/core/timeline.ts";
 import { kineticPopStillFrames, kineticWordFrames, parseMarks } from "../src/core/kinetic.ts";
 import { toSrt, toVtt } from "../src/core/srt.ts";
 import { parseFont } from "../src/core/text3d.ts";
-import { browserExecutable, die, fmtId, has, hash, langId, log, p, parseArgs, python, readJson, run, spawnPlan, today, userPath, writeJson } from "./lib/env.ts";
+import { browserExecutable, die, fmtId, has, hash, langId, log, p, parseArgs, parseFormats, python, readJson, run, spawnPlan, today, userPath, writeJson } from "./lib/env.ts";
 import { sheetArgs } from "./lib/sheet.ts";
 import { exampleScenes, isSkeleton, parseRoteiro, planFromRoteiro } from "./lib/darkplan.ts";
 import { applyAssigns, findScene, retime } from "./lib/scene-edit.ts";
@@ -55,7 +55,13 @@ const pickLangs = (_slug: string) => {
 const pickFormats = (_slug: string): FormatKey[] => {
   const job = loadJob();
   const f = str("format");
-  return !f ? [job.formats[0]] : f === "all" ? job.formats : (f.split(",") as FormatKey[]);
+  return !f ? [job.formats[0]] : f === "all" ? job.formats : formatsOf(f);
+};
+/** `--format` lido e conferido: formato desconhecido para o comando com a lista dos válidos. */
+const formatsOf = (spec: string): FormatKey[] => {
+  const { formats, bad } = parseFormats(spec);
+  if (bad.length || !formats.length) die(`formato ${bad.length ? bad.map((b) => `"${b}"`).join(", ") : "vazio"} não existe; use ${Object.keys(FORMATS).join(", ")} (separados por vírgula)`);
+  return formats;
 };
 
 // ── trilha gerada ──
@@ -407,7 +413,7 @@ const main = async () => {
         else brand = brandOpt;
       }
       const ref = str("modelo") ? (modelo(str("modelo")!) ?? die(`modelo "${str("modelo")}" não existe. Modelos: ${MODELOS.map((m) => m.id).join(", ")} (pnpm video modelos)`)) : undefined;
-      const formats = (str("format") ?? ref?.formatos.join(",") ?? "16:9").split(",");
+      const formats = formatsOf(str("format") ?? ref?.formatos.join(",") ?? "16:9");
       const baseJob = {
         $schema: relative(dir, p("schemas", "job.schema.json")).replace(/\\/g, "/"),
         slug,

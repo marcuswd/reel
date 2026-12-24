@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, test } from "node:test";
@@ -226,5 +226,20 @@ describe("dark-plan: horário no título e URL com vírgula", () => {
     assert.deepEqual(splitRefs(`${u},https://b.com/z`), [u, "https://b.com/z"]);
     assert.deepEqual(splitRefs(`F1,f2; F3 ${u}, F4`), ["F1", "f2", "F3", u, "F4"]);
     assert.deepEqual(splitRefs("https://a.com/F1,F2x"), ["https://a.com/F1,F2x"], "F2x não é referência");
+  });
+});
+
+describe("video new --format (pasta temporária)", () => {
+  const root = mkdtempSync(join(tmpdir(), "reel new "));
+  after(() => rmSync(root, { recursive: true, force: true }));
+  const cli = (args: string[]) => spawnSync(process.execPath, ["--import", "tsx", p("scripts", "video.ts"), ...args], { cwd: p(), encoding: "utf8" });
+  test("formato inválido recusa sem gravar job.json (antes gravava e o comando certo dava 'já existe'); 9x16 vale", () => {
+    const dir = join(root, "promo");
+    const bad = cli(["new", dir, "--recipe", "dark/noir-frio", "--format", "9:16,21:9", "--no-fonts"]);
+    assert.notEqual(bad.status, 0);
+    assert.match(bad.stderr + bad.stdout, /formato "21:9" não existe/);
+    assert.ok(!existsSync(join(dir, "job.json")));
+    assert.equal(cli(["new", dir, "--recipe", "dark/noir-frio", "--format", "9x16", "--no-fonts"]).status, 0);
+    assert.deepEqual(JSON.parse(readFileSync(join(dir, "job.json"), "utf8")).formats, ["9:16"]);
   });
 });

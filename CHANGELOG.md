@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.56 (2026-12-23)
+
+- `video new --format` com formato inválido (`9x16`, `21:9`) gravava o `job.json` e só depois falhava na validação; repetir com o formato certo dava "job.json já existe". Agora recusa antes de gravar e lista os formatos válidos. `--format` também aceita `9x16` como `9:16` (como no nome dos arquivos), no `new` e nos comandos que escolhem formato (`render`, `stills`). Função `parseFormats` em `scripts/lib/env.ts`, testes em `scripts/lib/env.test.ts` e `scripts/lib/darkplan.test.ts`.
+
 ## 0.10.55 (2026-12-23)
 
 - `video qc` sem `--file`: revisava todos os mp4 da última pasta de data, inclusive a versão com defeito que um render seguinte no mesmo dia já tinha substituído (`x.mp4` ao lado de `x-v2.mp4`), e saía com erro por causa dela. Agora revisa só o mais novo de cada formato e idioma, como o `--dest` já fazia.
