@@ -9,11 +9,11 @@
 // Openverse não precisa de chave (fotos CC0/CC-BY). Licenças aceitas: Pixabay, Unsplash, Pexels, CC0, CC-BY.
 // O `get` registra autor, link e licença em credits.json e CREDITS.md na pasta de destino
 // (o render copia os créditos junto com o vídeo). No Unsplash, o `get` dispara o endpoint oficial de download.
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { die, has, log, p, parseArgs, readJson, run, userPath, writeJson } from "./lib/env.ts";
 import { sheetArgs } from "./lib/sheet.ts";
-import { stockCredit, stockLabel, type StockCredit } from "./lib/credits.ts";
+import { stockCredit, stockLabel, withCreditLine, type StockCredit } from "./lib/credits.ts";
 import { buildPrompt, genImage, genRequest, variantNames, type GenBrand } from "./lib/gen.ts";
 import { querySlug, searchQuery } from "./lib/media-query.ts";
 
@@ -237,7 +237,10 @@ const gen = async () => {
     const body = await r.json().catch(() => ({}));
     if (!r.ok) die(`Cloudflare ${r.status}: ${(body as { errors?: { message: string }[] }).errors?.map((e) => e.message).join("; ") ?? ""}`);
     writeFileSync(f, genImage(body));
-    appendFileSync(join(dirname(f), "CREDITS.md"), `- ${f.split(/[\\/]/).pop()}: imagem gerada por IA (FLUX.1 schnell, Apache 2.0, Cloudflare Workers AI), seed ${base + i}: "${prompt}"\n`);
+    // gerar de novo o mesmo nome troca a linha (antes ficavam duas, uma com seed e prompt antigos)
+    const name = f.split(/[\\/]/).pop()!;
+    const cm = join(dirname(f), "CREDITS.md");
+    writeFileSync(cm, withCreditLine(existsSync(cm) ? readFileSync(cm, "utf8") : "", name, `- ${name}: imagem gerada por IA (FLUX.1 schnell, Apache 2.0, Cloudflare Workers AI), seed ${base + i}: "${prompt}"\n`));
     log(`ok → ${f}`);
   }
   if (n > 1 && has("ffmpeg")) {

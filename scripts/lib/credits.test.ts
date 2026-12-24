@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { job as jobOf } from "../../src/core/testing.ts";
-import { buildCredits, musicCredited, musicTrack, recipeCredits, stockCredit } from "./credits.ts";
+import { buildCredits, musicCredited, musicTrack, recipeCredits, stockCredit, withCreditLine } from "./credits.ts";
 
 const read = (files: Record<string, string>) => (rel: string) => files[rel.replace(/^\.\//, "")] ?? null;
 const withMusic = (music: Record<string, unknown>) => jobOf({ music: { mode: "file", ...music } as never });
@@ -101,3 +101,12 @@ describe("media get: crédito do banco", () => {
   });
 });
 
+test("media gen de novo com o mesmo --out: troca a linha do CREDITS.md (antes ficavam duas, uma com seed antiga)", () => {
+  const l1 = '- fundo.jpg: imagem gerada por IA (FLUX.1 schnell), seed 1: "mar"\n';
+  const l2 = '- fundo.jpg: imagem gerada por IA (FLUX.1 schnell), seed 2: "mar à noite"\n';
+  const outra = "- fundo-2.jpg: imagem gerada por IA, seed 3\n";
+  let md = withCreditLine("", "fundo.jpg", l1);
+  md = withCreditLine(md + outra, "fundo.jpg", l2);
+  assert.equal(md, outra + l2);
+  assert.equal(withCreditLine("# Créditos\n\n- b.jpg: y\n", "a.jpg", "- a.jpg: x\n"), "# Créditos\n\n- b.jpg: y\n- a.jpg: x\n");
+});
