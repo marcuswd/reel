@@ -3,6 +3,7 @@ import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } fr
 import { CAPTION_PLATE, inkOn } from "./color";
 import { fontStack, hexA, useBrand, useLayout, useVideo } from "./context";
 import type { CaptionItem } from "./schema";
+import { endsSentence } from "./timeline";
 
 /**
  * Legendas queimadas. As palavras vêm com tempo (locução TTS ou transcrição Whisper)
@@ -87,7 +88,7 @@ export const paginate = (caps: CaptionItem[], maxMs: number, maxChars: number): 
     const w = c.text.trim();
     if (!w) continue;
     const prev = cur?.words[cur.words.length - 1];
-    const brk = !cur || c.startMs - cur.endMs > 350 || c.endMs - cur.startMs > maxMs || chars + w.length + 1 > maxChars || (prev && /[.!?]$/.test(prev.text.trim()));
+    const brk = !cur || c.startMs - cur.endMs > 350 || c.endMs - cur.startMs > maxMs || chars + w.length + 1 > maxChars || (prev && endsSentence(prev.text));
     if (brk) {
       cur = { startMs: c.startMs, endMs: c.endMs, words: [] };
       pages.push(cur);
@@ -101,7 +102,7 @@ export const paginate = (caps: CaptionItem[], maxMs: number, maxChars: number): 
   for (let i = pages.length - 1; i > 0; i--) {
     const [a, b] = [pages[i - 1], pages[i]];
     const text = (p: Page) => p.words.map((w) => w.text.trim()).join(" ");
-    const sameSentence = !/[.!?]$/.test(text(a)) && b.startMs - a.endMs <= 350;
+    const sameSentence = !endsSentence(text(a)) && b.startMs - a.endMs <= 350;
     if (b.words.length === 1 && sameSentence && text(a).length + text(b).length + 1 <= maxChars + 8) {
       a.words.push({ ...b.words[0], text: ` ${b.words[0].text.trim()}` });
       a.endMs = b.endMs;

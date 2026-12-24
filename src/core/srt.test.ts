@@ -33,4 +33,7 @@ describe("srt", () => {
     assert.equal(toVtt(ws), "WEBVTT\n\n00:00:00.000 --> 00:00:01.050\nP&amp;D &lt;3 --&gt;\n");
     assert.match(toSrt(ws), /\nP&D <3 -->\n$/);
   });
+  test("fim de frase com aspas de fecho separa a deixa", () => {
+    assert.match(toSrt(words('Ele disse: "não." Depois saiu', 0)), /\nEle disse: "não\."\n\n2\n[^\n]+\nDepois saiu\n$/);
+  });
 });

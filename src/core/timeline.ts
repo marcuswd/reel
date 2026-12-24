@@ -105,6 +105,8 @@ export const pickSfxFiles = (sfx: SfxEvent[], job: { slug: string; sfx: { pack: 
 };
 
 // ── Texto ──
+/** Fim de frase: ".", "!", "?" ou "…", mesmo seguido de aspas ou parêntese de fecho ("não." ou (fim!)). */
+export const endsSentence = (s: string) => /[.!?…]["'”’»)\]]*$/.test(s.trim());
 export const stripMarks = (s: string) => s.replace(/[[\]]/g, "");
 export const countWords = (...texts: (string | undefined)[]) =>
   texts.filter(Boolean).join(" ").replace(/[[\]]/g, "").split(/\s+/).filter(Boolean).length;
