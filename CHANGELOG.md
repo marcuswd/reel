@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.58 (2026-12-23)
+
+- `--lang` com idioma que o job não tem (`--lang fr`) ou em outra caixa (`--lang pt-br` num job `pt-BR`) passava adiante e quebrava depois do empacotamento com erro de JavaScript (`ENOENT ... _build/fr.json`, `Cannot read properties of undefined`). Agora `pt-br` casa com `pt-BR`, e idioma fora do job para na hora com a lista dos idiomas e a dica do `translate`. Vale para `render`, `stills`, `voice`, `build`, `plan` e os outros que aceitam `--lang`. Função `matchLangs` em `scripts/lib/resolve.ts`, teste em `scripts/lib/resolve.test.ts`.
+
 ## 0.10.57 (2026-12-23)
 
 - `brand font`: regravava a fonte só com família, arquivos e contorno, e apagava `scale` e `uppercase` da marca. Rodar o comando à mão (o que o `video new` sugere quando a fonte não baixa, ou para trocar o peso) mudava o tamanho do título e tirava a caixa alta sem aviso. Agora mantém os outros campos; o contorno antigo sai quando o novo pacote não tem um. Trocando de família com `scale` diferente de 1, avisa para conferir no still. Função `fontEntry` em `scripts/lib/fonts.ts`, teste em `scripts/lib/fonts.test.ts`.
