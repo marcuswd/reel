@@ -55,12 +55,16 @@ export const fileOf = (rel: string, w: Workspace = ws()) => {
 
 const looksLikePath = (s: string) => !/^(https?:|data:|blob:)/.test(s) && (/\.[a-z0-9]{2,5}$/i.test(s) || s.includes("/"));
 
-/** Troca cada string que é um arquivo (ou pasta) existente em `base` por `prefix + caminho`. */
+/**
+ * Troca cada string que é um arquivo (ou pasta) existente em `base` por `prefix + caminho`.
+ * Não pula o que já começa com o prefixo: num job chamado `video`, `video/a.mp4` é a pasta de material
+ * `video/` e precisa virar `video/video/a.mp4`.
+ */
 export const relocate = <T>(x: T, base: string, prefix: string): T => {
   const walk = (v: unknown): unknown => {
     if (typeof v === "string") {
       const clean = v.replace(/^\.\//, "").replace(/\\/g, "/");
-      return looksLikePath(clean) && !clean.startsWith(prefix) && existsSync(join(base, clean)) ? prefix + clean : v;
+      return looksLikePath(clean) && existsSync(join(base, clean)) ? prefix + clean : v;
     }
     if (Array.isArray(v)) return v.map(walk);
     if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === "$schema" ? x : walk(x)]));

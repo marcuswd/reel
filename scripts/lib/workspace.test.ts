@@ -52,6 +52,17 @@ describe("pasta do job", () => {
     assert.equal(brand.fonts.heading.outlines, "_brand/fonts/f-700.woff");
     assert.equal(brand.fonts.heading.files[700], "_brand/fonts/f-700.woff2");
   });
+  test("job com o nome de uma pasta de material (video/) ainda ganha o prefixo", () => {
+    const dir = join(root, "video");
+    put(join(dir, "video", "a.mp4"));
+    put(join(dir, "img", "b.jpg"));
+    put(join(dir, "job.json"), JSON.stringify({ slug: "video", brand: "brand.json" }));
+    put(join(dir, "brand.json"), "{}");
+    const r = relocate({ m: "video/a.mp4", i: "img/b.jpg", x: "video/nao-existe.mp4" }, dir, "video/");
+    assert.deepEqual(r, { m: "video/video/a.mp4", i: "video/img/b.jpg", x: "video/nao-existe.mp4" });
+    const w = openWorkspace(dir);
+    assert.equal(fileOf(r.m, w), join(dir, "video", "a.mp4"));
+  });
   test("fileOf traduz de volta para o disco", () => {
     const w = openWorkspace(promo);
     assert.equal(fileOf("promo/voice/pt-br/a.mp3", w), join(promo, "voice", "pt-br", "a.mp3"));
