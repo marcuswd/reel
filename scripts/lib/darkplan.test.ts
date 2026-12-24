@@ -203,3 +203,20 @@ describe("dark-plan: título // texto", () => {
   });
 });
 
+
+describe("dark-plan: horário no título e URL com vírgula", () => {
+  const T = "| id | cena | fala | tela | fonte |\n|-|-|-|-|-|\n";
+  test("o \":\" de 10:30 não separa o título da lista", () => {
+    const plan = planFromRoteiro(parseRoteiro(`${T}| a | list | x | Às 10:30: Abertura; Almoço | |\n| b | list | x | Quem:Peixes; Águas | |`));
+    assert.deepEqual(plan.errors, []);
+    const [a, b] = plan.scenes as unknown as { title: string; items: string[] }[];
+    assert.deepEqual([a.title, a.items], ["Às 10:30", ["Abertura", "Almoço"]]);
+    assert.deepEqual([b.title, b.items], ["Quem", ["Peixes", "Águas"]], "sem espaço depois do \":\" ainda separa");
+  });
+  test("URL com vírgula na coluna fonte fica inteira; referências seguem separadas", () => {
+    const url = "https://www.ibge.gov.br/cidades/rio,sp/panorama";
+    const plan = planFromRoteiro(parseRoteiro(`${T}| a | statement | x | y | ${url}, F1;F2 |\n\n- F1: a https://a.com/1\n- F2: b https://b.com/2`));
+    assert.deepEqual(plan.errors, []);
+    assert.deepEqual(plan.sources, [url, "https://a.com/1", "https://b.com/2"]);
+  });
+});

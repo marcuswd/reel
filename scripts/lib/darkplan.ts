@@ -102,8 +102,10 @@ export const titleText = (tela: string) => {
   const text = rest.join("//").trim();
   return { title: title.trim(), text: text || undefined };
 };
+/** "Título: a; b; c". Separa no primeiro ":" seguido de espaço (o de "10:30" não conta); sem ele, no primeiro ":". */
 const splitTitle = (tela: string) => {
-  const k = tela.indexOf(":");
+  const sp = tela.search(/:(?=\s|$)/);
+  const k = sp >= 0 ? sp : tela.indexOf(":");
   return k < 0 ? null : { title: tela.slice(0, k).trim(), items: tela.slice(k + 1).split(";").map((s) => s.trim()).filter(Boolean) };
 };
 
@@ -144,7 +146,8 @@ export const planFromRoteiro = (r: Roteiro): Plan => {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(row.id)) { err("id vazio ou inválido (use a-z, 0-9 e hífen)"); continue; }
     if (ids.has(row.id)) { err("id repetido"); continue; }
     ids.add(row.id);
-    for (const ref of row.fonte.split(/[,;\s]+/).filter(Boolean)) {
+    // URL inteira (pode ter vírgula: ".../Washington,_D.C."); o resto separa em vírgula, ponto e vírgula ou espaço
+    for (const ref of row.fonte.match(/https?:\/\/\S+|[^,;\s]+/g) ?? []) {
       const url = URL_RE.test(ref) ? findUrl(ref) : r.sources[ref.toUpperCase()];
       if (!url) err(`fonte ${ref} não está em "Fontes dos fatos"`);
       else if (!sources.includes(url)) sources.push(url);
