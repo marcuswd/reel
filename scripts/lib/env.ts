@@ -12,14 +12,23 @@ export const p = (...parts: string[]) => resolve(ROOT, ...parts);
  */
 export const userPath = (x: string) => resolve(process.env.INIT_CWD ?? process.cwd(), x);
 
-/** Carrega o .env sem imprimir valores. */
+/** Linhas `CHAVE=valor` de um .env: sem os espaços das pontas e sem as aspas que envolvem o valor inteiro. */
+export const parseEnv = (text: string): Record<string, string> => {
+  const out: Record<string, string> = {};
+  for (const line of text.split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=(.*)$/);
+    if (!m) continue;
+    const v = m[2].trim();
+    out[m[1]] = /^(["']).*\1$/.test(v) && v.length >= 2 ? v.slice(1, -1) : v;
+  }
+  return out;
+};
+
+/** Carrega o .env sem imprimir valores (o que já está no ambiente manda). */
 export const loadEnv = () => {
   const f = p(".env");
   if (!existsSync(f)) return;
-  for (const line of readFileSync(f, "utf8").split(/\r?\n/)) {
-    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
-    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^["']|["']$/g, "");
-  }
+  for (const [k, v] of Object.entries(parseEnv(readFileSync(f, "utf8")))) if (!process.env[k]) process.env[k] = v;
 };
 loadEnv();
 

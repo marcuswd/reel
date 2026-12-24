@@ -11,11 +11,13 @@ import { dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-// .env simples, sem dependência
+// .env simples, sem dependência (mesma regra do parseEnv de scripts/lib/env.ts: pontas sem espaço, aspas do valor inteiro saem)
 if (existsSync(".env")) {
   for (const line of readFileSync(".env", "utf8").split(/\r?\n/)) {
-    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
-    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^["']|["']$/g, "");
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=(.*)$/);
+    if (!m || process.env[m[1]]) continue;
+    const v = m[2].trim();
+    process.env[m[1]] = /^(["']).*\1$/.test(v) && v.length >= 2 ? v.slice(1, -1) : v;
   }
 }
 const { FREESOUND_TOKEN, JAMENDO_CLIENT_ID } = process.env;

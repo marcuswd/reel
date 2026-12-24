@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fmtId, langId, parseArgs } from "./env.ts";
+import { fmtId, langId, parseArgs, parseEnv } from "./env.ts";
 
 test("argumentos: posicionais, --chave valor, --chave=valor e --flag", () => {
   assert.deepEqual(parseArgs(["render", "C:\\clientes\\x\\job", "--format", "all", "--draft", "--lang=en", "--dest=C:\\out=1"]), {
@@ -18,4 +18,9 @@ test("argumentos: posicionais, --chave valor, --chave=valor e --flag", () => {
 test("ids de idioma e formato para nomes de arquivo", () => {
   assert.equal(langId("pt-BR"), "pt-br");
   assert.equal(fmtId("9:16"), "9x16");
+});
+
+test(".env: espaços no fim e aspas saem do valor (antes \"abc   \" e 'abc\"  ')", () => {
+  const env = parseEnv('\uFEFFA=abc   \r\nB="abc"  \n  C = \'x y\' \nD=\nE="a=b"\n# F=comentario\nG="sem fim\nH=a"b"\nminuscula=1');
+  assert.deepEqual(env, { A: "abc", B: "abc", C: "x y", D: "", E: "a=b", G: '"sem fim', H: 'a"b"' });
 });
