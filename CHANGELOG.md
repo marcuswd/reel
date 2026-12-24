@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.57 (2026-12-23)
+
+- `brand font`: regravava a fonte só com família, arquivos e contorno, e apagava `scale` e `uppercase` da marca. Rodar o comando à mão (o que o `video new` sugere quando a fonte não baixa, ou para trocar o peso) mudava o tamanho do título e tirava a caixa alta sem aviso. Agora mantém os outros campos; o contorno antigo sai quando o novo pacote não tem um. Trocando de família com `scale` diferente de 1, avisa para conferir no still. Função `fontEntry` em `scripts/lib/fonts.ts`, teste em `scripts/lib/fonts.test.ts`.
+
 ## 0.10.56 (2026-12-23)
 
 - `video new --format` com formato inválido (`9x16`, `21:9`) gravava o `job.json` e só depois falhava na validação; repetir com o formato certo dava "job.json já existe". Agora recusa antes de gravar e lista os formatos válidos. `--format` também aceita `9x16` como `9:16` (como no nome dos arquivos), no `new` e nos comandos que escolhem formato (`render`, `stills`). Função `parseFormats` em `scripts/lib/env.ts`, testes em `scripts/lib/env.test.ts` e `scripts/lib/darkplan.test.ts`.

@@ -7,3 +7,12 @@ export const outlinesFile = (id: string, role: string, weights: string[], exists
   const name = `${id}-latin-${w}-normal.woff`;
   return w && exists(name) ? name : undefined;
 };
+
+/**
+ * Entrada da fonte depois do `brand font`: troca família, arquivos e contorno e mantém o resto (`scale`,
+ * `uppercase` e o que mais a marca tiver). Sem contorno novo, o antigo sai (era de outra família ou peso).
+ */
+export const fontEntry = (prev: Record<string, unknown> | undefined, family: string, files: Record<string, string>, outlines?: string) => {
+  const { outlines: _old, ...rest } = prev ?? {};
+  return { ...rest, family, files, ...(outlines && { outlines }) };
+};

@@ -11,7 +11,7 @@ import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import { brandSchema } from "../src/core/schema.ts";
 import { fetchRetry, HttpError, isTransient } from "./lib/http.ts";
 import { die, log, p, parseArgs, readJson, run, untarPlan, userPath, writeJson } from "./lib/env.ts";
-import { outlinesFile } from "./lib/fonts.ts";
+import { fontEntry, outlinesFile } from "./lib/fonts.ts";
 import { brandIdentity } from "./lib/brand-name.ts";
 
 const { pos, opt } = parseArgs(process.argv.slice(2));
@@ -174,6 +174,7 @@ const cmdFont = async () => {
   const family = pos[3] ?? die('família, ex.: "Montserrat"');
   const weights = (pos[4] ?? (role === "heading" ? "700,800,900" : "400,500,700")).split(",");
   const brand = readJson<Record<string, any>>(f);
+  const prevFamily = brand.fonts?.[role]?.family as string | undefined;
   const pkg = `@fontsource/${family.toLowerCase().replace(/\s+/g, "-")}`;
   const tmp = mkdtempSync(join(tmpdir(), "font-"));
   log(`baixando ${pkg} do npm…`);
@@ -196,7 +197,10 @@ const cmdFont = async () => {
   // título 3D: o contorno sai do .woff (o opentype.js não lê woff2) do peso mais forte do heading
   const out = outlinesFile(id, role, Object.keys(map), (n) => existsSync(join(files, n)));
   if (out) copyFileSync(join(files, out), join(dir, out));
-  brand.fonts[role] = { family, files: map, ...(out && { outlines: `fonts/${out}` }) };
+  brand.fonts[role] = fontEntry(brand.fonts[role], family, map, out ? `fonts/${out}` : undefined);
+  const prev = brand.fonts[role] as { scale?: number };
+  if (prevFamily && prevFamily !== family && prev.scale !== undefined && prev.scale !== 1)
+    log(`aviso: ${role} trocou de ${prevFamily} para ${family} e manteve scale ${prev.scale}; confira no still (fonte condensada pede ~1.3, as outras 1)`);
   writeJson(f, brand);
   log(`${role}: ${family} ${Object.keys(map).join(", ")} → ${dir}`);
 };
