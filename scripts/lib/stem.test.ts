@@ -46,5 +46,10 @@ describe("video qc: qual entrega revisar", () => {
     put(join(day, "job-16x9-pt-br.srt"));
     assert.deepEqual(latestMp4(day).map((f) => basename(f)).sort(), ["job-16x9-pt-br-v2.mp4", "job-9x16-pt-br.mp4"]);
     assert.deepEqual(latestMp4(day, (x) => x.startsWith("job-9x16")).map((f) => basename(f)), ["job-9x16-pt-br.mp4"]);
+    // o freeStem reusa o menor nome livre: apagado o x.*, o render seguinte sai x.mp4, mais novo que o x-v2.mp4
+    const re = join(root, "2026-12-25");
+    put(join(re, "job-1x1-en.mp4"), 10);
+    put(join(re, "job-1x1-en-v2.mp4"), 500);
+    assert.deepEqual(latestMp4(re).map((f) => basename(f)), ["job-1x1-en.mp4"]);
   });
 });
