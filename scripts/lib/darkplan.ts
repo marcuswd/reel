@@ -102,10 +102,18 @@ export const titleText = (tela: string) => {
   const text = rest.join("//").trim();
   return { title: title.trim(), text: text || undefined };
 };
+/** "Título: a; b; c". Separa no primeiro ":" seguido de espaço (o de "10:30" não conta); sem ele, no primeiro ":". */
 const splitTitle = (tela: string) => {
-  const k = tela.indexOf(":");
+  const sp = tela.search(/:(?=\s|$)/);
+  const k = sp >= 0 ? sp : tela.indexOf(":");
   return k < 0 ? null : { title: tela.slice(0, k).trim(), items: tela.slice(k + 1).split(";").map((s) => s.trim()).filter(Boolean) };
 };
+
+/**
+ * Referências da coluna `fonte`: separa em espaço, em ";" e na vírgula seguida de espaço, de outra referência (F2)
+ * ou de outra URL. Vírgula dentro de URL (".../rio,sp/panorama") não separa.
+ */
+export const splitRefs = (fonte: string) => fonte.split(/\s+|;|,(?=\s|$|F\d+(?![^,;\s])|https?:\/\/)/i).filter(Boolean);
 
 /** "R$ 1,5 mi = rótulo" -> item de stats; erro em texto se não der para ler o número sem ambiguidade. */
 export const parseStat = (part: string): { value: number; prefix?: string; suffix?: string; decimals?: number; label: string } | string => {
@@ -144,7 +152,7 @@ export const planFromRoteiro = (r: Roteiro): Plan => {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(row.id)) { err("id vazio ou inválido (use a-z, 0-9 e hífen)"); continue; }
     if (ids.has(row.id)) { err("id repetido"); continue; }
     ids.add(row.id);
-    for (const ref of row.fonte.split(/[,;\s]+/).filter(Boolean)) {
+    for (const ref of splitRefs(row.fonte)) {
       const url = URL_RE.test(ref) ? findUrl(ref) : r.sources[ref.toUpperCase()];
       if (!url) err(`fonte ${ref} não está em "Fontes dos fatos"`);
       else if (!sources.includes(url)) sources.push(url);

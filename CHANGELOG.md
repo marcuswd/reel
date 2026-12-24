@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.50 (2026-12-23)
+
+- `video dark-plan`: a tela `Às 10:30: Abertura; Almoço` de uma `list` ou linha do tempo virava o título "Às 10" com o item "30: Abertura", sem erro. Agora o título termina no primeiro `:` seguido de espaço (sem espaço, continua no primeiro `:`).
+- `video dark-plan`: uma URL com vírgula na coluna `fonte` (`.../rio,sp/panorama`) era partida em duas e dava erro "fonte ... não está em Fontes dos fatos". Agora a URL fica inteira; as referências (`F1, F2`, `F1;F2`) seguem separadas. Testes em `scripts/lib/darkplan.test.ts`.
+
 ## 0.10.49 (2026-12-23)
 
 - Legenda `.vtt`: o texto ia sem escape, então uma fala com `&` ou `<` ("P&D", "<3") gerava um WebVTT inválido (o player some com a deixa ou para de ler o arquivo) e `-->` no texto parecia uma linha de tempo. Agora `&`, `<` e `>` saem como entidades. O `.srt` continua com o texto literal. Teste em `src/core/srt.test.ts`.
