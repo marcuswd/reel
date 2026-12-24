@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { planTimeline } from "../../src/core/timeline.ts";
 import { props } from "../../src/core/testing.ts";
-import { ENTRANCE_TAIL, entranceWindows, parseBlack, parseFrozen, parseLufs, parseSilence, parseYmax, review, samplePoints, sceneAt, sceneSpans } from "./qc.ts";
+import { ENTRANCE_TAIL, entranceWindows, parseBlack, parseFrozen, parseLufs, parseSilence, parseYmax, renderSide, review, samplePoints, sceneAt, sceneSpans } from "./qc.ts";
 
 // trechos reais da saída do ffmpeg
 const black = "[blackdetect @ 0x1] black_start:0 black_end:0.2 black_duration:0.2\n[blackdetect @ 0x1] black_start:5.4 black_end:6.1 black_duration:0.7";
@@ -87,5 +87,13 @@ describe("QC: leitura do ffmpeg", () => {
     assert.equal(sceneAt({ start: 28, end: Infinity }, scenes, 30)?.n, 3);
     // sem cenas, o texto de sempre
     assert.deepEqual(review({ probe: a, expect: a, frozen: [], silent: [], black: [{ start: 12, end: 13, ymax: 230 }] }).warnings, ["quadro escuro e quase vazio de 12.0 s a 13.0 s"]);
+  });
+});
+
+describe("QC: tamanho esperado do mp4", () => {
+  test("rascunho 4:5 sai 540x674 (o Remotion deixa o lado par), não 540x675", () => {
+    assert.deepEqual([renderSide(1080, 0.5), renderSide(1350, 0.5)], [540, 674]);
+    assert.deepEqual([renderSide(1920, 0.5), renderSide(1080, 0.5)], [960, 540]);
+    assert.deepEqual([renderSide(1080, 1), renderSide(1350, 1), renderSide(1920, 1)], [1080, 1350, 1920]);
   });
 });

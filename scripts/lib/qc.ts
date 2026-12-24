@@ -20,6 +20,15 @@ export type QcInput = {
   scenes?: SceneSpan[];
 };
 export type SceneSpan = Span & { id: string; type: string };
+/**
+ * Lado do mp4 com a escala do render: o Remotion (h264) desce o lado até `round(lado * escala)` ser par.
+ * 1350 a 0,5 sai 674, não 675 (rascunho 4:5). Mesma conta de validateEvenDimensionsWithCodec do @remotion/renderer.
+ */
+export const renderSide = (side: number, scale: number) => {
+  let n = side;
+  while (Math.round(n * scale) % 2 !== 0) n--;
+  return Math.round(n * scale);
+};
 /** Cenas do plano em segundos. */
 export const sceneSpans = (scenes: { id: string; start: number; frames: number; scene: { type: string } }[], fps: number): SceneSpan[] =>
   scenes.map((p) => ({ id: p.id, type: p.scene.type, start: p.start / fps, end: (p.start + p.frames) / fps }));

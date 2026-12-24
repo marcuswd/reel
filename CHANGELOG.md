@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.53 (2026-12-23)
+
+- `video render --draft` em 4:5 sempre falhava no QC ("resolução 540x674, esperada 540x675"): o Remotion deixa o lado do mp4 par e 1350 pela metade dá 675. O QC passa a esperar o tamanho com a mesma conta do Remotion (`renderSide` em `scripts/lib/qc.ts`, conferida contra a função do renderer em todos os lados de 100 a 4000), e o `video qc` avulso volta a reconhecer o rascunho 4:5. Teste em `scripts/lib/qc.test.ts`.
+
 ## 0.10.52 (2026-12-23)
 
 - Legendas: fim de frase seguido de aspas ou parêntese de fecho (`"não."`, `(quase!)`, `acabou…»`) não contava como fim de frase. A legenda queimada juntava duas frases na mesma página, o `.srt`/`.vtt` juntava na mesma deixa, e a voz sem tempos por palavra não ganhava a pausa de fim de frase na estimativa. Agora as três usam a mesma regra (`endsSentence` em `src/core/timeline.ts`), que também aceita reticências `…`. Testes em `src/core/captions.test.ts`, `srt.test.ts` e `timeline.test.ts`.

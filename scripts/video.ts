@@ -32,7 +32,7 @@ import { sheetArgs } from "./lib/sheet.ts";
 import { exampleScenes, isSkeleton, parseRoteiro, planFromRoteiro } from "./lib/darkplan.ts";
 import { applyAssigns, findScene, retime } from "./lib/scene-edit.ts";
 import { cube, lutFilter } from "./lib/lut.ts";
-import { entranceWindows, parseBlack, sceneSpans, parseFrozen, parseLufs, parseSilence, parseYmax, review, samplePoints } from "./lib/qc.ts";
+import { entranceWindows, parseBlack, sceneSpans, parseFrozen, parseLufs, parseSilence, parseYmax, review, renderSide, samplePoints } from "./lib/qc.ts";
 import { applyFilter, measureFilter, parseLoudnorm, TARGET, withinTarget } from "./lib/loudness.ts";
 import { buildCredits } from "./lib/credits.ts";
 import { buildPublish, creditsFile, publishFile } from "./lib/publish.ts";
@@ -236,13 +236,13 @@ const qc = (file: string, props: VideoProps, format: FormatKey, draft = false) =
   const plan = planOf({ ...props, format });
   const [fw, fh] = FORMATS[format];
   // rascunho (--draft) sai com metade da resolução; o qc avulso reconhece pelo tamanho
-  const k = draft || (v?.width === Math.round(fw / 2) && v?.height === Math.round(fh / 2)) ? 0.5 : 1;
+  const k = draft || (v?.width === renderSide(fw, 0.5) && v?.height === renderSide(fh, 0.5)) ? 0.5 : 1;
   const expectAudio = props.musicSrc !== null || Object.keys(props.voice).length > 0 || (props.job.sfx.enabled && plan.sfx.length > 0);
   const ff = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", file, "-vf", "blackdetect=d=0.4:pix_th=0.08,freezedetect=n=0.002:d=3", ...(audio ? ["-af", "silencedetect=n=-45dB:d=1.5,ebur128"] : ["-an"]), "-f", "null", "-"], { windowsHide: true, encoding: "utf8" });
   const err = ff.stderr as string;
   const r = review({
     probe: { duration, width: v?.width ?? 0, height: v?.height ?? 0, audio },
-    expect: { duration: plan.total / plan.fps, width: Math.round(fw * k), height: Math.round(fh * k), audio: expectAudio, continuous: props.musicSrc !== null || Object.keys(props.voice).length > 0 },
+    expect: { duration: plan.total / plan.fps, width: renderSide(fw, k), height: renderSide(fh, k), audio: expectAudio, continuous: props.musicSrc !== null || Object.keys(props.voice).length > 0 },
     black: parseBlack(err).map((b) => {
       // um quadro do meio do trecho: se tem algo claro (texto, logo), é fundo escuro, não tela preta
       const at = (b.start + Math.min(b.end, duration)) / 2;
