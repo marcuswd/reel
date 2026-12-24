@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.60 (2026-12-23)
+
+- Locução Piper com idioma `pt` (sem região): caía na voz em inglês (`en_US-lessac-medium`) sem aviso e lia o português com sotaque americano. Agora `pt` usa a voz brasileira, como no Kokoro. Locução `pt` já gerada em inglês é reaproveitada (a chave da fala não muda): rode `pnpm video voice <job> --force`.
+- Piper e Kokoro com idioma sem voz padrão (`ja`, `de` no Kokoro): continuam em inglês, mas avisam e dizem o que fazer (escolher `voice.voiceId` ou outro provedor). Tabelas e escolha em `scripts/lib/voices.ts`, teste em `scripts/lib/voices.test.ts`.
+
 ## 0.10.59 (2026-12-23)
 
 - Locução de um job copiado e com o `slug` trocado: o `voice/<lang>/manifest.json` guardava o caminho com o slug antigo (`antigo/voice/pt-br/a.mp3`), o `video voice` pulava a cena (mesma fala, arquivo presente) e o render procurava um áudio que não existe. Agora o caminho sai do slug atual ao carregar a locução, e o `video voice` corrige o manifest quando pula a cena. Teste em `scripts/lib/resolve.test.ts`.
