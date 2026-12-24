@@ -16,6 +16,10 @@ describe("páginas de legenda", () => {
   test("quebra no fim da frase continua valendo", () => {
     assert.deepEqual(texts(paginate(words("Uma frase. Outra frase."), 5000, 40)), ["Uma frase.", "Outra frase."]);
   });
+  test("fim de frase seguido de aspas ou parêntese também quebra", () => {
+    assert.deepEqual(texts(paginate(words('Ele disse: "não." Depois saiu'), 5000, 60)), ['Ele disse: "não."', "Depois saiu"]);
+    assert.deepEqual(texts(paginate(words("Foi assim (ou quase!) e acabou…» Fim"), 5000, 60)), ["Foi assim (ou quase!)", "e acabou…»", "Fim"]);
+  });
   test("página longa demais não absorve a palavra", () => {
     const ps = texts(paginate(words("palavras bastante compridas aqui sozinha"), 9000, 20));
     assert.ok(ps.every((p) => p.length <= 28), ps.join(" | "));

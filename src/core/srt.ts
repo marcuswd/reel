@@ -1,4 +1,5 @@
 import type { CaptionItem } from "./schema";
+import { endsSentence } from "./timeline";
 
 type Cue = { start: number; end: number; text: string };
 
@@ -9,7 +10,7 @@ const cuesOf = (captions: CaptionItem[], maxChars: number) => {
   for (const c of captions) {
     const w = c.text.trim();
     if (!w) continue;
-    if (cur && (cur.text.length + w.length + 1 > maxChars || c.startMs - cur.end > 700 || /[.!?]$/.test(cur.text))) {
+    if (cur && (cur.text.length + w.length + 1 > maxChars || c.startMs - cur.end > 700 || endsSentence(cur.text))) {
       blocks.push(cur);
       cur = null;
     }

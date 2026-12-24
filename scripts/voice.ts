@@ -11,6 +11,7 @@
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import type { CaptionItem, Job, Scene } from "../src/core/schema.ts";
+import { endsSentence } from "../src/core/timeline.ts";
 import { die, langId, log, p, python, readJson, run, writeJson } from "./lib/env.ts";
 import { applyI18n, loadJob, voiceDir, voiceKey } from "./lib/resolve.ts";
 import { fileOf } from "./lib/workspace.ts";
@@ -63,7 +64,7 @@ const finish = (input: string, out: string) => {
 /** Distribui as palavras pela duração, pesando sílabas e pausas de pontuação. */
 const estimateWords = (text: string, dur: number): CaptionItem[] => {
   const words = text.replace(/[[\]]/g, "").split(/\s+/).filter(Boolean);
-  const weight = (w: string) => Math.max(1, (w.match(/[aeiouáéíóúâêôãõàyAEIOUÁÉÍÓÚÂÊÔÃÕ]+/g) ?? []).length) + (/[.!?]$/.test(w) ? 1.6 : /[,;:]$/.test(w) ? 0.8 : 0);
+  const weight = (w: string) => Math.max(1, (w.match(/[aeiouáéíóúâêôãõàyAEIOUÁÉÍÓÚÂÊÔÃÕ]+/g) ?? []).length) + (endsSentence(w) ? 1.6 : /[,;:]$/.test(w) ? 0.8 : 0);
   const total = words.reduce((s, w) => s + weight(w), 0);
   let t = 0;
   return words.map((w) => {

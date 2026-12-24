@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { kineticWordFrames } from "./kinetic";
-import { SFX_VARIANTS, countWords, fnv1a, musicBrief, onScreenShare, pickSfxFiles, planTimeline, readingSeconds, sfxCandidates, sfxFile, sfxSeed, speechSeconds, stripMarks } from "./timeline";
+import { SFX_VARIANTS, countWords, fnv1a, musicBrief, onScreenShare, pickSfxFiles, planTimeline, readingSeconds, sfxCandidates, sfxFile, sfxSeed, speechSeconds, stripMarks, endsSentence } from "./timeline";
 
 const onBeat = (frame: number, T: number, beat: number) => {
   const k = (frame - T) / beat;
@@ -258,3 +258,7 @@ describe("speechSeconds", () => {
   });
 });
 
+test("endsSentence: pontuação final, mesmo com aspas ou parêntese de fecho", () => {
+  for (const w of ["fim.", "fim!", "fim?", "fim…", '"fim."', "(fim!)", "fim.”", "fim?»", "fim.' "]) assert.ok(endsSentence(w), w);
+  for (const w of ["fim", "fim,", "R$ 1.5", '"fim"', "fim:"]) assert.ok(!endsSentence(w), w);
+});
