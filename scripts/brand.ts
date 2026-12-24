@@ -200,7 +200,7 @@ const cmdFont = async () => {
   brand.fonts[role] = fontEntry(brand.fonts[role], family, map, out ? `fonts/${out}` : undefined);
   const prev = brand.fonts[role] as { scale?: number };
   if (prevFamily && prevFamily !== family && prev.scale !== undefined && prev.scale !== 1)
-    log(`aviso: ${role} trocou de ${prevFamily} para ${family} e manteve scale ${prev.scale}; confira no still (fonte condensada pede ~1.3, as outras 1)`);
+    log(`aviso: ${role} trocou de ${prevFamily} para ${family} e manteve scale ${prev.scale}; confira no still (fonte condensada costuma pedir ~1.3; as largas, perto de 1)`);
   writeJson(f, brand);
   log(`${role}: ${family} ${Object.keys(map).join(", ")} → ${dir}`);
 };
