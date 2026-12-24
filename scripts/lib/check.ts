@@ -194,7 +194,8 @@ export const checkJob = (rawJob: unknown, rawBrand: unknown, disk: Disk, slug: s
         if (!dict) warnings.push(`${lang}: i18n/${lang}.json não existe (pnpm video translate <pasta> --to ${lang})`);
         else {
           // textos do job sem tradução: chave vazia no arquivo ou ausente (cena ou campo criados depois do translate)
-          const missing = Object.keys(extractStrings(job)).filter((k) => !dict[k]?.trim());
+          // (texto vazio no próprio job não tem o que traduzir)
+          const missing = Object.entries(extractStrings(job)).filter(([k, v]) => v.trim() && !dict[k]?.trim()).map(([k]) => k);
           if (missing.length) warnings.push(`${lang}: ${missing.length} texto(s) sem tradução em i18n/${lang}.json, saem no idioma original: ${missing.slice(0, 6).join(", ")}${missing.length > 6 ? ", …" : ""} (pnpm video translate <pasta> --to ${lang})`);
         }
       }

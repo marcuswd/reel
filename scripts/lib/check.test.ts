@@ -86,10 +86,10 @@ describe("check", () => {
     assert.deepEqual(r.warnings, [], "chave vazia de um campo que o job não tem não conta");
   });
   test("tradução: cena criada depois do translate (chave ausente) e chave vazia contam; o resto não", () => {
-    const scenes = [{ id: "a", type: "statement", text: "Olá" }, { id: "nova", type: "statement", text: "Cena adicionada depois" }, { id: "c", type: "cover", title: "Capa", subtitle: "Sub" }];
-    const r = checkJob(job(scenes, { langs: ["pt-BR", "en"] }), brand, disk({ i18n: () => ({ "a.text": "Hello", "c.title": "Cover", "c.subtitle": " ", "velha.text": "" }) }), "promo");
+    const scenes = [{ id: "l", type: "list", title: "Lista", items: ["Um", " "] }, { id: "a", type: "statement", text: "Olá" }, { id: "nova", type: "statement", text: "Cena adicionada depois" }, { id: "c", type: "cover", title: "Capa", subtitle: "Sub" }];
+    const r = checkJob(job(scenes, { langs: ["pt-BR", "en"] }), brand, disk({ i18n: () => ({ "l.title": "List", "l.items.0": "One", "a.text": "Hello", "c.title": "Cover", "c.subtitle": " ", "velha.text": "" }) }), "promo");
     assert.deepEqual(r.warnings.filter((w) => w.startsWith("en:")), ["en: 2 texto(s) sem tradução em i18n/en.json, saem no idioma original: nova.text, c.subtitle (pnpm video translate <pasta> --to en)"]);
-    const ok = checkJob(job(scenes, { langs: ["pt-BR", "en"] }), brand, disk({ i18n: () => ({ "a.text": "Hello", "nova.text": "Added later", "c.title": "Cover", "c.subtitle": "Sub" }) }), "promo");
+    const ok = checkJob(job(scenes, { langs: ["pt-BR", "en"] }), brand, disk({ i18n: () => ({ "l.title": "List", "l.items.0": "One", "a.text": "Hello", "nova.text": "Added later", "c.title": "Cover", "c.subtitle": "Sub" }) }), "promo");
     assert.deepEqual(ok.warnings.filter((w) => w.startsWith("en:")), []);
   });
   test("trilha em arquivo sem music.file é erro (o vídeo sairia mudo)", () => {
