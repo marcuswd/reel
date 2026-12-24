@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.63 (2026-12-24)
+
+- `media gen` de novo com o mesmo `--out`: a imagem era trocada, mas o `CREDITS.md` da pasta ganhava outra linha para o mesmo arquivo, com a seed e o prompt antigos ao lado dos novos. Agora a linha do arquivo é trocada, como o `media get` já faz (`withCreditLine` em `scripts/lib/credits.ts`). Teste em `scripts/lib/credits.test.ts`.
+
 ## 0.10.61 (2026-12-23)
 
 - `brand new --from`: o nome da marca saía do `<title>` cortado no primeiro hífen ("Auto-Peças Silva | Início" virava "Auto") e com as entidades HTML cruas ("Silva &amp; Filhos"). Agora usa o `og:site_name` quando o site tem; senão o título até o primeiro `|`, `·`, `•`, `»` ou traço com espaço dos dois lados, com as entidades decodificadas. O hífen dentro do nome fica. Funções `siteNameOf` e `decodeEntities` em `scripts/lib/brand-name.ts`, testes em `scripts/lib/brand-name.test.ts` e `scripts/brand.test.ts`.
