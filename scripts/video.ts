@@ -52,7 +52,7 @@ const pickLangs = (_slug: string) => {
   const l = str("lang");
   if (!l) return [job.lang];
   if (l === "all") return langsOf(job);
-  const { langs, bad } = matchLangs(l, langsOf(job));
+  const { langs, bad } = matchLangs(l, [...new Set([job.lang, ...langsOf(job)])]); // o idioma base vale mesmo fora de `langs`
   if (bad.length || !langs.length) die(`idioma ${bad.length ? bad.map((b) => `"${b}"`).join(", ") : "vazio"} não está no job; idiomas: ${langsOf(job).join(", ")} (para um novo: pnpm video translate <pasta> --to <idioma>)`);
   return langs;
 };
