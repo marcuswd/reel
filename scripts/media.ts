@@ -15,6 +15,7 @@ import { die, has, log, p, parseArgs, readJson, run, userPath, writeJson } from 
 import { sheetArgs } from "./lib/sheet.ts";
 import { stockCredit, stockLabel, withCreditLine, type StockCredit } from "./lib/credits.ts";
 import { buildPrompt, genImage, genRequest, variantNames, type GenBrand } from "./lib/gen.ts";
+import { querySlug, searchQuery } from "./lib/media-query.ts";
 
 type Item = {
   source: string;
@@ -129,7 +130,7 @@ const available = (type: "photo" | "video") =>
 
 const search = async () => {
   const type = (s("type") ?? "photo") as "photo" | "video";
-  const q = s("q") ?? pos.join(" ") ?? die("--q obrigatório");
+  const q = searchQuery(s("q"), pos) ?? die('termo da busca vazio: --q "termo" (ou as palavras depois de search)');
   const n = Number(s("limit") ?? 8);
   const src = s("source") ?? "all";
   const list = src === "all" ? available(type) : available(type).filter(([k]) => k === src);
@@ -149,7 +150,7 @@ const search = async () => {
   );
   const dir = p("out", "_search");
   mkdirSync(dir, { recursive: true });
-  const slug = q.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40);
+  const slug = querySlug(q);
   writeJson(join(dir, `${type}-${slug}.json`), results);
   // folha de contato com miniaturas numeradas (para escolher olhando)
   if (opt.sheet && has("ffmpeg") && results.length) {
