@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.47 (2026-12-23)
+
+- `video check`: o aviso de tradução só contava chaves vazias que já estavam no `i18n/<lang>.json`; uma cena ou um campo criados depois do `translate` saíam no idioma original sem aviso. Agora conta os textos do job sem tradução (ausentes ou vazios) e lista as chaves; chave velha de cena que não existe mais não conta.
+- `video check`: `music.mode: "file"` sem `music.file` passava sem erro e o vídeo saía sem trilha. Agora é erro.
+- Testes em `scripts/lib/check.test.ts`.
+
 ## 0.10.46 (2026-12-23)
 
 - `media get`: o crédito em `credits.json` e `CREDITS.md` levava o caminho absoluto do arquivo (`C:\Users\...\clientes\...\stock\foto.jpg`), e esse `CREDITS.md` vai para o `CREDITOS.md` entregue ao cliente. Agora leva só o nome do arquivo, como o `audio:get` já fazia; baixar de novo o mesmo nome troca a entrada do `credits.json` e a linha do `CREDITS.md` em vez de acumular o autor antigo. Créditos já gravados não mudam: confira o `stock/CREDITS.md` de jobs antigos antes de entregar. Teste em `scripts/lib/credits.test.ts`.

@@ -83,7 +83,18 @@ describe("check", () => {
   test("legenda por idioma: cada idioma precisa do seu arquivo", () => {
     const r = checkJob(job([{ id: "b", type: "media", media: { src: "clips/fala.mp4", captions: "clips/fala.{lang}.captions.json" } }], { langs: ["pt-BR", "en"] }), brand, disk({ i18n: () => ({ "b.title": "" }) }), "promo");
     assert.deepEqual(r.errors, ["job.json: scenes.0 (b).media.captions: arquivo não encontrado: clips/fala.en.captions.json"]);
-    assert.deepEqual(r.warnings, ["en: 1 texto(s) sem tradução em i18n/en.json"]);
+    assert.deepEqual(r.warnings, [], "chave vazia de um campo que o job não tem não conta");
+  });
+  test("tradução: cena criada depois do translate (chave ausente) e chave vazia contam; o resto não", () => {
+    const scenes = [{ id: "a", type: "statement", text: "Olá" }, { id: "nova", type: "statement", text: "Cena adicionada depois" }, { id: "c", type: "cover", title: "Capa", subtitle: "Sub" }];
+    const r = checkJob(job(scenes, { langs: ["pt-BR", "en"] }), brand, disk({ i18n: () => ({ "a.text": "Hello", "c.title": "Cover", "c.subtitle": " ", "velha.text": "" }) }), "promo");
+    assert.deepEqual(r.warnings.filter((w) => w.startsWith("en:")), ["en: 2 texto(s) sem tradução em i18n/en.json, saem no idioma original: nova.text, c.subtitle (pnpm video translate <pasta> --to en)"]);
+    const ok = checkJob(job(scenes, { langs: ["pt-BR", "en"] }), brand, disk({ i18n: () => ({ "a.text": "Hello", "nova.text": "Added later", "c.title": "Cover", "c.subtitle": "Sub" }) }), "promo");
+    assert.deepEqual(ok.warnings.filter((w) => w.startsWith("en:")), []);
+  });
+  test("trilha em arquivo sem music.file é erro (o vídeo sairia mudo)", () => {
+    const r = checkJob(job([{ id: "a", type: "cover", title: "x" }], { music: { mode: "file" } }), brand, disk(), "promo");
+    assert.deepEqual(r.errors, ['job.json: music.file: obrigatório com music.mode "file" (caminho do áudio, ex.: "audio/trilha.mp3")']);
   });
   test("locução faltando é aviso, não erro", () => {
     const r = checkJob(job([{ id: "a", type: "statement", text: "x", voice: "x" }], { voice: { provider: "piper" } }), brand, disk(), "promo");
