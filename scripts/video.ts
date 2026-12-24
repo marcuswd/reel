@@ -36,7 +36,7 @@ import { entranceWindows, parseBlack, sceneSpans, parseFrozen, parseLufs, parseS
 import { applyFilter, measureFilter, parseLoudnorm, TARGET, withinTarget } from "./lib/loudness.ts";
 import { buildCredits } from "./lib/credits.ts";
 import { buildPublish, creditsFile, publishFile } from "./lib/publish.ts";
-import { freeStem } from "./lib/stem.ts";
+import { freeStem, lastDeliveryDay, latestMp4 } from "./lib/stem.ts";
 import { applyI18n, buildFile, extractStrings, i18nFile, langsOf, loadBrand, loadJob, loadVoice, musicFile, planOf, resolveProps, writeIndex, writeResolved } from "./lib/resolve.ts";
 import { checkJob } from "./lib/check.ts";
 import { MODELOS, modelo } from "../src/template/modelos.ts";
@@ -506,17 +506,12 @@ const main = async () => {
         const root = resolve(userPath(str("dest")!));
         // só os deste job (`<slug>-<formato>-<idioma>[-vN].mp4`) e, de cada formato e idioma, a versão mais nova
         const own = new RegExp(`^${loadJob().slug}-\\d+x\\d+-[a-z0-9-]+?(?:-v\\d+)?\\.mp4$`);
-        const latest = new Map<string, { f: string; t: number }>();
-        for (const x of existsSync(root) ? readdirSync(root).filter((x) => own.test(x)) : []) {
-          const key = x.replace(/(?:-v\d+)?\.mp4$/, "");
-          const t = statSync(join(root, x)).mtimeMs;
-          if (!latest.has(key) || t > latest.get(key)!.t) latest.set(key, { f: join(root, x), t });
-        }
-        files = [...latest.values()].map((v) => v.f);
+        files = latestMp4(root, (x) => own.test(x));
       } else {
+        // última pasta de data e, de cada formato e idioma, a versão mais nova (a v1 corrigida no mesmo dia não reprova)
         const root = join(ws().dir, "entregas");
-        const day = existsSync(root) ? readdirSync(root).sort().at(-1) : undefined;
-        if (day) files = readdirSync(join(root, day)).filter((x) => x.endsWith(".mp4")).map((x) => join(root, day, x));
+        const day = lastDeliveryDay(root);
+        if (day) files = latestMp4(join(root, day));
       }
       if (!files.length) die(`nenhum mp4 ${str("dest") ? "deste job em --dest" : "em <pasta>/entregas"}; renderize antes ou passe --file (entrega em outra pasta: --dest <pasta>)`);
       let bad = 0;

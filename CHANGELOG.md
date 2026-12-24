@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.55 (2026-12-23)
+
+- `video qc` sem `--file`: revisava todos os mp4 da última pasta de data, inclusive a versão com defeito que um render seguinte no mesmo dia já tinha substituído (`x.mp4` ao lado de `x-v2.mp4`), e saía com erro por causa dela. Agora revisa só o mais novo de cada formato e idioma, como o `--dest` já fazia.
+- `video qc`: um arquivo solto em `entregas/` (`desktop.ini`, `Thumbs.db`, notas) que ordenasse depois das datas derrubava o comando com `ENOTDIR`. Agora só contam pastas `AAAA-MM-DD`. Funções `latestMp4` e `lastDeliveryDay` em `scripts/lib/stem.ts`, testes em `scripts/lib/stem.test.ts`.
+
 ## 0.10.54 (2026-12-23)
 
 - QC: tela preta encostada no começo ou no fim era ignorada de qualquer tamanho (a tolerância era para o fade), então um vídeo todo preto ou com os primeiros 8 s pretos passava sem problema. Agora só o preto de até 2 s nas pontas é tolerado (`EDGE_BLACK` em `scripts/lib/qc.ts`); acima disso segue a regra do meio: sem conteúdo é problema, escuro com texto é aviso. Testes em `scripts/lib/qc.test.ts`.
