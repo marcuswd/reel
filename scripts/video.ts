@@ -450,7 +450,7 @@ const main = async () => {
             run(process.execPath, ["--import", "tsx", p("scripts", "brand.ts"), "font", dir, fp.role, fp.family, fp.weights.join(",") || "400,700"], { quiet: true });
           } catch (e) { log(`aviso: fonte ${fp.family} não baixada: ${(e as Error).message.split(/\r?\n/)[0]} (sem rede?). Rode à mão: pnpm brand font "${dir}" ${fp.role} "${fp.family}" ${fp.weights.join(",") || "400,700"}`); }
         }
-        // `brand font` regrava a família e os arquivos: devolve escala e caixa alta da receita
+        // escala e caixa alta valem as da receita (o `brand font` mantém as da marca; aqui a receita manda)
         const keepFont: Record<string, unknown> = {};
         for (const [role, fv] of Object.entries((recipe.brand.fonts ?? {}) as Record<string, Record<string, unknown>>)) keepFont[role] = { ...(fv.scale !== undefined && { scale: fv.scale }), ...(fv.uppercase !== undefined && { uppercase: fv.uppercase }) };
         const withFonts = deepMerge(readJson<Record<string, unknown>>(bf), { fonts: keepFont });
