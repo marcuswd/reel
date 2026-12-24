@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, test } from "node:test";
+import { jobSchema } from "../../src/core/schema.ts";
 import { p } from "./env.ts";
+import { voiceKey } from "./resolve.ts";
 import { applyAssigns, findScene, retime, sceneKeys } from "./scene-edit.ts";
 
 describe("video scene: puro", () => {
@@ -114,4 +116,32 @@ describe("video scene (pasta temporária)", () => {
     assert.match(nope.stderr + nope.stdout, /cena ficaria inválida/);
     assert.deepEqual(JSON.parse(readFileSync(jf, "utf8")), after2, "erro não grava");
   });
+  test("--faster com locução gerada: para no tempo da fala mais longa entre os idiomas", () => {
+    const dir = join(root, "falado");
+    assert.equal(cli(["new", dir, "--recipe", "dark/noir-frio+curiosidades", "--format", "9:16", "--no-fonts"]).status, 0);
+    const jf = join(dir, "job.json");
+    const j = JSON.parse(readFileSync(jf, "utf8"));
+    j.voice = { provider: "kokoro", voiceId: "pf_dora" };
+    j.langs = ["pt-BR", "en"];
+    j.scenes = [{ id: "a", type: "statement", text: "Uma frase", voice: "Uma frase falada", duration: 7 }, { id: "b", type: "statement", text: "Outra" }];
+    writeFileSync(jf, JSON.stringify(j, null, 2));
+    const job = jobSchema.parse(j);
+    const clip = (seconds: number) => ({ a: { key: voiceKey(job, job.scenes[0]), src: "x.mp3", seconds, words: [] } });
+    for (const [lang, sec] of [["pt-br", 4], ["en", 5]] as const) {
+      mkdirSync(join(dir, "voice", lang), { recursive: true });
+      writeFileSync(join(dir, "voice", lang, "manifest.json"), JSON.stringify(clip(sec)));
+    }
+    // fala mais longa (en): 5 s -> piso 0,27 + 5 + 0,55 = 5,82 s
+    for (let k = 0; k < 4; k++) cli(["scene", dir, "a", "--faster"]);
+    // o corte cai em tempos da música: para entre o piso e um passo acima dele, nunca abaixo
+    const d = JSON.parse(readFileSync(jf, "utf8")).scenes[0].duration;
+    assert.ok(d >= 5.82 && d < 6.32, String(d));
+    const stuck = cli(["scene", dir, "a", "--faster"]);
+    assert.notEqual(stuck.status, 0);
+    assert.match(stuck.stderr + stuck.stdout, /fala gerada dura 5,82 s/);
+    const hand = cli(["scene", dir, "a", "duration=3"]);
+    assert.equal(hand.status, 0, hand.stderr);
+    assert.match(hand.stdout + hand.stderr, /menor que a fala gerada \(5,82 s/);
+  });
 });
+

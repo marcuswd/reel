@@ -94,6 +94,6 @@ export const retime = (scene: Obj, dir: 1 | -1, framesOf: (s: Obj) => number, fl
     if (framesOf(next) !== before) return { scene: next };
   }
   if (dir < 0 && field === "duration" && floor > 0 && cur <= floor + RETIME_STEP)
-    return { error: `a cena já está no mínimo: a fala gerada dura ${floor.toFixed(1).replace(".", ",")} s com a entrada e o respiro (encurte a fala)` };
+    return { error: `a cena já está no mínimo: a fala gerada dura ${String(floor).replace(".", ",")} s com a entrada e o respiro (encurte a fala)` };
   return { error: dir > 0 ? "não deu para alongar mais a cena" : "a cena já está no mínimo (a fala ou a leitura seguram o tempo)" };
 };

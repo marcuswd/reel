@@ -630,9 +630,10 @@ const main = async () => {
         const voice = s.voice === scenes[i].voice ? props.voice : Object.fromEntries(Object.entries(props.voice).filter(([k]) => k !== s.id));
         return planOf({ ...props, job, voice }).scenes[i].frames;
       };
-      // fala gerada (e não trocada nesta edição): abaixo dela a locução invade a cena seguinte
-      const spoken = next.voice === scenes[i].voice ? props.voice[String(next.id)] : undefined;
-      const floor = spoken ? speechSeconds(spoken.seconds, props.job.fps) : 0;
+      // fala gerada (e não trocada nesta edição), a mais longa entre os idiomas (`duration` vale para todos):
+      // abaixo dela a locução invade a cena seguinte. Arredondada para cima em 0,01 s (vai para o job.json)
+      const spokenSec = next.voice === scenes[i].voice ? Math.max(0, ...langsOf(props.job).map((l) => loadVoice(props.job, l)[String(next.id)]?.seconds ?? 0)) : 0;
+      const floor = spokenSec ? Math.ceil(speechSeconds(spokenSec, props.job.fps) * 100) / 100 : 0;
       if (opt.slower || opt.faster) {
         const r = retime(next, opt.slower ? 1 : -1, framesOf, floor);
         if ("error" in r) die(r.error);
@@ -646,7 +647,7 @@ const main = async () => {
       writeJson(jf, raw);
       const sec = (f: number) => (f < 0 ? "?" : `${(f / props.job.fps).toFixed(1).replace(".", ",")} s`);
       if (floor && typeof next.duration === "number" && next.duration < floor)
-        log(`atenção: duration ${String(next.duration).replace(".", ",")} s é menor que a fala gerada (${floor.toFixed(1).replace(".", ",")} s com entrada e respiro); a locução vai invadir a cena seguinte`);
+        log(`atenção: duration ${String(next.duration).replace(".", ",")} s é menor que a fala gerada (${String(floor).replace(".", ",")} s com entrada e respiro); a locução pode invadir a cena seguinte`);
       if (edit.dropped.length) log(`campos que o tipo ${String(next.type)} não tem, removidos: ${edit.dropped.join(", ")}`);
       if (next.voice !== scenes[i].voice && props.voice[String(next.id)]) log(`a fala mudou: rode pnpm video voice "${ws().dir}" (o tempo abaixo é estimado pela leitura)`);
       log(`cena ${i + 1} (${String(next.id)}): ${changed.map((k) => `${k} ${JSON.stringify(scenes[i][k]) ?? "(sem)"} → ${JSON.stringify(next[k]) ?? "(sem)"}`).join("; ")} · tempo ${sec(framesOf(scenes[i]))} → ${sec(framesOf(next))}`);
