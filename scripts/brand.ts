@@ -12,7 +12,7 @@ import { brandSchema } from "../src/core/schema.ts";
 import { fetchRetry, HttpError, isTransient } from "./lib/http.ts";
 import { die, log, p, parseArgs, readJson, run, untarPlan, userPath, writeJson } from "./lib/env.ts";
 import { fontEntry, outlinesFile } from "./lib/fonts.ts";
-import { brandIdentity } from "./lib/brand-name.ts";
+import { brandIdentity, siteNameOf } from "./lib/brand-name.ts";
 
 const { pos, opt } = parseArgs(process.argv.slice(2));
 const s = (k: string) => (typeof opt[k] === "string" ? (opt[k] as string) : undefined);
@@ -83,8 +83,10 @@ const extract = async (url: string) => {
   const imgs = [...html.matchAll(/<img[^>]+>/gi)].map((m) => m[0]);
   const logoTag = imgs.find((t) => /logo/i.test(t));
   const logo = logoTag?.match(/(?:data-src|src)=["']([^"']+)["']/i)?.[1] ?? html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)?.[1];
-  const title = html.match(/<title>([^<]+)<\/title>/i)?.[1]?.trim();
-  return { colors, fonts, logo: logo ? abs(logo) : undefined, title };
+  const title = html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]?.trim();
+  // aspas casadas: "Sant'Ana Móveis" tem apóstrofo dentro
+  const ogSite = html.match(/<meta[^>]+property=["']og:site_name["'][^>]+content=(["'])(.*?)\1/i)?.[2];
+  return { colors, fonts, logo: logo ? abs(logo) : undefined, title: siteNameOf(title, ogSite) };
 };
 
 const cmdNew = async () => {
@@ -117,7 +119,7 @@ const cmdNew = async () => {
     });
     colors = x.colors;
     fonts = x.fonts;
-    id = identity(x.title?.split(/[|\-–]/)[0]);
+    id = identity(x.title);
     log(`cores: ${colors.slice(0, 8).join(" ")}`);
     log(`fontes: ${fonts.slice(0, 5).join(", ") || "(nenhuma)"}`);
     if (x.logo) {

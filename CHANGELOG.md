@@ -4,6 +4,9 @@
 
 - `media search` com termo acentuado: o nome do arquivo da busca trocava cada letra acentuada por hífen ("açaí" virava `a-a-`, "café" e "cafú" davam os dois `caf-`). Duas buscas diferentes gravavam no mesmo `out/_search/<tipo>-<termo>.json`, a segunda apagava a primeira e o `media get` de um item da primeira dizia "não encontrado". Agora o acento sai sem levar a letra (`acai`), e todo termo cujo nome perderia informação (acento, letra não latina, pontuação, corte em 40 caracteres) ganha o hash do termo no fim: termos diferentes nunca dividem o arquivo. Termo simples ("acai bowl") fica com o nome de antes.
 - `media search` sem termo (`pnpm media search --type photo`): o aviso de `--q` obrigatório nunca aparecia e a busca seguia com termo vazio. Agora para com a dica. Funções `searchQuery` e `querySlug` em `scripts/lib/media-query.ts`, teste em `scripts/lib/media-query.test.ts`.
+## 0.10.61 (2026-12-23)
+
+- `brand new --from`: o nome da marca saía do `<title>` cortado no primeiro hífen ("Auto-Peças Silva | Início" virava "Auto") e com as entidades HTML cruas ("Silva &amp; Filhos"). Agora usa o `og:site_name` quando o site tem; senão o título até o primeiro `|`, `·`, `•`, `»` ou traço com espaço dos dois lados, com as entidades decodificadas. O hífen dentro do nome fica. Funções `siteNameOf` e `decodeEntities` em `scripts/lib/brand-name.ts`, testes em `scripts/lib/brand-name.test.ts` e `scripts/brand.test.ts`.
 
 ## 0.10.60 (2026-12-23)
 

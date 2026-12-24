@@ -109,4 +109,21 @@ describe("brand new sem --name", () => {
       assert.equal(b.slug, "loja-verde");
     } finally { s.server.close(); }
   });
+  test("título com hífen no nome e entidade HTML: nome inteiro e decodificado", async () => {
+    const s = await serve(() => ({ status: 200, body: "<html><head><title>Auto-Pe&ccedil;as Silva &amp; Filhos | In&iacute;cio</title></head></html>" }));
+    try {
+      const r = await brand(["new", join(dir, "clientes3", "clientes", "videos"), "--from", s.url]);
+      assert.equal(r.code, 0, r.out);
+      const b = JSON.parse(readFileSync(join(dir, "clientes3", "clientes", "videos", "brand.json"), "utf8"));
+      assert.deepEqual([b.name, b.slug], ["Auto-Peças Silva & Filhos", "auto-pecas-silva-filhos"]);
+    } finally { s.server.close(); }
+  });
+  test("og:site_name com apóstrofo vale inteiro e passa na frente do título", async () => {
+    const s = await serve(() => ({ status: 200, body: `<html><head><title>Início | Loja</title><meta property="og:site_name" content="Sant'Ana Móveis"></head></html>` }));
+    try {
+      const r = await brand(["new", join(dir, "clientes4", "clientes", "videos"), "--from", s.url]);
+      assert.equal(r.code, 0, r.out);
+      assert.equal(JSON.parse(readFileSync(join(dir, "clientes4", "clientes", "videos", "brand.json"), "utf8")).name, "Sant'Ana Móveis");
+    } finally { s.server.close(); }
+  });
 });
