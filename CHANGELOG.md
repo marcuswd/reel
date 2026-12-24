@@ -2,7 +2,7 @@
 
 ## 0.10.60 (2026-12-23)
 
-- Locução Piper com idioma `pt` (sem região): caía na voz em inglês (`en_US-lessac-medium`) sem aviso e lia o português com sotaque americano. Agora `pt` usa a voz brasileira, como no Kokoro.
+- Locução Piper com idioma `pt` (sem região): caía na voz em inglês (`en_US-lessac-medium`) sem aviso e lia o português com sotaque americano. Agora `pt` usa a voz brasileira, como no Kokoro. Locução `pt` já gerada em inglês é reaproveitada (a chave da fala não muda): rode `pnpm video voice <job> --force`.
 - Piper e Kokoro com idioma sem voz padrão (`ja`, `de` no Kokoro): continuam em inglês, mas avisam e dizem o que fazer (escolher `voice.voiceId` ou outro provedor). Tabelas e escolha em `scripts/lib/voices.ts`, teste em `scripts/lib/voices.test.ts`.
 
 ## 0.10.59 (2026-12-23)
