@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.46 (2026-12-23)
+
+- `media get`: o crédito em `credits.json` e `CREDITS.md` levava o caminho absoluto do arquivo (`C:\Users\...\clientes\...\stock\foto.jpg`), e esse `CREDITS.md` vai para o `CREDITOS.md` entregue ao cliente. Agora leva só o nome do arquivo, como o `audio:get` já fazia; baixar de novo o mesmo nome troca a entrada do `credits.json` e a linha do `CREDITS.md` em vez de acumular o autor antigo. Créditos já gravados não mudam: confira o `stock/CREDITS.md` de jobs antigos antes de entregar. Teste em `scripts/lib/credits.test.ts`.
+
 ## 0.10.45 (2026-12-23)
 
 - `video scene --faster` em cena com `duration` e locução gerada: a duração descia até 0,5 s, abaixo da fala, e a voz invadia a cena seguinte (duas falas ao mesmo tempo, legendas sobrepostas), sem aviso. Agora para no tempo da fala (entrada, fala e respiro, a mesma conta do plano, `speechSeconds` em `src/core/timeline.ts`) e diz quanto a fala dura (a mais longa entre os idiomas do job, porque a `duration` vale para todos). Pôr à mão uma `duration` menor que a fala (`video scene <job> <n> duration=3`) grava, mas avisa. Testes em `scripts/lib/scene-edit.test.ts` e `src/core/timeline.test.ts`.

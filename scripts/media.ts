@@ -9,10 +9,11 @@
 // Openverse não precisa de chave (fotos CC0/CC-BY). Licenças aceitas: Pixabay, Unsplash, Pexels, CC0, CC-BY.
 // O `get` registra autor, link e licença em credits.json e CREDITS.md na pasta de destino
 // (o render copia os créditos junto com o vídeo). No Unsplash, o `get` dispara o endpoint oficial de download.
-import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { die, has, log, p, parseArgs, readJson, run, userPath, writeJson } from "./lib/env.ts";
 import { sheetArgs } from "./lib/sheet.ts";
+import { stockCredit, stockLabel, type StockCredit } from "./lib/credits.ts";
 import { buildPrompt, genImage, genRequest, variantNames, type GenBrand } from "./lib/gen.ts";
 
 type Item = {
@@ -203,12 +204,11 @@ const get = async () => {
   // créditos
   const cdir = dirname(abs);
   const cj = join(cdir, "credits.json");
-  const credits: Record<string, unknown>[] = existsSync(cj) ? readJson(cj) : [];
-  const rel = out.replace(/^public\//, "");
-  credits.push({ file: rel, source, id, author: it.author, authorUrl: it.authorUrl, page: it.page, license: it.license, date: new Date().toISOString().slice(0, 10) });
-  writeJson(cj, credits);
-  const label = { pixabay: "Pixabay", unsplash: "Unsplash", pexels: "Pexels", openverse: "Openverse" }[source] ?? source;
-  appendFileSync(join(cdir, "CREDITS.md"), `- ${rel}: ${type === "video" ? "Vídeo" : "Foto"} de ${it.author} no ${label} (${it.page}) · ${it.license}\n`);
+  const cm = join(cdir, "CREDITS.md");
+  const c = stockCredit(existsSync(cj) ? readJson<StockCredit[]>(cj) : [], { path: abs, source, id, author: it.author, authorUrl: it.authorUrl, page: it.page, license: it.license, date: new Date().toISOString().slice(0, 10) }, type, existsSync(cm) ? readFileSync(cm, "utf8") : "");
+  writeJson(cj, c.list);
+  writeFileSync(cm, c.md);
+  const label = stockLabel(source);
   log(`ok → ${out} (${it.w}x${it.h}, ${it.author} / ${label})`);
 };
 
