@@ -12,14 +12,15 @@ export const p = (...parts: string[]) => resolve(ROOT, ...parts);
  */
 export const userPath = (x: string) => resolve(process.env.INIT_CWD ?? process.cwd(), x);
 
-/** Linhas `CHAVE=valor` de um .env: sem os espaços das pontas e sem as aspas que envolvem o valor inteiro. */
+/** Linhas `CHAVE=valor` de um .env: sem os espaços das pontas e sem as aspas que envolvem o valor inteiro; na chave repetida, a primeira não vazia. */
 export const parseEnv = (text: string): Record<string, string> => {
   const out: Record<string, string> = {};
   for (const line of text.split(/\r?\n/)) {
     const m = line.match(/^\s*([A-Z0-9_]+)\s*=(.*)$/);
     if (!m) continue;
+    if (out[m[1]]) continue; // chave repetida: vale a primeira não vazia (o setup do plugin atualiza a primeira)
     const v = m[2].trim();
-    out[m[1]] = /^(["']).*\1$/.test(v) && v.length >= 2 ? v.slice(1, -1) : v;
+    out[m[1]] = /^(["']).*\1$/.test(v) ? v.slice(1, -1) : v;
   }
   return out;
 };

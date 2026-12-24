@@ -17,7 +17,7 @@ if (existsSync(".env")) {
     const m = line.match(/^\s*([A-Z0-9_]+)\s*=(.*)$/);
     if (!m || process.env[m[1]]) continue;
     const v = m[2].trim();
-    process.env[m[1]] = /^(["']).*\1$/.test(v) && v.length >= 2 ? v.slice(1, -1) : v;
+    process.env[m[1]] = /^(["']).*\1$/.test(v) ? v.slice(1, -1) : v;
   }
 }
 const { FREESOUND_TOKEN, JAMENDO_CLIENT_ID } = process.env;

@@ -24,3 +24,6 @@ test(".env: espaços no fim e aspas saem do valor (antes \"abc   \" e 'abc\"  ')
   const env = parseEnv('\uFEFFA=abc   \r\nB="abc"  \n  C = \'x y\' \nD=\nE="a=b"\n# F=comentario\nG="sem fim\nH=a"b"\nminuscula=1');
   assert.deepEqual(env, { A: "abc", B: "abc", C: "x y", D: "", E: "a=b", G: '"sem fim', H: 'a"b"' });
 });
+test(".env: chave repetida vale a primeira não vazia (como antes)", () => {
+  assert.deepEqual(parseEnv("K=novo\nK=velho\nV=\nV=x\nW=\nW="), { K: "novo", V: "x", W: "" });
+});
