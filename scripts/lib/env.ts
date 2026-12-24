@@ -125,7 +125,7 @@ export const parseFormats = (spec: string): { formats: FormatKey[]; bad: string[
   const bad: string[] = [];
   for (const raw of spec.split(",").map((s) => s.trim()).filter(Boolean)) {
     const f = raw.toLowerCase().replace("x", ":");
-    if (!(f in FORMATS)) bad.push(raw);
+    if (!Object.hasOwn(FORMATS, f)) bad.push(raw);
     else if (!formats.includes(f as FormatKey)) formats.push(f as FormatKey);
   }
   return { formats, bad };
