@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.61 (2026-12-23)
+
+- `brand new --from`: o nome da marca saía do `<title>` cortado no primeiro hífen ("Auto-Peças Silva | Início" virava "Auto") e com as entidades HTML cruas ("Silva &amp; Filhos"). Agora usa o `og:site_name` quando o site tem; senão o título até o primeiro `|`, `·`, `•`, `»` ou traço com espaço dos dois lados, com as entidades decodificadas. O hífen dentro do nome fica. Funções `siteNameOf` e `decodeEntities` em `scripts/lib/brand-name.ts`, testes em `scripts/lib/brand-name.test.ts` e `scripts/brand.test.ts`.
+
 ## 0.10.60 (2026-12-23)
 
 - Locução Piper com idioma `pt` (sem região): caía na voz em inglês (`en_US-lessac-medium`) sem aviso e lia o português com sotaque americano. Agora `pt` usa a voz brasileira, como no Kokoro. Locução `pt` já gerada em inglês é reaproveitada (a chave da fala não muda): rode `pnpm video voice <job> --force`.
