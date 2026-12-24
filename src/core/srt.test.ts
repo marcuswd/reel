@@ -28,4 +28,9 @@ describe("srt", () => {
     assert.equal(toVtt(ws), "WEBVTT\n\n00:00:00.000 --> 00:00:00.650\nEm 2026.\n\n00:00:03.000 --> 00:00:03.250\n42\n");
     assert.match(toSrt(ws), /^2\n00:00:03,000 --> 00:00:03,250\n42\n$/m);
   });
+  test("vtt: escapa &, < e > (P&D, <3 e --> não quebram o arquivo); srt fica literal", () => {
+    const ws = [...words("P&D", 0), ...words("<3", 400), ...words("-->", 800)];
+    assert.equal(toVtt(ws), "WEBVTT\n\n00:00:00.000 --> 00:00:01.050\nP&amp;D &lt;3 --&gt;\n");
+    assert.match(toSrt(ws), /\nP&D <3 -->\n$/);
+  });
 });

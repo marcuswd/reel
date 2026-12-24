@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.49 (2026-12-23)
+
+- Legenda `.vtt`: o texto ia sem escape, então uma fala com `&` ou `<` ("P&D", "<3") gerava um WebVTT inválido (o player some com a deixa ou para de ler o arquivo) e `-->` no texto parecia uma linha de tempo. Agora `&`, `<` e `>` saem como entidades. O `.srt` continua com o texto literal. Teste em `src/core/srt.test.ts`.
+
 ## 0.10.48 (2026-12-23)
 
 - Job cuja pasta tem o nome de uma pasta de material (`video`, `img`, `stock`, `clips`, `audio`): o caminho `video/a.mp4` no job não ganhava o prefixo do slug porque já começava com `video/`, o `check` passava e a composição procurava o arquivo em `<job>/a.mp4` (mídia ausente no render). Agora todo caminho que existe na pasta do job ganha o prefixo. Teste em `scripts/lib/workspace.test.ts`.

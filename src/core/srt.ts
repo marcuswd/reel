@@ -32,6 +32,9 @@ const clock = (ms: number, sep: "," | ".") => {
 export const toSrt = (captions: CaptionItem[], maxChars = 42) =>
   cuesOf(captions, maxChars).map((b, i) => `${i + 1}\n${clock(b.start, ",")} --> ${clock(b.end, ",")}\n${b.text}\n`).join("\n");
 
+/** Texto de uma deixa do WebVTT: `&`, `<` e `>` viram entidades (senão "P&D" ou "<3" quebram o arquivo e "-->" vira tempo). */
+const vttText = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
 /** WebVTT sem numeração (montado dos blocos: uma fala que é só um número, como "2026", não some). */
 export const toVtt = (captions: CaptionItem[], maxChars = 42) =>
-  "WEBVTT\n\n" + cuesOf(captions, maxChars).map((b) => `${clock(b.start, ".")} --> ${clock(b.end, ".")}\n${b.text}\n`).join("\n");
+  "WEBVTT\n\n" + cuesOf(captions, maxChars).map((b) => `${clock(b.start, ".")} --> ${clock(b.end, ".")}\n${vttText(b.text)}\n`).join("\n");
