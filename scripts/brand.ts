@@ -84,7 +84,8 @@ const extract = async (url: string) => {
   const logoTag = imgs.find((t) => /logo/i.test(t));
   const logo = logoTag?.match(/(?:data-src|src)=["']([^"']+)["']/i)?.[1] ?? html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i)?.[1];
   const title = html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]?.trim();
-  const ogSite = html.match(/<meta[^>]+property=["']og:site_name["'][^>]+content=["']([^"']+)["']/i)?.[1];
+  // aspas casadas: "Sant'Ana Móveis" tem apóstrofo dentro
+  const ogSite = html.match(/<meta[^>]+property=["']og:site_name["'][^>]+content=(["'])(.*?)\1/i)?.[2];
   return { colors, fonts, logo: logo ? abs(logo) : undefined, title: siteNameOf(title, ogSite) };
 };
 

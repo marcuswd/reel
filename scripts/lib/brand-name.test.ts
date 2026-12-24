@@ -55,6 +55,8 @@ describe("brand new --from: nome tirado do site", () => {
     assert.equal(siteNameOf("Silva &amp; Filhos"), "Silva & Filhos");
     assert.equal(siteNameOf("D&#39;Ávila &#x2013; Advocacia"), "D'Ávila");
     assert.equal(siteNameOf("Home | X", "A&ccedil;a&iacute; do Z&Eacute;"), "Açaí do ZÉ");
-    assert.equal(decodeEntities("&foo; &#0; &lt;b&gt;"), "&foo; &#0; <b>");
+    assert.equal(decodeEntities("&foo; &#0; &lt;b&gt; &Constructor; &rsquo;"), "&foo; &#0; <b> &Constructor; ’");
+    assert.equal(siteNameOf("Müller &raquo; Início"), "Müller");
+    assert.equal(siteNameOf("M&uuml;ller &raquo; Início"), "Müller");
   });
 });
