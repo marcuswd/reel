@@ -1,5 +1,5 @@
 // Transcrição local (Whisper.cpp) de vídeo/áudio falado -> legendas com tempo por palavra.
-//   pnpm transcribe <pasta do job>/clips/entrevista.mp4 [--lang pt] [--model base|small|medium|large-v3-turbo] [--out arquivo.json]
+//   pnpm transcribe <pasta do job>/clips/entrevista.mp4 [--lang pt (ou pt-BR)] [--model base|small|medium|large-v3-turbo] [--out arquivo.json]
 //
 // Saída: JSON de legendas (formato Caption do @remotion/captions) ao lado do arquivo
 // (entrevista.captions.json) + .srt. Use no job: { "type": "media", "media": { "src": "...", "muted": false,
@@ -11,6 +11,7 @@ import { basename, dirname, extname, join } from "node:path";
 import type { CaptionItem } from "../src/core/schema.ts";
 import { toSrt } from "../src/core/srt.ts";
 import { die, log, p, parseArgs, run, userPath } from "./lib/env.ts";
+import { isWhisperModel, srtDest, srtWords, whisperLang, WHISPER_MODELS } from "./lib/whisper.ts";
 
 const { pos, opt } = parseArgs(process.argv.slice(2));
 const s = (k: string) => (typeof opt[k] === "string" ? (opt[k] as string) : undefined);
@@ -19,28 +20,19 @@ const fromSrt = async (file: string) => {
   const { parseSrt } = await import("@remotion/captions");
   const { captions } = parseSrt({ input: readFileSync(file, "utf8") });
   // divide cada bloco em palavras com tempo proporcional (para o destaque palavra a palavra)
-  const out: CaptionItem[] = [];
-  for (const c of captions) {
-    const words = c.text.trim().split(/\s+/);
-    const total = words.reduce((n, w) => n + w.length + 1, 0);
-    let t = c.startMs;
-    for (const w of words) {
-      const d = ((w.length + 1) / total) * (c.endMs - c.startMs);
-      out.push({ text: ` ${w}`, startMs: Math.round(t), endMs: Math.round(t + d), timestampMs: Math.round(t + d / 2), confidence: null });
-      t += d;
-    }
-  }
-  const dest = s("out") ? userPath(s("out")!) : file.replace(/\.srt$/i, ".captions.json");
+  const out = srtWords(captions);
+  const dest = s("out") ? userPath(s("out")!) : srtDest(file);
   writeFileSync(dest, JSON.stringify(out, null, 2));
   log(`${out.length} palavras → ${dest}`);
 };
 
 const main = async () => {
-  if (s("srt")) return fromSrt(s("srt")!);
+  if (s("srt")) return fromSrt(userPath(s("srt")!)); // relativo à pasta de onde o comando foi chamado
   const input = userPath(pos[0] ?? die("arquivo de áudio/vídeo?"));
   if (!existsSync(input)) die(`não existe: ${input}`);
-  const lang = s("lang") ?? "pt";
-  const model = (s("model") ?? "small") as "base" | "small" | "medium" | "large-v3-turbo";
+  const lang = whisperLang(s("lang") ?? "pt"); // "pt-BR" (como no job) vira "pt"
+  const asked = s("model") ?? "small";
+  const model = isWhisperModel(asked) ? asked : die(`modelo "${asked}" não existe; use ${WHISPER_MODELS.join(", ")}`);
   const { installWhisperCpp, downloadWhisperModel, transcribe, toCaptions } = await import("@remotion/install-whisper-cpp");
   const dir = p(".cache", "whisper");
   mkdirSync(dir, { recursive: true });
