@@ -14,10 +14,11 @@ const transcribe = (args: string[]) =>
   new Promise<{ code: number | null; out: string }>((done) => {
     // cwd no motor e INIT_CWD na pasta do cliente, como faz o `pnpm --dir <motor> transcribe ...`
     const c = spawn(process.execPath, ["--import", "tsx", p("scripts", "transcribe.ts"), ...args], { cwd: p(), env: { ...process.env, INIT_CWD: dir } });
+    const kill = setTimeout(() => c.kill(), 60000); // se o --model passar adiante, não fica baixando o whisper.cpp
     let out = "";
     c.stdout.on("data", (d) => (out += d));
     c.stderr.on("data", (d) => (out += d));
-    c.on("close", (code) => done({ code, out }));
+    c.on("close", (code) => (clearTimeout(kill), done({ code, out })));
   });
 
 test("--srt relativo: lido da pasta do cliente e convertido em palavras", async () => {

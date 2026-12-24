@@ -2,9 +2,9 @@
 
 ## 0.10.65 (2026-12-24)
 
-- `transcribe --lang pt-BR` (o código de idioma do job): ia cru para o whisper.cpp, que só conhece "pt" ou "portuguese" e parava com "unknown language". Agora a região sai (`pt-BR` vira `pt`, `en_US` vira `en`).
+- `transcribe --lang pt-BR` (o código de idioma do job): ia cru para o whisper.cpp, que só conhece "pt" ou "portuguese" e parava com "unknown language". Agora a região sai (`pt-BR` vira `pt`, `en_US` vira `en`), e `nb` e `fil` viram os códigos do Whisper (`no`, `tl`).
 - `transcribe --srt arquivo.srt` com caminho relativo: era procurado na pasta do motor, e o `pnpm --dir <motor> transcribe --srt ...` da skill falhava com `ENOENT`. Agora vale a pasta de onde o comando foi chamado, como no resto.
-- `transcribe --model` desconhecido (`large`): passava adiante e falhava no download do modelo. Agora para antes de instalar o whisper.cpp, com a lista dos modelos. No `--srt`, bloco vazio não vira mais uma palavra vazia. Funções em `scripts/lib/whisper.ts`, testes em `scripts/lib/whisper.test.ts` e `scripts/transcribe.test.ts`.
+- `transcribe --model` desconhecido (`large`): passava adiante e falhava no download do modelo. Agora para antes de instalar o whisper.cpp, com a lista dos modelos. No `--srt`, bloco vazio não vira mais uma palavra vazia, e um arquivo sem a extensão `.srt` não é mais sobrescrito pelo JSON (o destino era o próprio arquivo). Funções em `scripts/lib/whisper.ts`, testes em `scripts/lib/whisper.test.ts` e `scripts/transcribe.test.ts`.
 
 ## 0.10.64 (2026-12-24)
 

@@ -11,9 +11,15 @@ export type WhisperModelName = (typeof WHISPER_MODELS)[number];
  */
 export const whisperLang = (lang: string) => {
   const l = lang.trim().toLowerCase();
-  const m = /^([a-z]{2,3})[-_][a-z0-9-]+$/.exec(l);
-  return m ? m[1] : l;
+  const m = /^([a-z]{2,3})[-_][a-z0-9_-]+$/.exec(l);
+  const code = m ? m[1] : l;
+  return WHISPER_ALIAS[code] ?? code;
 };
+/** Códigos BCP 47 que o Whisper conhece por outro nome. */
+const WHISPER_ALIAS: Record<string, string> = { nb: "no", fil: "tl" };
+
+/** Destino padrão do `--srt`: ao lado, com `.captions.json` no lugar da extensão (nunca o próprio arquivo). */
+export const srtDest = (file: string) => file.replace(/\.[^.\\/]*$/, "") + ".captions.json";
 
 export const isWhisperModel = (m: string): m is WhisperModelName => (WHISPER_MODELS as readonly string[]).includes(m);
 

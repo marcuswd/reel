@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isWhisperModel, srtWords, whisperLang } from "./whisper.ts";
+import { isWhisperModel, srtDest, srtWords, whisperLang } from "./whisper.ts";
 
 test("whisperLang: código do job vira o que o whisper.cpp conhece", () => {
   assert.equal(whisperLang("pt-BR"), "pt");
   assert.equal(whisperLang("pt-PT"), "pt");
   assert.equal(whisperLang("en_US"), "en");
   assert.equal(whisperLang("zh-Hant-TW"), "zh");
+  assert.equal(whisperLang("zh_Hant_TW"), "zh");
+  assert.equal(whisperLang("nb-NO"), "no");
+  assert.equal(whisperLang("fil-PH"), "tl");
   assert.equal(whisperLang(" PT "), "pt");
   assert.equal(whisperLang("haw"), "haw");
   assert.equal(whisperLang("auto"), "auto");
@@ -31,4 +34,11 @@ test("srtWords: divide o bloco pelo tamanho das palavras, sem passar do fim", ()
 test("srtWords: bloco vazio ou só espaço não vira palavra vazia", () => {
   const w = srtWords([{ text: "  ", startMs: 0, endMs: 500 }, { text: "", startMs: 500, endMs: 900 }, { text: "fim", startMs: 900, endMs: 1200 }]);
   assert.deepEqual(w.map((x) => x.text), [" fim"]);
+});
+
+test("srtDest: nunca o próprio arquivo de entrada", () => {
+  assert.equal(srtDest("clips/fala-en.srt"), "clips/fala-en.captions.json");
+  assert.equal(srtDest("clips/fala-en.SRT"), "clips/fala-en.captions.json");
+  assert.equal(srtDest("clips/legenda"), "clips/legenda.captions.json");
+  assert.equal(srtDest("C:\\v.1\\legenda"), "C:\\v.1\\legenda.captions.json");
 });

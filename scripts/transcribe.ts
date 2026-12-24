@@ -11,7 +11,7 @@ import { basename, dirname, extname, join } from "node:path";
 import type { CaptionItem } from "../src/core/schema.ts";
 import { toSrt } from "../src/core/srt.ts";
 import { die, log, p, parseArgs, run, userPath } from "./lib/env.ts";
-import { isWhisperModel, srtWords, whisperLang, WHISPER_MODELS } from "./lib/whisper.ts";
+import { isWhisperModel, srtDest, srtWords, whisperLang, WHISPER_MODELS } from "./lib/whisper.ts";
 
 const { pos, opt } = parseArgs(process.argv.slice(2));
 const s = (k: string) => (typeof opt[k] === "string" ? (opt[k] as string) : undefined);
@@ -21,7 +21,7 @@ const fromSrt = async (file: string) => {
   const { captions } = parseSrt({ input: readFileSync(file, "utf8") });
   // divide cada bloco em palavras com tempo proporcional (para o destaque palavra a palavra)
   const out = srtWords(captions);
-  const dest = s("out") ? userPath(s("out")!) : file.replace(/\.srt$/i, ".captions.json");
+  const dest = s("out") ? userPath(s("out")!) : srtDest(file);
   writeFileSync(dest, JSON.stringify(out, null, 2));
   log(`${out.length} palavras → ${dest}`);
 };
