@@ -15,24 +15,9 @@ import { endsSentence } from "../src/core/timeline.ts";
 import { die, langId, log, p, python, readJson, run, writeJson } from "./lib/env.ts";
 import { applyI18n, loadJob, voiceDir, voiceKey } from "./lib/resolve.ts";
 import { fileOf } from "./lib/workspace.ts";
+import { KOKORO, PIPER_VOICES, voiceOf } from "./lib/voices.ts";
 
-const PIPER_VOICES: Record<string, string> = {
-  "pt-br": "pt_BR-faber-medium",
-  "pt-pt": "pt_PT-tugão-medium",
-  "pt-ao": "pt_PT-tugão-medium",
-  en: "en_US-lessac-medium",
-  "en-us": "en_US-lessac-medium",
-  "en-gb": "en_GB-alan-medium",
-  es: "es_ES-davefx-medium",
-  fr: "fr_FR-siwis-medium",
-  it: "it_IT-paola-medium",
-  de: "de_DE-thorsten-medium",
-};
 const OPENAI_DEFAULT = "alloy";
-// Kokoro: voz e código de idioma por língua (pt-PT e pt-AO caem na voz brasileira; para eles o Piper soa mais certo)
-const KOKORO: Record<string, [voice: string, lang: string]> = {
-  pt: ["pf_dora", "pt-br"], en: ["af_heart", "en-us"], "en-gb": ["bf_emma", "en-gb"], es: ["ef_dora", "es"], fr: ["ff_siwis", "fr-fr"], it: ["if_sara", "it"],
-};
 const KOKORO_FILES = ["kokoro-v1.0.int8.onnx", "voices-v1.0.bin"];
 const KOKORO_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/";
 const ELEVEN_DEFAULT = "21m00Tcm4TlvDq8ikWAM"; // Rachel (multilíngue)
@@ -76,7 +61,9 @@ const estimateWords = (text: string, dur: number): CaptionItem[] => {
 };
 
 const piper = async (text: string, lang: string, job: Job, wav: string) => {
-  const voice = voiceFor(job, lang, PIPER_VOICES[langId(lang)] ?? PIPER_VOICES[lang.split("-")[0].toLowerCase()] ?? "en_US-lessac-medium");
+  const def = voiceOf(PIPER_VOICES, lang);
+  const voice = voiceFor(job, lang, def.value);
+  if (def.fallback && voice === def.value) log(`aviso: o Piper não tem voz padrão para ${lang}; usando ${def.value} (inglês). Escolha uma em voice.voiceId`);
   const cache = p(".cache", "piper");
   mkdirSync(cache, { recursive: true });
   const model = `${cache}/${voice}.onnx`;
@@ -100,7 +87,9 @@ const piper = async (text: string, lang: string, job: Job, wav: string) => {
 
 const kokoro = async (text: string, lang: string, job: Job, wav: string) => {
   const id = langId(lang);
-  const [defVoice, kLang] = KOKORO[id] ?? KOKORO[id.split("-")[0]] ?? KOKORO.en;
+  const def = voiceOf(KOKORO, lang);
+  if (def.fallback) log(`aviso: o Kokoro não fala ${lang}; a voz e a pronúncia saem em inglês (use provider piper, elevenlabs ou openai)`);
+  const [defVoice, kLang] = def.value;
   if (/^pt-(pt|ao)$/.test(id)) log(`${lang}: o Kokoro só tem português do Brasil; para ${lang} prefira o Piper (pt_PT-tugão)`);
   const cache = p(".cache", "kokoro");
   mkdirSync(cache, { recursive: true });
