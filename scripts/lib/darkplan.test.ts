@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { after, describe, test } from "node:test";
 import { jobSchema } from "../../src/core/schema.ts";
 import { p } from "./env.ts";
-import { exampleScenes, findUrl, isSkeleton, parseRoteiro, parseStat, planFromRoteiro, seedOf, titleText } from "./darkplan.ts";
+import { exampleScenes, findUrl, isSkeleton, parseRoteiro, parseStat, planFromRoteiro, seedOf, splitRefs, titleText } from "./darkplan.ts";
 
 const ROTEIRO = `# Por que o oceano é escuro
 
@@ -218,5 +218,13 @@ describe("dark-plan: horário no título e URL com vírgula", () => {
     const plan = planFromRoteiro(parseRoteiro(`${T}| a | statement | x | y | ${url}, F1;F2 |\n\n- F1: a https://a.com/1\n- F2: b https://b.com/2`));
     assert.deepEqual(plan.errors, []);
     assert.deepEqual(plan.sources, [url, "https://a.com/1", "https://b.com/2"]);
+  });
+  test("separadores colados na URL ainda separam (URL;F2, URL,F2, URL,URL)", () => {
+    const u = "https://a.com/x,y";
+    assert.deepEqual(splitRefs(`${u};F2`), [u, "F2"]);
+    assert.deepEqual(splitRefs(`${u},F2`), [u, "F2"]);
+    assert.deepEqual(splitRefs(`${u},https://b.com/z`), [u, "https://b.com/z"]);
+    assert.deepEqual(splitRefs(`F1,f2; F3 ${u}, F4`), ["F1", "f2", "F3", u, "F4"]);
+    assert.deepEqual(splitRefs("https://a.com/F1,F2x"), ["https://a.com/F1,F2x"], "F2x não é referência");
   });
 });
