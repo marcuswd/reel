@@ -10,7 +10,7 @@
 //   build <pasta>                       valida, aplica idiomas/locução e gera a trilha
 //   voice <pasta> [--lang x] [--force]  gera a locução (TTS) das cenas com "voice"
 //   music <pasta> [--lang x] [--force]  (re)gera a trilha sincronizada aos cortes
-//   translate <pasta> --to en [--auto]  cria/completa <pasta>/i18n/<lang>.json
+//   translate <pasta> --to en [--auto|--accept [chave,chave]]  cria/completa <pasta>/i18n/<lang>.json (--accept: tradução corrigida à mão vale para o original atual)
 //   stills <pasta> [--lang x] [--format 9:16]   um quadro por cena + folha de contato em <pasta>/out
 //   render <pasta> [--lang x|all] [--format x|all] [--draft] [--dest pasta]   entrega em <pasta>/entregas/<data> (ou direto em --dest)
 //   plan <pasta> [--lang x]             mostra a timeline (cenas, durações, transições, efeitos)
@@ -39,6 +39,7 @@ import { buildPublish, creditsFile, publishFile } from "./lib/publish.ts";
 import { freeStem, lastDeliveryDay, latestMp4 } from "./lib/stem.ts";
 import { applyI18n, buildFile, extractStrings, i18nFile, langsOf, loadBrand, matchLangs, loadJob, loadVoice, musicFile, planOf, resolveProps, writeIndex, writeResolved } from "./lib/resolve.ts";
 import { checkJob } from "./lib/check.ts";
+import { acceptedSource, acceptKeys, applyAuto, nextSource, staleKeys, staleWarning } from "./lib/i18n-stale.ts";
 import { MODELOS, modelo } from "../src/template/modelos.ts";
 import { jobSchema, sceneSchema } from "../src/core/schema.ts";
 import { brandCandidates, fileOf, stage, studioPublic, useWorkspace, ws } from "./lib/workspace.ts";
@@ -101,6 +102,10 @@ const build = (slug: string, opts: { music?: boolean } = {}) => {
   const all: Record<string, VideoProps> = {};
   for (const lang of langsOf(job)) {
     let { props, missing } = resolveProps(slug, lang);
+    if (lang !== job.lang && existsSync(i18nFile(`${lang}.source`)) && existsSync(i18nFile(lang))) {
+      const stale = staleKeys(extractStrings(job), readJson(i18nFile(`${lang}.source`)), readJson(i18nFile(lang)));
+      if (stale.length) log(staleWarning(lang, stale));
+    }
     if (missing.length && lang !== job.lang) log(`${lang}: ${missing.length} texto(s) sem tradução (usando o original): ${missing.slice(0, 6).join(", ")}${missing.length > 6 ? "…" : ""}`);
     const withVoice = job.scenes.filter((s) => s.voice).length;
     if (job.voice.provider !== "none" && withVoice && Object.keys(props.voice).length < withVoice) log(`${lang}: locução faltando em ${withVoice - Object.keys(props.voice).length} cena(s). Rode: pnpm video voice "${ws().dir}" --lang ${lang}`);
@@ -356,6 +361,7 @@ const check = (print: boolean) => {
     brand: at(w.brandDir),
     engine: at(p("public")),
     i18n: (lang) => (existsSync(i18nFile(lang)) ? readJson(i18nFile(lang)) : null),
+    i18nSource: (lang) => (existsSync(i18nFile(`${lang}.source`)) ? readJson(i18nFile(`${lang}.source`)) : null),
     voiced: (lang) => Object.keys(loadVoice(applyI18n(jobSchema.parse(rawJob), lang).job, lang)),
     read: (rel) => (existsSync(join(w.dir, rel)) ? readFileSync(join(w.dir, rel), "utf8") : null),
     outlineFont: (rel) => {
@@ -565,16 +571,39 @@ const main = async () => {
       const job = loadJob();
       const src = extractStrings(job);
       const f = i18nFile(to);
+      const sf = i18nFile(`${to}.source`);
       const cur: Record<string, string> = existsSync(f) ? readJson(f) : {};
-      const todo = Object.keys(src).filter((k) => !cur[k]);
+      // original que cada tradução traduz: o que mudou desde então está desatualizado
+      const prev: Record<string, string> | null = existsSync(sf) ? readJson(sf) : null;
+      const stale = staleKeys(src, prev, cur);
+      if (opt.accept !== undefined) {
+        // --accept [chave,chave]: a tradução (corrigida à mão) vale para o original atual
+        if (opt.auto) die("use --accept ou --auto, não os dois");
+        if (pos.length > 1) die(`chaves do --accept separadas por vírgula, sem espaço: --accept ${[opt.accept, ...pos.slice(1)].filter((x) => typeof x === "string").join(",")}`);
+        if (opt.accept === "") die("--accept com lista vazia; sem valor aceita todas as desatualizadas");
+        const asked = typeof opt.accept === "string" ? opt.accept.split(",").map((k) => k.trim()).filter(Boolean) : [];
+        const { keys, bad } = acceptKeys(stale, asked);
+        if (bad.length) die(`não estão desatualizadas em ${to}: ${bad.join(", ")}${stale.length ? `; desatualizadas: ${stale.join(", ")}` : ""}`);
+        writeJson(sf, acceptedSource(src, prev, stale, keys));
+        log(keys.length ? `${to}: ${keys.length} tradução(ões) aceita(s) para o original atual: ${keys.join(", ")}` : `${to}: nenhuma tradução desatualizada`);
+        build(slug);
+        break;
+      }
+      const empty = Object.keys(src).filter((k) => !cur[k]);
+      let fresh = new Set<string>();
       if (opt.auto) {
+        // vazias e desatualizadas: o --auto retraduz as duas
+        const todo = [...empty, ...stale];
         const { translate } = await import("./translate.ts");
         const done = await translate(Object.fromEntries(todo.map((k) => [k, src[k]])), job.lang, to);
-        Object.assign(cur, done);
-      } else for (const k of todo) cur[k] = "";
+        fresh = applyAuto(cur, todo, done);
+        if (stale.length) log(`${to}: retraduzida(s) ${stale.filter((k) => fresh.has(k)).length} de ${stale.length} com o original mudado: ${stale.join(", ")}`);
+      } else {
+        for (const k of empty) cur[k] = ""; // desatualizadas ficam como estão; o build abaixo avisa
+      }
       const ordered = Object.fromEntries(Object.keys(src).map((k) => [k, cur[k] ?? ""]));
       writeJson(f, ordered);
-      writeJson(i18nFile(`${to}.source`), src);
+      writeJson(sf, nextSource(src, prev, stale, fresh));
       if (!job.langs?.includes(to)) {
         const jf = join(ws().dir, "job.json");
         const raw = readJson<Record<string, unknown>>(jf);
