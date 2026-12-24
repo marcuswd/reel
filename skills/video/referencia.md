@@ -121,6 +121,8 @@ o job a partir de um deles; troque os textos pelos do cliente e mantenha o ritmo
   preencha você mesmo (no chat) ou use `--auto` (DeepL/Claude/OpenAI se houver chave). Depois rode `voice --lang en`.
   Chaves `<id>.<campo>` (o id pode ter ponto); entram textos, rótulos e `prefix`/`suffix` de `stats` e `chart`
   (moeda e unidade mudam com o idioma).
+  Original editado depois da tradução: `build` e `check` avisam a chave (o vídeo sairia com o texto antigo).
+  `--auto` retraduz; à mão, corrija `i18n/<lang>.json` e rode `translate --to <lang> --accept [chave,chave]`.
 
 ## QC
 

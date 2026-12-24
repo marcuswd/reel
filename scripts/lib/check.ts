@@ -6,6 +6,7 @@ import { missingGlyphs, type OutlineFont } from "../../src/core/text3d.ts";
 import { musicCredited, musicTrack, type ReadText } from "./credits.ts";
 import { publishPending } from "./publish.ts";
 import { extractStrings } from "./resolve.ts";
+import { staleKeys, staleWarning } from "./i18n-stale.ts";
 
 export type Report = { errors: string[]; warnings: string[] };
 export type Disk = {
@@ -17,6 +18,8 @@ export type Disk = {
   engine: (rel: string) => boolean;
   /** traduções do idioma, ou null se o arquivo não existe */
   i18n: (lang: string) => Record<string, string> | null;
+  /** `i18n/<lang>.source.json`: original que cada tradução traduz (sem ele, não há como saber se está em dia) */
+  i18nSource?: (lang: string) => Record<string, string> | null;
   /** cenas com locução gerada para o idioma */
   voiced: (lang: string) => string[];
   /** texto de um arquivo relativo à pasta do job (créditos); null se não existe */
@@ -197,6 +200,8 @@ export const checkJob = (rawJob: unknown, rawBrand: unknown, disk: Disk, slug: s
           // (texto vazio no próprio job não tem o que traduzir)
           const missing = Object.entries(extractStrings(job)).filter(([k, v]) => v.trim() && !dict[k]?.trim()).map(([k]) => k);
           if (missing.length) warnings.push(`${lang}: ${missing.length} texto(s) sem tradução em i18n/${lang}.json, saem no idioma original: ${missing.slice(0, 6).join(", ")}${missing.length > 6 ? ", …" : ""} (pnpm video translate <pasta> --to ${lang})`);
+          const stale = staleKeys(extractStrings(job), disk.i18nSource?.(lang) ?? null, dict);
+          if (stale.length) warnings.push(staleWarning(lang, stale));
         }
       }
       if (job.voice.provider !== "none") {

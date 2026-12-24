@@ -92,6 +92,15 @@ describe("check", () => {
     const ok = checkJob(job(scenes, { langs: ["pt-BR", "en"] }), brand, disk({ i18n: () => ({ "l.title": "List", "l.items.0": "One", "a.text": "Hello", "nova.text": "Added later", "c.title": "Cover", "c.subtitle": "Sub" }) }), "promo");
     assert.deepEqual(ok.warnings.filter((w) => w.startsWith("en:")), []);
   });
+  test("tradução de um original que mudou depois do translate é aviso; sem source.json não há como saber", () => {
+    const scenes = [{ id: "a", type: "statement", text: "Olá de novo" }, { id: "c", type: "cover", title: "Capa" }];
+    const i18n = () => ({ "a.text": "Hello", "c.title": "Cover" });
+    const r = checkJob(job(scenes, { langs: ["pt-BR", "en"] }), brand, disk({ i18n, i18nSource: () => ({ "a.text": "Olá", "c.title": "Capa" }) }), "promo");
+    assert.equal(r.warnings.filter((w) => w.startsWith("en:")).length, 1);
+    assert.match(r.warnings.find((w) => w.startsWith("en:"))!, /^en: 1 tradução\(ões\) de um original que mudou depois.*: a\.text /);
+    const old = checkJob(job(scenes, { langs: ["pt-BR", "en"] }), brand, disk({ i18n }), "promo");
+    assert.deepEqual(old.warnings.filter((w) => w.startsWith("en:")), []);
+  });
   test("trilha em arquivo sem music.file é erro (o vídeo sairia mudo)", () => {
     const r = checkJob(job([{ id: "a", type: "cover", title: "x" }], { music: { mode: "file" } }), brand, disk(), "promo");
     assert.deepEqual(r.errors, ['job.json: music.file: obrigatório com music.mode "file" (caminho do áudio, ex.: "audio/trilha.mp3")']);
